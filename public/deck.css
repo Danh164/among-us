@@ -221,3 +221,7 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
  .tiles.sum .btn,.tiles.pump .btn{height:39px;font-size:19px}
  .tiles.rope{gap:6px}
 }
+@media(max-width:360px),(max-height:355px) and (orientation:landscape){
+ .chart-map .map-pin{padding:2px 3px;font-size:11px}
+ #chart .paper{padding-inline:15px}
+}

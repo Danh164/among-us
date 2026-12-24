@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { maps, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, SPEED, nearest,
-  dist, nearPlace, route, advance, movement, step, snap, speedOf, clearLine } from './public/rules.js'
+  dist, nearPlace, route, advance, remaining, movement, step, snap, speedOf, clearLine } from './public/rules.js'
 import {validSolution} from './public/tasks.js'
 
 const pick = a => a[randomInt(a.length)]
@@ -424,6 +424,7 @@ export class Room {
     const visible=q=>dist(viewer,q)<=radius
     return {
       type:'frame', now, seq:viewer.seq, moving:!!viewer.motion,
+      remaining:viewer.motion?.path?Math.round(remaining(viewer,viewer.motion.path)):undefined,
       positions:this.players.filter(q=>!q.left && (q.alive||!viewer.alive) && visible(q)).map(position),
       bodies:this.bodies.filter(visible).map(position)
     }

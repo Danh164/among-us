@@ -180,3 +180,29 @@ test('Bot nội gián chỉ đuổi trong tầm nhìn và dừng ở vị trí c
   assert.ok(dist(spy,seen)<=10)
   assert.ok(crew.every(p=>p.alive))
 })
+
+test('Dự đoán ở khúc cua vẫn bám cầu khi lệnh di chuyển trễ 300 ms',()=>{
+  const {room,all}=party()
+  room.start(t)
+  room.tick(room.until,0)
+  const p=all[0], now=t+10000
+  const from=room.map.stations[2],to=room.map.stations[6]
+  p.x=from.x
+  p.y=from.y
+  const local=new LocalMotion(room.map,room.frame(p,now),p.id)
+  const command=local.input({to:true,x:to.x,y:to.y},0)
+  for(let f=1;f<=900;f++){
+    const elapsed=f*1000/60
+    if(f===18) room.action(p,command,now+elapsed)
+    if(f%3===0) {
+      room.tick(now+elapsed,.05)
+      local.correct(room.frame(p,now+elapsed),p,elapsed,now+elapsed)
+    }
+    const before={...local.pos}
+    local.update(1/60,p,now+elapsed)
+    assert.ok(inside(local.pos,room.map))
+    assert.ok(dist(before,local.pos)<5)
+  }
+  assert.equal(dist(p,to),0)
+  assert.ok(dist(local.pos,to)<1)
+})

@@ -180,6 +180,14 @@ export function walk(p,dx,dy,amount,map=maps.harbor) {
     else if(inside({x:p.x,y},map)) p.y=y
   }
 }
+export function remaining(p,path) {
+  let distance=0
+  for(const waypoint of path) {
+    distance+=dist(p,waypoint)
+    p=waypoint
+  }
+  return distance
+}
 export function advance(p,path,distance) {
   while(path?.length && distance>0) {
     const q=path[0], len=dist(p,q)
