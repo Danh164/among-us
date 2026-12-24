@@ -334,9 +334,9 @@ export class Room {
     }
     if(p.spy&&now>p.ready+1800) {
       const targets=this.players.filter(q=>active(q)&&!q.spy)
-      const victim=nearest(p,targets,Infinity)
+      const victim=nearest(p,targets,SIGHT)
       if(victim) {
-        const witnesses=targets.filter(q=>q!==victim&&dist(victim,q)<225)
+        const witnesses=targets.filter(q=>q!==victim&&dist(p,q)<=SIGHT&&dist(victim,q)<225)
         if(witnesses.length&&now>this.fogReady) this.action(p,{type:'fog'},now)
         if(this.close(p,victim,KILL-8)&&(!witnesses.length||now>p.ready+6200||this.fogEnd>now)) {
           this.attack(p,victim,now)
@@ -353,6 +353,12 @@ export class Room {
           advance(p,p.botPath,dt*SPEED*0.96)
         }
         return
+      }
+      // Once a target leaves sight, investigate its last visible position.
+      if(p.chase) {
+        p.goal=p.botPath.at(-1)||null
+        p.chase=null
+        p.wait=0
       }
     }
     if(now<p.think) return

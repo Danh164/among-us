@@ -24,7 +24,7 @@ body.play{overflow:hidden;overscroll-behavior:none}
 #destination{transform:translate(-50%,-50%);background:#ffffb488;border:2px solid white;animation:wave .75s infinite}
 @keyframes wave{50%{opacity:.25}}
 #world .marker,.bell-mark,.trace{position:absolute;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);border-radius:50%;width:42px;height:42px;background:#ffdb23;color:#372043;border:3px solid #341f37;box-shadow:0 3px #8a431d,inset 0 3px #fff78b,0 0 10px #fff5a0;font:800 36px/1 var(--title)}
-#world .marker{z-index:602;animation:marker 1.2s ease-in-out infinite}
+#world .marker{z-index:2100;animation:marker 1.2s ease-in-out infinite}
 @keyframes marker{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-65%)}}
 #world .bell-mark{background:#f9a92a;transform:translate(-50%,-50%)}
 .trace{background:#ff6767;border-color:#fff;width:68px;height:44px}
@@ -130,9 +130,11 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 #chart .circle{position:absolute;top:18px;right:18px;width:36px;height:36px}
 #chart h2{font-size:26px}
 .chart-map{margin:11px 0;border:3px solid #603518;cursor:crosshair}
-.chart-map .map-pin{position:absolute;transform:translate(-50%,-50%);font-size:15px;padding:5px 10px;border-radius:14px;background:#0b264ae8;color:white;white-space:nowrap;border:2px solid #fff1b5;box-shadow:0 2px 4px #3e14177a}
+#chart .map-pin{transform:translate(-50%,clamp(3px,min(2.5vw,3dvh) - 4px,12px))}
+.chart-map .map-pin{position:absolute;font-size:15px;padding:5px 10px;border-radius:14px;background:#0b264ae8;color:white;white-space:nowrap;border:2px solid #fff1b5;box-shadow:0 2px 4px #3e14177a}
 .chart-map .map-pin.active{background:#ffdf54;color:#152249;border-color:#3d2943}
 .chart-map .dot{width:16px;height:16px;pointer-events:none}
+@media(max-width:600px),(max-height:510px){.chart-map .dot.me{width:11px;height:11px}}
 .chart-map .map-pin:hover{filter:brightness(1.2)}
 #stick{display:none;position:absolute;bottom:24px;left:20px;width:108px;aspect-ratio:1;place-items:center;border:3px solid #e4f6ffad;background:#071d4496;box-shadow:0 0 0 3px #112b48ab,inset 0 0 9px 4px #001a3b7a;border-radius:50%;touch-action:none}
 #stick i{display:block;width:46%;aspect-ratio:1;background:linear-gradient(#7deeff,#137aca);border:3px solid #132545;border-radius:50%;box-shadow:0 4px 0 #132545b8,inset 0 3px 1px #fff8,inset 0 -5px 0 #1952a4}

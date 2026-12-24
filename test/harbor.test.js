@@ -1,0 +1,182 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Room} from '../engine.js'
+import {maps,step,movement,inside,dist,route,clearLine,walk,SPEED,advance,center} from '../public/rules.js'
+import {LocalMotion,RemoteMotion} from '../public/motion.js'
+import {validSolution,heatPeriod} from '../public/tasks.js'
+
+const t=100000
+function party(){
+  const room=new Room('ABCDE')
+  const all=Array.from({length:5},(_,i)=>room.join({name:'Mèo '+i,skin:i}))
+  return {room,all}
+}
+test('Chỉ chủ phòng chọn bản đồ và số nhiệm vụ, áp dụng trước ván',()=>{
+  for(const mapId of ['deck','harbor']) for(const taskCount of [3,4,5]) {
+    const {room,all}=party()
+    room.action(all[1],{type:'settings',mapId:'deck',taskCount:5},t)
+    room.action(all[0],{type:'settings',mapId:'bad',taskCount:-1},t)
+    assert.equal(room.mapId,'harbor')
+    assert.equal(room.taskCount,4)
+    room.action(all[0],{type:'settings',mapId,taskCount},t)
+    assert.equal(room.state(all[1],t).mapId,mapId)
+    room.start(t)
+    room.tick(room.until,0)
+    room.action(all[0],{type:'settings',taskCount:3,mapId:'deck'},t+6000)
+    assert.equal(room.progress().total,4*taskCount)
+    assert.equal(room.mapId,mapId)
+    for(const p of all) {
+      assert.ok(inside(p,room.map))
+      assert.equal(new Set(p.assigned).size,taskCount)
+      assert.ok(p.assigned.every(i=>room.map.stations[i]))
+    }
+  }
+})
+test('Đi được giữa mọi trạm và cửa hầm, không cắt qua nước',()=>{
+  for(const map of Object.values(maps)) {
+    const points=[map.center,...map.stations,...map.passages,
+      ...map.floors.map(([l,t,r,b])=>({x:(l+r)/2,y:(t+b)/2}))]
+    for(const from of points) for(const to of points){
+      const p={...from}
+      const path=route(from,to,map)
+      assert.ok(path.length)
+      for(const q of path) {
+        assert.ok(clearLine(p,q,map))
+        Object.assign(p,q)
+      }
+      assert.equal(dist(p,to),0)
+      Object.assign(p,from)
+      advance(p,path,10000)
+      assert.equal(dist(p,to),0)
+    }
+  }
+  const p={x:1450,y:1100}
+  walk(p,0,1,2000,maps.harbor)
+  assert.ok(inside(p,maps.harbor))
+  assert.ok(p.y<1220)
+  assert.ok(!clearLine({x:700,y:440},{x:1350,y:470},maps.harbor))
+})
+test('Tăng tốc, hết thời gian, hồi chiêu và quyền qua hầm',()=>{
+  const {room,all}=party()
+  room.start(t)
+  room.tick(room.until,0)
+  const spy=all.find(q=>q.spy), crew=all.find(q=>!q.spy)
+  const [entry,,,exit]=room.map.passages
+  const now=t+15000
+  Object.assign(crew,center)
+  room.action(crew,{type:'boost'},now)
+  const until=crew.boostEnd
+  room.action(crew,{type:'boost'},now+2000)
+  assert.equal(crew.boostEnd,until)
+  room.action(crew,{type:'move',x:1,y:0,seq:2},now)
+  room.tick(now+100,.1)
+  assert.ok(dist(crew,center)>SPEED*.1)
+  assert.equal(room.frame(crew,now+100).seq,2)
+  room.tick(now+2800,.05)
+  assert.equal(crew.motion,null)
+  for(const p of [spy,crew]) {
+    Object.assign(p,{x:entry.x,y:entry.y})
+    room.action(p,{type:'passage'},now+4000)
+  }
+  assert.equal(dist(crew,entry),0)
+  assert.equal(dist(spy,exit),0)
+  room.action(spy,{type:'passage'},now+4050)
+  assert.equal(dist(spy,exit),0)
+  room.action(spy,{type:'passage'},now+30000)
+  assert.equal(dist(spy,entry),0)
+})
+function solution(kind,tiles) {
+  const byValue=tiles.map((_,i)=>i).sort((a,b)=>tiles[a]-tiles[b])
+  if(kind==='signal'||kind==='pump')return [...tiles]
+  if(kind==='dial')return tiles.map(n=>4-n)
+  if(kind==='heat')return tiles.map((n,i)=>Math.round(i*heatPeriod+n*heatPeriod/200))
+  if(kind==='sum') {
+    for(let a=0;a<4;a++)for(let b=a+1;b<5;b++)for(let c=b+1;c<6;c++)
+      if(tiles[a]+tiles[b]+tiles[c]===tiles[6])return [a,b,c]
+  }
+  return byValue
+}
+test('Cả tám nhiệm vụ có lời giải, từ chối điểm giả và nộp hai lần',()=>{
+  for(const [i,station] of maps.harbor.stations.entries()) {
+    const {room,all}=party()
+    room.start(t)
+    room.tick(room.until,0)
+    const p=all.find(q=>!q.spy)
+    p.assigned=[i]
+    room.action(p,{type:'task',i},t+10000)
+    assert.equal(p.puzzle,null)
+    p.x=station.x;p.y=station.y
+    room.action(p,{type:'task',i},t+20000)
+    assert.ok(p.puzzle)
+    const {tiles}=p.puzzle
+    const answer=solution(station.puzzle,tiles)
+    assert.ok(!validSolution(station.puzzle,tiles,answer,100))
+    assert.ok(!validSolution(station.puzzle,tiles,[99,...answer.slice(1)],6000))
+    assert.throws(()=>room.action(p,{type:'solve',answer:[]},t+24500))
+    assert.equal(p.done.length,0)
+    room.action(p,{type:'solve',answer},t+25000)
+    room.action(p,{type:'solve',answer},t+26000)
+    assert.deepEqual(p.done,[i])
+  }
+})
+test('Dự đoán phản hồi trước máy chủ, nội suy đều và tách rời lần dịch chuyển tức thời',()=>{
+  const frame=(x,now=0,seq=0,moving=false)=>({seq,now,moving,positions:[{x,y:center.y,id:'a'}]})
+  const first=frame(center.x)
+  const local=new LocalMotion(maps.harbor,first,'a')
+  const player={alive:true}
+  local.input({x:1,y:0},5)
+  local.correct(first,player,50,50)
+  assert.ok(local.update(.016,player,50).x>center.x+3)
+  local.correct(frame(center.x+10,50,1,true),player,95,95)
+  const x=local.pos.x
+  local.update(.016,player,110)
+  assert.ok(local.pos.x>x&&local.pos.x<x+10)
+  const remote=new RemoteMotion()
+  remote.push(frame(100,0),50)
+  remote.push(frame(110,50),100)
+  remote.push(frame(120,100),150)
+  assert.equal(remote.sample(170)[0].x,105)
+  assert.equal(remote.sample(220)[0].x,115)
+  remote.push(frame(950,150),200)
+  assert.equal(remote.sample(270)[0].x,950)
+})
+test('Đích xa hơn 3000px và điều khiển chéo có tốc độ hợp lệ',()=>{
+  const map=maps.harbor
+  const p={...center}
+  const motion=movement(p,{x:1,y:1},map,t)
+  step(p,motion,20,map)
+  assert.ok(Math.abs(dist(p,center)-20)<.001)
+  const dest={x:3060,y:2015,to:true}
+  const cmd=movement(p,dest,map,t)
+  for(let i=0;i<700&&cmd.path.length;i++) {
+    step(p,cmd,SPEED*.05,map)
+    assert.ok(inside(p,map))
+  }
+  assert.ok(p.x>2550&&p.y>1700)
+  assert.ok(!cmd.path.length)
+})
+
+test('Bot nội gián chỉ đuổi trong tầm nhìn và dừng ở vị trí cuối cùng đã thấy',()=>{
+  const {room,all}=party()
+  room.start(t)
+  room.tick(room.until,0)
+  const spy=all.find(p=>p.spy)
+  const crew=all.filter(p=>!p.spy)
+  spy.bot=true
+  Object.assign(spy,center)
+  for(const p of crew) Object.assign(p,room.map.stations[0])
+  const now=t+25000
+  room.botPlay(spy,now,.05)
+  assert.equal(spy.chase,null)
+  const seen={x:spy.x+150,y:spy.y}
+  Object.assign(crew[0],seen)
+  room.botPlay(spy,now+50,.05)
+  assert.equal(spy.chase,crew[0].id)
+  Object.assign(crew[0],room.map.stations[3])
+  room.botPlay(spy,now+450,.05)
+  assert.equal(spy.chase,null)
+  assert.deepEqual(spy.goal,seen)
+  for(let i=1;i<=22;i++) room.botPlay(spy,now+450+i*50,.05)
+  assert.ok(dist(spy,seen)<=10)
+  assert.ok(crew.every(p=>p.alive))
+})

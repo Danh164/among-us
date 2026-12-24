@@ -8,27 +8,48 @@ Nhấp đúp **Choi Meo Noi Gian.command** trong thư mục game. Nếu máy ch�
 
 1. Chọn mèo, nhập tên rồi bấm **Tạo phòng**. Muốn thử một mình, chọn **Chơi thử với máy**.
 2. Kết nối bạn bè vào cùng Wi-Fi. Dùng **Sao chép liên kết** hoặc cho bạn quét QR trong phòng chờ. Nếu đã mở trang game trên cùng máy chủ, chọn **Vào phòng** và nhập mã 5 ký tự.
-3. Chờ đủ bạn rồi bấm **Bắt đầu**. Khi chưa đủ 4 mèo, **Bắt đầu với bot** sẽ bổ sung mèo máy cho đủ 5. Chủ phòng cũng có thể thêm hoặc mời từng mèo rời phòng trước khi chơi.
+3. Chủ phòng chọn bản đồ và số nhiệm vụ mỗi thủy thủ, rồi bấm **Bắt đầu**. Khi chưa đủ 4 mèo, **Bắt đầu với bot** sẽ bổ sung mèo máy cho đủ 5. Chủ phòng cũng có thể thêm hoặc mời từng mèo rời phòng trước khi chơi.
 4. Khi ván kết thúc, chủ phòng có thể chọn **Chơi tiếp** để quay lại phòng chờ.
 
 Nếu điện thoại không kết nối được, hãy kiểm tra các máy có cùng mạng nội bộ và có thể thấy nhau. Một số mạng Wi-Fi khách chặn kết nối giữa các thiết bị. Địa chỉ localhost chỉ dùng trên máy chạy game. Với máy nhiều card mạng, dùng địa chỉ IP của máy chủ trên mạng Wi-Fi đang chia sẻ, kèm cổng 3000. Cho phép kết nối đến Node.js trên mạng tin cậy nếu macOS hỏi.
 
+## Bản đồ và nhiệm vụ
+
+Mặc định mỗi thủy thủ nhận 4 nhiệm vụ ngẫu nhiên ở **Vịnh San Hô**. Chủ phòng có thể đổi thành 3 hoặc 5 nhiệm vụ trong phòng chờ.
+
+- **Vịnh San Hô** có 8 trạm xung quanh quảng trường, nối với nhau bằng 12 cây cầu. Nội gián có thể đi qua các cửa tím để sang góc đối diện. Sau mỗi lần dùng phải đợi 24 giây.
+- **Boong tàu** nhỏ gọn hơn, có 6 trạm và chuông giữa tàu. Chợ cá và hải đăng chỉ có ở Vịnh San Hô.
+
+| Trạm | Cách làm nhiệm vụ |
+| --- | --- |
+| Phòng hải đồ | Chạm các số theo thứ tự từ 1 đến 6. |
+| Pháo đài | Xoay cả bốn nòng pháo hướng lên. |
+| Hải đăng | Nhớ thứ tự đèn sáng rồi nhấn lại. |
+| Chợ cá | Lật thẻ và tìm bốn cặp giống nhau. |
+| Xưởng tàu | Ghép hai đầu dây có cùng ký hiệu. |
+| Nhà bếp | Chốt lửa khi kim đi qua vùng xanh 3 lần. |
+| Kho báu | Chọn 3 đồng vàng có tổng bằng số cần tìm. |
+| Bến neo | Nhấn nút trái hoặc phải đang sáng để kéo neo. |
+
 ## Luật và điều khiển
 
-- **Thủy thủ** làm 3 nhiệm vụ mỗi mèo. Chạm tên nhiệm vụ hoặc dấu chấm than để tự đi tới trạm. Có ba kiểu câu đố gồm chọn số theo thứ tự, xoay mũi tên và lật cặp thẻ. Thắng khi cả đội hoàn tất nhiệm vụ hoặc loại hết nội gián. Mèo ma vẫn có thể hoàn thành nhiệm vụ.
+- **Thủy thủ** thắng khi cả đội hoàn tất nhiệm vụ hoặc loại hết nội gián. Mèo ma vẫn có thể hoàn thành nhiệm vụ.
 - **Nội gián** có thể tạo sương mù trong 10 giây và ra tay khi đến gần thủy thủ. Viền đỏ cho biết mục tiêu. Phe này thắng khi số nội gián còn sống bằng hoặc nhiều hơn số thủy thủ còn sống. Từ 7 mèo có 2 nội gián.
-- **Họp tàu** bằng cách báo dấu vết hoặc đến la bàn giữa tàu để gọi họp. Mỗi mèo có một lần rung chuông mỗi ván. Người sống có tối đa 45 giây để nhắn tin và bỏ một phiếu. Mèo có nhiều phiếu nhất bị loại nếu không hòa và vượt số phiếu bỏ qua. Mèo ma chỉ theo dõi.
+- **Họp tàu** bằng cách báo dấu vết hoặc đến la bàn ở trung tâm bản đồ để gọi họp. Mỗi mèo có một lần rung chuông mỗi ván. Người sống có tối đa 45 giây để nhắn tin và bỏ một phiếu. Mèo có nhiều phiếu nhất bị loại nếu không hòa và vượt số phiếu bỏ qua. Mèo ma chỉ theo dõi.
 
 | Thao tác | Bàn phím |
 | --- | --- |
 | Đi lại | WASD hoặc phím mũi tên |
+| Mở hoặc đóng bản đồ | M |
+| Tăng tốc trong 2,3 giây, hồi sau 14 giây | Phím cách |
 | Làm nhiệm vụ, gọi họp | E |
 | Báo dấu vết | R |
 | Ra tay | Q |
 | Tạo sương mù | F |
-| Hủy nhiệm vụ | Esc |
+| Qua hầm khi đứng cạnh cửa tím (nội gián) | V |
+| Đóng bản đồ, dừng di chuyển hoặc hủy nhiệm vụ | Esc |
 
-Có thể chạm hoặc nhấp để di chuyển và dùng các nút hành động trên màn hình.
+Trên điện thoại, kéo cần ở góc trái hoặc chạm điểm đến. Chạm tên nhiệm vụ hoặc dấu chấm than để tự đi theo đường chấm trắng và mở nhiệm vụ khi đến nơi. Chạm bản đồ nhỏ để xem toàn cảnh và chọn điểm đến. Chấm xanh là vị trí của bạn, các trạm màu vàng là nhiệm vụ còn lại. Dùng cần hoặc phím di chuyển để đổi hướng bất cứ lúc nào.
 
 ## Chạy bằng Terminal
 
@@ -49,4 +70,4 @@ Vercel chạy `npm run build` để tạo giao diện tĩnh trong `dist/`, gồm
 
 Dữ liệu phòng hiện nằm trong bộ nhớ của một tiến trình. Nếu Vercel chuyển người chơi sang tiến trình khác hoặc đóng tiến trình, người chơi có thể mất phòng. Với nhóm chơi lâu, dùng máy chủ LAN hoặc một tiến trình Node.js chạy liên tục.
 
-Tranh tiêu đề và boong tàu được tạo bằng ImageGen. [Mô tả tạo tranh](ART.md). Hiệu ứng nút và phần thưởng sử dụng các đoạn âm thanh tạo bằng Sound. Các mèo và biểu tượng trong game được vẽ bằng SVG.
+Tranh tiêu đề, boong tàu và Vịnh San Hô được tạo bằng ImageGen. [Mô tả tạo tranh](ART.md). Hiệu ứng nút và phần thưởng sử dụng các đoạn âm thanh tạo bằng Sound. Các mèo và biểu tượng trong game được vẽ bằng SVG.
