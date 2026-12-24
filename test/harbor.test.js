@@ -12,7 +12,7 @@ function party(){
   return {room,all}
 }
 test('Chỉ chủ phòng chọn bản đồ và số nhiệm vụ, áp dụng trước ván',()=>{
-  for(const mapId of ['deck','harbor']) for(const taskCount of [3,4,5]) {
+  for(const mapId of Object.keys(maps)) for(const taskCount of [3,4,5]) {
     const {room,all}=party()
     room.action(all[1],{type:'settings',mapId:'deck',taskCount:5},t)
     room.action(all[0],{type:'settings',mapId:'bad',taskCount:-1},t)
@@ -205,4 +205,57 @@ test('Dự đoán ở khúc cua vẫn bám cầu khi lệnh di chuyển trễ 30
   }
   assert.equal(dist(p,to),0)
   assert.ok(dist(local.pos,to)<1)
+})
+
+test('Các cửa nối đúng hai chiều, phân quyền theo vai và có thời gian hồi',()=>{
+  for(const mapId of Object.keys(maps)){
+    const {room,all}=party()
+    room.action(all[0],{type:'settings',mapId},t)
+    room.start(t)
+    room.tick(room.until,0)
+    const spy=all.find(p=>p.spy), crew=all.find(p=>!p.spy)
+    for(const [i,gate] of room.map.passages.entries()){
+      const other=room.map.passages[gate.to]
+      assert.equal(other.to,i)
+      assert.equal(other.kind,gate.kind)
+      assert.ok(inside(gate,room.map)&&dist(gate,other)>250)
+      const now=t+30000+i*60000
+      for(const p of [spy,crew]){
+        Object.assign(p,{x:gate.x,y:gate.y})
+        room.action(p,{type:'move',x:1,y:0},now)
+        room.action(p,{type:'passage'},now)
+        if(!p.spy&&gate.kind!=='portal'){
+          assert.equal(dist(p,gate),0)
+          continue
+        }
+        const delay={portal:16000,drain:20000,tunnel:24000}[gate.kind]
+        assert.equal(dist(p,other),0)
+        assert.equal(p.motion,null)
+        assert.equal(room.state(p,now).passageReady,now+delay)
+        room.action(p,{type:'passage'},now+delay-1)
+        assert.equal(dist(p,other),0)
+        room.action(p,{type:'passage'},now+delay)
+        assert.equal(dist(p,gate),0)
+      }
+    }
+  }
+})
+
+test('Không thể dịch chuyển từ xa, khi đã thành ma hoặc đang làm nhiệm vụ',()=>{
+  const {room,all}=party()
+  room.mapId='orbit'
+  room.start(t)
+  room.tick(room.until,0)
+  const p=all.find(q=>!q.spy)
+  const start={x:p.x,y:p.y}
+  room.action(p,{type:'passage'},t+30000)
+  assert.equal(dist(p,start),0)
+  const portal=room.map.passages[0]
+  Object.assign(p,{x:portal.x,y:portal.y,puzzle:{i:0}})
+  room.action(p,{type:'passage'},t+31000)
+  assert.equal(dist(p,portal),0)
+  p.puzzle=null
+  p.alive=false
+  room.action(p,{type:'passage'},t+32000)
+  assert.equal(dist(p,portal),0)
 })

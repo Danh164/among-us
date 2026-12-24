@@ -117,9 +117,14 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 .in-3d .actor strong{bottom:118px;transform:translateX(-50%) scaleY(1.36);transform-origin:center bottom}
 .in-3d .actor.ghost strong{bottom:152px}
 .in-3d #world .gate{transform:translate(-50%,15px) scaleY(1.36);width:32px;height:32px;font-size:15px}
-.in-3d #world .marker,.in-3d #world .bell-mark{scale:1 1.36;transform-origin:center top}
+.in-3d #world .bell-mark{opacity:0;width:68px;height:88px;margin-top:-28px}
+.in-3d #world .marker{scale:1 1.36;transform-origin:center top}
 .in-3d #world .marker{margin-top:-93px}
 .in-3d .trace{scale:1 1.36}
+.in-3d .gate:before{content:"";position:absolute;inset:-64px -25px -2px}
+#sea.warp:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 17%,#56f2ff77 54%,#6c32deb3);animation:warp .52s ease-out forwards}
+@keyframes warp{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#sea.warp:after{display:none}}
 #routes{margin-bottom:7px;padding:6px 20px;border-radius:14px;background:#113e6c;color:#fff;font-size:15px;font-weight:900}
 #chart .shortcut{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:#6b24be;border:2px solid #fff;color:#fff;width:clamp(27px,6vw,41px);aspect-ratio:1;font-weight:1000;box-shadow:0 0 0 3px #28023a}
 #chart .shortcut.portal{background:#006697;box-shadow:0 0 0 3px #03eaff}
@@ -128,7 +133,10 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 .links .portal{stroke:#62ffff}
 #mini .dot.portal{background:#20faff;border-color:navy}
 #mini .dot.drain,#mini .dot.tunnel{background:#bc46fe;border-color:#45015d}
-#chart .paper:has(#routes:not([hidden])){max-width:110dvh}
+#chart .paper:has(#routes:not([hidden])){max-width:110dvh;max-height:98dvh;overflow:auto}
+@media(max-width:600px),(max-height:510px){
+ #chart .map-pin.south{margin-top:-9px}
+}
 @media(max-height:560px){
  #chart .paper:has(#routes:not([hidden])){max-width:96dvh;max-height:98dvh;overflow:auto}
  #routes{font-size:12px;margin-bottom:4px;padding:4px 11px}
@@ -222,7 +230,7 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
  #mini kbd{display:none}
  #chart .paper{width:98vw}
  #chart p{font-size:13px}
- #chart h2{font-size:23px}
+ #chart h2{font-size:clamp(18px,5.6vw,23px)}
  .chart-map .map-pin{font-size:11px;padding:5px 4px}
  #actions{left:auto;justify-content:flex-end;gap:8px;right:10px;max-width:calc(100% - 135px)}
  #actions .btn{font-size:14px;min-height:43px;padding:5px 8px 8px;gap:4px;border-radius:14px}

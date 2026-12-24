@@ -13,12 +13,28 @@ Nhấp đúp **Choi Meo Noi Gian.command** trong thư mục game. Nếu máy ch�
 
 Nếu điện thoại không kết nối được, hãy kiểm tra các máy có cùng mạng nội bộ và có thể thấy nhau. Một số mạng Wi-Fi khách chặn kết nối giữa các thiết bị. Địa chỉ localhost chỉ dùng trên máy chạy game. Với máy nhiều card mạng, dùng địa chỉ IP của máy chủ trên mạng Wi-Fi đang chia sẻ, kèm cổng 3000. Cho phép kết nối đến Node.js trên mạng tin cậy nếu macOS hỏi.
 
-## Bản đồ và nhiệm vụ
+## Bản đồ 3D và nhiệm vụ
 
 Mặc định mỗi thủy thủ nhận 4 nhiệm vụ ngẫu nhiên ở **Vịnh San Hô**. Chủ phòng có thể đổi thành 3 hoặc 5 nhiệm vụ trong phòng chờ.
 
-- **Vịnh San Hô** có 8 trạm xung quanh quảng trường, nối với nhau bằng 12 cây cầu. Nội gián có thể đi qua các cửa tím để sang góc đối diện. Sau mỗi lần dùng phải đợi 24 giây.
-- **Boong tàu** nhỏ gọn hơn, có 6 trạm và chuông giữa tàu. Chợ cá và hải đăng chỉ có ở Vịnh San Hô.
+Trình duyệt hỗ trợ WebGL 2 sẽ hiển thị mèo và địa hình 3D. Các máy khác dùng bản đồ nhìn từ trên xuống với cùng tọa độ và luật chơi nên vẫn có thể vào cùng phòng.
+
+| Bản đồ | Số trạm | Lối tắt |
+| --- | --- | --- |
+| Vịnh San Hô | 8 | 2 đường ngầm nối các góc đối diện |
+| Boong tàu | 6 | 1 cặp lỗ cống nối hai đầu tàu |
+| Trạm Tinh Vân | 8 | 2 cặp cổng không gian và 1 cặp lỗ cống |
+| Kênh Ngầm | 8 | 3 cặp lỗ cống |
+| Đảo Băng | 8 | 2 cặp cổng không gian và 1 cặp lỗ cống |
+| Miệng Núi Lửa | 8 | 1 cặp cổng không gian và 2 cặp lỗ cống |
+
+Nhấn **M** hoặc chạm bản đồ nhỏ, chọn **Lối tắt** và chạm một cửa để tự đi đến. Bấm **V** hoặc nút hành động cạnh cửa để đến cửa có cùng chữ cái. Chỉ những cửa bạn được dùng mới có nút và xuất hiện trong danh sách lối tắt.
+
+- Cổng xanh dành cho cả hai phe, hồi sau 16 giây.
+- Lỗ cống và hầm tím dành riêng cho nội gián, hồi sau 20 và 24 giây tương ứng.
+- Tất cả lối tắt dùng chung thời gian hồi của từng mèo. Cửa mở sau 6 giây đầu của mỗi lượt chơi. Mèo ma không dùng được lối tắt.
+
+Các ví dụ dưới đây dùng tên trạm ở Vịnh San Hô.
 
 | Trạm | Cách làm nhiệm vụ |
 | --- | --- |
@@ -46,7 +62,7 @@ Mặc định mỗi thủy thủ nhận 4 nhiệm vụ ngẫu nhiên ở **Vịn
 | Báo dấu vết | R |
 | Ra tay | Q |
 | Tạo sương mù | F |
-| Qua hầm khi đứng cạnh cửa tím (nội gián) | V |
+| Đi qua cổng, lỗ cống hoặc đường ngầm ở gần | V |
 | Đóng bản đồ, dừng di chuyển hoặc hủy nhiệm vụ | Esc |
 
 Trên điện thoại, kéo cần ở góc trái hoặc chạm điểm đến. Chạm tên nhiệm vụ hoặc dấu chấm than để tự đi theo đường chấm trắng và mở nhiệm vụ khi đến nơi. Chạm bản đồ nhỏ để xem toàn cảnh và chọn điểm đến. Chấm xanh là vị trí của bạn, các trạm màu vàng là nhiệm vụ còn lại. Dùng cần hoặc phím di chuyển để đổi hướng bất cứ lúc nào.
@@ -78,4 +94,4 @@ Vercel chạy `npm run build` để tạo giao diện tĩnh trong `dist/`, gồm
 
 Dữ liệu phòng hiện nằm trong bộ nhớ của một tiến trình. Nếu Vercel chuyển người chơi sang tiến trình khác hoặc đóng tiến trình, người chơi có thể mất phòng. Với nhóm chơi lâu, dùng máy chủ LAN hoặc một tiến trình Node.js chạy liên tục.
 
-Tranh tiêu đề, boong tàu và Vịnh San Hô được tạo bằng ImageGen. [Mô tả tạo tranh](ART.md). Nhạc nền *Truy đuổi trên vịnh* và các hiệu ứng sử dụng âm thanh tạo bằng Sound. Bản nhạc đã được cắt và nối để phát lặp trong 68 giây. Tiếng bấm và tiếng thưởng được cắt từ `public/art/sounds.wav` và ghép cùng bốn đoạn nhạc báo mới trong `public/art/signals.mp3`. Các mèo và biểu tượng trong game được vẽ bằng SVG.
+Tranh tiêu đề, boong tàu và Vịnh San Hô được tạo bằng ImageGen. [Mô tả tạo tranh](ART.md). Nhạc nền *Truy đuổi trên vịnh* và các hiệu ứng sử dụng âm thanh tạo bằng Sound. Bản nhạc đã được cắt và nối để phát lặp trong 68 giây. Tiếng bấm và tiếng thưởng được cắt từ `public/art/sounds.wav` và ghép cùng bốn đoạn nhạc báo mới trong `public/art/signals.mp3`. Mô hình 3D dùng Three.js. Giao diện và chế độ dự phòng dùng hình mèo và biểu tượng SVG.

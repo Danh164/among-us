@@ -30,9 +30,7 @@ function surface(wood,p,rand){
     const h=wood?64:256,w=wood?512:256
     c.fillStyle=p[3];c.fillRect(0,0,n,n)
     for(let y=0;y<n;y+=h)for(let x=(y/h)%2?-w/2:0;x<n;x+=w){
-      const grad=c.createLinearGradient(x,y,x,y+h)
-      grad.addColorStop(0,p[0]);grad.addColorStop(1,p[0])
-      c.fillStyle=grad;c.fillRect(x+2,y+2,w-4,h-4)
+      c.fillStyle=p[0];c.fillRect(x+2,y+2,w-4,h-4)
       c.fillStyle=rand()>.5?'#ffffff12':'#381d4612'
       c.fillRect(x+2,y+2,w-4,h-4)
       c.fillStyle='#fff9d345';c.fillRect(x+4,y+2,w-8,4)
@@ -58,12 +56,13 @@ function surface(wood,p,rand){
 function water(scene,theme,p,rand){
   const stars=theme==='orbit',lava=theme==='caldera'
   const t=texture(1024,(c,n)=>{
-    const grad=c.createRadialGradient(512,512,60,512,512,525)
+    const grad=c.createRadialGradient(512,512,60,512,512,512)
     grad.addColorStop(0,p[5]);grad.addColorStop(1,p[4])
     c.fillStyle=p[4];c.fillRect(0,0,n,n)
     c.fillStyle=grad;c.fillRect(0,0,n,n)
     for(let i=0;i<(stars?2400:1550);i++){
       const x=rand()*n,y=rand()*n,k=rand()
+      c.globalAlpha=Math.min(1,x/65,y/65,(n-x)/65,(n-y)/65)
       if(stars){
         c.fillStyle=i%7?'#e1f5ffbb':'#ffaaf8a6'
         c.beginPath();c.arc(x,y,.5+1.75*k**8,0,tau);c.fill()
@@ -81,7 +80,7 @@ function water(scene,theme,p,rand){
   const mesh=new T.Mesh(new T.PlaneGeometry(9000,9000),new T.MeshBasicMaterial({map:t}))
   t.repeat.set(stars?4:7,stars?4:7)
   mesh.rotation.x=-pi/2;mesh.position.set(1500,-96,1000);scene.add(mesh)
-  return time=>{t.offset.x=time*(stars?.001:.009);t.offset.y=time*.003}
+  return time=>{t.offset.x=time*(stars ? .001 : .009);t.offset.y=time*.003}
 }
 // Partition the union of floors into non-overlapping cells. Only exposed
 // edges get a railing, so the bridge openings match the navigation graph.
@@ -114,6 +113,7 @@ function platform(scene,map,p,wood,rand,b,glow){
   const top=new T.Mesh(g,new T.MeshLambertMaterial({map:surface(wood,p,rand)}))
   top.receiveShadow=true
   scene.add(top)
+  const posts=new Set()
   for(const [key,row] of edges){
     const horizontal='NS'.includes(key[0]),v=Number(key.slice(1))
     const pt=(u,h)=>horizontal?[u,h,v]:[v,h,u]
@@ -128,10 +128,14 @@ function platform(scene,map,p,wood,rand,b,glow){
       if(len<56)continue
       const n=Math.ceil(len/152)
       for(let i=0;i<=n;i++){
-        const u=a+10+(len-20)*i/n
-        b.drum(p[1],...pt(u,-23),13,108)
-        b.drum(p[6],...pt(u,30),14,5)
-        b.drum(p[2],...pt(u,34),11,4)
+        const u=a+len*i/n
+        const id=pt(u,0).join(',')
+        if(!posts.has(id)){
+          posts.add(id)
+          b.drum(p[1],...pt(u,-23),13,108)
+          b.drum(p[6],...pt(u,30),14,5)
+          b.drum(p[2],...pt(u,34),11,4)
+        }
         if(i===0&&len>145){
           b.drum(p[1],...pt(u,52),7,36)
           glow.drum(wood?'#fff9ae':p[6],...pt(u,73),12,22)
@@ -139,13 +143,13 @@ function platform(scene,map,p,wood,rand,b,glow){
           b.ball(p[6],...pt(u,101),3.5)
         }
         if(!i)continue
-        const prev=u-(len-20)/n
+        const prev=u-len/n
         if(wood){
           b.rod('#f2c580',pt(prev,24),pt((prev+u)/2,12),3)
           b.rod('#f2c580',pt((prev+u)/2,12),pt(u,24),3)
         }else {
           b.rod(p[1],pt(prev,22),pt(u,22),4.8)
-          glow.rod(p[6],pt(prev,24),pt(u,24),2.8)
+          glow.rod(p[6],pt(prev,26),pt(u,26),2.8)
         }
       }
     }
@@ -294,7 +298,7 @@ function gateModel(b,g,point,scene,animated){
   }
 }
 function islands(map,b,g,p,rand){
-  const {theme,width,height,center}=map
+  const {theme,width,height}=map
   const wood=theme==='harbor'||theme==='deck'
   function outcrop(x,z,r){
     const y=-44
@@ -341,7 +345,7 @@ function islands(map,b,g,p,rand){
     }
   }
   if(wood){
-    for(const [i,pt] of [...map.stations,center].entries()){
+    for(const [i,pt] of map.stations.entries()){
       const dir=i%2?1:-1
       for(let j=0;j<2;j++){
         const x=pt.x+dir*(112+j*49),z=pt.y-58+17*j
@@ -354,12 +358,86 @@ function islands(map,b,g,p,rand){
     }
   }
 }
+// Distinct skyline at the central junction of each map.
+function hub(map,p,b,light){
+  const {x,y:z}=map.center,ink='#202942',brass='#ffb82b'
+  b.drum(ink,x,4,z,31,7)
+  b.drum('#9a502b',x,10,z,27,7)
+  b.ball(brass,x,29,z,19,21,19)
+  b.drum(brass,x,21,z,20,11)
+  b.ring('#ffdb51',x,16,z,21,true)
+  b.ball('#fff0a2',x-9,37,z+12,4)
+  b.add('tube',brass,x,52,z,6)
+  for(const side of [-1,1]) {
+    const a=x+side*210
+    if(map.theme==='harbor'||map.theme==='deck'){
+      const y=map.theme==='harbor'?z-217:z-155
+      const u=x+side*(map.theme==='harbor'?241:295)
+      for(const i of [-1,1]) {
+        b.drum('#6f3525',u+100*i,36,y,8,169)
+        b.ball(brass,u+100*i,123,y,11)
+        b.rod('#ffe6a3',[u,85,y],[u+100*i,116,y],2)
+      }
+      for(let i=-3;i<=3;i++){
+        b.add('tri',['#ff5352','#ffc533','#31d7bf','#416dde'][(i+3)%4],u+27*i,71+8*Math.abs(i),y,16,31,5,0,0,pi)
+      }
+      if(map.theme==='deck'){
+        b.rod('#573125',[u,0,z+192],[u,85,z+192],8)
+        b.rod(ink,[u,61,z+194],[u+side*58,112,z+185],24)
+        b.rod(brass,[u+side*54,109,z+185],[u+side*68,122,z+183],27)
+        b.rod(ink,[u+side*68,122,z+183],[u+side*70,124,z+183],18)
+        for(const k of [-1,1])b.ball('#232338',u+27*k,23,z+185,19)
+      }
+    }
+    if(map.theme==='orbit'){
+      for(const f of [-1,1]){
+        const y=z+f*212
+        b.box(ink,a,4,y,98,12,59)
+        for(let j=-1;j<=1;j++){
+          const xx=a+27*j
+          b.drum(p[2],xx,35,y,13,60)
+          light.drum('#4cfaff',xx,45,y,12,57)
+          b.drum(ink,xx,79,y,14,13)
+          light.drum('#80fffc',xx,86,y,8,2)
+        }
+        for(let j=0;j<3;j++)for(const k of [-1,1]){
+          light.rod('#6ff9ff',[a+side*(85+23*j),1.3,z+f*25],[a+side*(65+23*j),1.3,z+f*25+11*k],2.5)
+        }
+      }
+    }
+    if(map.theme==='canal'){
+      for(let i=0;i<2;i++){
+        const y=z-265-i*51
+        b.rod('#b56a38',[a-103,2,y],[a+103,2,y],23)
+        for(const j of [-1,0,1])b.rod(ink,[a+j*83,2,y],[a+j*83+12,2,y],28)
+        b.drum('#c17a4d',a,33,y,16,38)
+        b.ring('#fe4d39',a,65,y,31)
+        for(let k=0;k<3;k++) b.box('#fd5944',a,65,y,62,5,6,0,k*pi/3)
+      }
+    }
+    if(map.theme==='glacier'||map.theme==='caldera'){
+      const snow=map.theme==='glacier'
+      for(const j of [-1,1]){
+        const y=z+j*(snow?283:229)
+        b.add('stone',p[1],a,-25,y,114,59,84)
+        b.add('stone',snow?'#f4ffff':'#4d3144',a,3,y,107,47,77)
+        for(const k of [-1,0,1]){
+          const h=140-k*k*47
+          const geom=snow?b:light
+          geom.add('cone',snow?(k?'#6dc9fe':'#77faff'):(k?'#ff6e14':'#ffc626'),a+k*39,h*.48,y,25,h,27,0,0,-k*.32)
+          if(snow)b.add('cone','#fafbff',a+k*39-4*k,h*.78,y,11,h*.44,11,0,0,-k*.32)
+        }
+      }
+    }
+  }
+}
 export function scenery(scene,map,kit){
   const b=kit.parts(),g=kit.parts(),rand=randomSource(),p=palettes[map.theme]
   const wood=map.theme==='harbor'||map.theme==='deck'
   const animated=[water(scene,map.theme,p,rand)]
   platform(scene,map,p,wood,rand,b,g)
   compass(scene,map,p,wood)
+  hub(map,p,b,g)
   islands(map,b,g,p,rand)
   for(const item of map.stations)station(b,g,item,p,!wood)
   for(const point of map.passages)gateModel(b,g,point,scene,animated)

@@ -81,9 +81,9 @@ function kittenHead(kit,skin){
   const h=kit.parts()
   h.ball(fur,0,0,0,33,25,25)
   for(const sign of [-1,1]){
-    const x=sign*23
-    h.add('cone',fur,x,20,-2,13,28,12,0,0,-sign*.28)
-    h.add('cone','#ff9294',x,20,4,8,21,6,0,0,-sign*.28)
+    const x=sign*24
+    h.add('cone',fur,x,24,4,14,38,13,0,0,-sign*.26)
+    h.add('cone','#ff9294',x+sign,25,9,9,23,7,0,0,-sign*.26)
     h.ball(stripe,sign*28,0,11,5,1.8,3,0,-sign*.4)
     h.ball(stripe,sign*27,-6,11,5,1.6,3,0,-sign*.4)
     h.ball(milk,sign*6,-9,20,11,8,5.4)
@@ -106,7 +106,7 @@ function kittenHead(kit,skin){
     h.ball(gold,0,22,21,4)
   } else {
     const color=captain?'#292444':scarf
-    h.ball(color,0,18,-1,31,11,23)
+    h.ball(color,0,18,-1,30,10,23)
     h.ball(color,0,15,16,28,6.5,8)
     if(captain) {
       h.ball(color,0,25,7,21,13,16)
@@ -143,6 +143,10 @@ export class Kitten {
     this.head=kittenHead(kit,skin)
     this.head.position.set(0,60,0)
     this.body.add(this.head)
+    this.halo=new T.Mesh(new T.TorusGeometry(21,2.1,6,32),new T.MeshBasicMaterial({color:0xffffac}))
+    this.halo.rotation.x=PI/2
+    this.halo.position.y=105
+    this.body.add(this.halo)
     this.paws=[]
     for(const side of [-1,1]){
       const pair=kit.parts()
@@ -174,7 +178,7 @@ export class Kitten {
     this.phase=skin*1.47
     this.facing=0
   }
-  move(a,dt,t){
+  move(a,dt){
     const {x,y,ghost,boosting,running,target,local}=a
     if(this.group.visible&&this.x!=null&&running){
       const dx=x-this.x,dz=y-this.y
@@ -190,13 +194,14 @@ export class Kitten {
     this.body.position.y=ghost?25+s*4:running?Math.abs(s)*4:s*1.2
     this.body.rotation.z=running?s*.053:0
     this.head.rotation.x=-.56+Math.cos(this.phase)*.024
-    this.tail.rotation.y=.4+.38*s
+    this.tail.rotation.y=-.35+.30*s
     this.paws.forEach((p,i)=>{
       const stride=running?(i?1:-1)*s:0
       p.position.z=stride*8
       p.position.y=Math.max(0,stride*6)
     })
-    this.shadow.material.opacity=ghost?.12:.32
+    this.halo.visible=ghost
+    this.shadow.material.opacity=ghost ? .12 : .32
     this.ring.visible=target||boosting||local||ghost
     this.ring.material.color.set(target?'#ff174a':ghost?'#d3c8ff':boosting?'#ffda33':'#17ffff')
   }

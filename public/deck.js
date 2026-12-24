@@ -126,7 +126,11 @@ function clickWorld(e) {
     return
   }
   const passage=e.target.closest('[data-tunnel]')
-  if(passage) return go(map.passages[Number(passage.dataset.tunnel)])
+  if(passage) {
+    const point=map.passages[Number(passage.dataset.tunnel)]
+    if(gate===point) return deckAction('passage')
+    return go(point)
+  }
   if(e.target.closest('.bell-mark')) return go(map.center)
   go({x:(e.clientX-tx)/zoom,y:(e.clientY-ty)/(zoom*depth)})
 }
@@ -141,7 +145,7 @@ function toggleChart(){
 function drawChart(){
   const todo=i=>s.assigned?.includes(i)&&!s.done.includes(i)
   const poi=[...map.stations,map.center]
-  const labels=poi.map((p,i)=>`<button style="${pct(p)}" class="map-pin ${todo(i)?'active':''}" data-act="pin" data-i="${i}">
+  const labels=poi.map((p,i)=>`<button style="${pct(p)}" class="map-pin ${p.y/map.height>.8?'south ':''}${todo(i)?'active':''}" data-act="pin" data-i="${i}">
     ${icon(p.icon||'bell',18)}${p.place}</button>`).join('')
   const gates=map.passages.map((g,i)=>({...g,i})).filter(g=>canPass(self,g))
   const letters=[...new Set(gates.map(g=>Math.min(g.i,g.to)))]
@@ -254,6 +258,9 @@ export function showDeck(next,old,dispatch,clock) {
   if(!start&&old.passageReady<s.passageReady) {
     stop()
     sound('reward')
+    const sea=view.sea
+    sea.classList.add('warp')
+    setTimeout(()=>sea.classList.remove('warp'),550)
     toast('Đã tới '+nearPlace(s.frame.positions.find(p=>p.id===s.me),map))
   }
   refreshObjectives()

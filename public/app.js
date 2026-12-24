@@ -53,7 +53,7 @@ function home() {
       <section class="paper profile">${pins}
         <div class="avatar-row">
           ${circle('prev','Mèo trước','left','blue')}
-          <div class="portrait"><div id="avatar">${cat(skin)}</div><i></i><i></i></div>
+          <div class="portrait"><div id="avatar" data-skin="${skin}">${cat(skin)}</div><i></i><i></i></div>
           ${circle('next','Mèo tiếp theo','right','blue')}
         </div>
         <label class="name-label" for="nick">${icon('paw',18)} Tên của bạn</label>
@@ -67,6 +67,8 @@ function home() {
       </section>
       ${!joinScreen?btn('practice','Chơi thử với máy','bot','navy demo'):''}
     </div>`
+  const portrait=$('#avatar')
+  preloadStage().then(m=>m?.previewKitten(portrait)).catch(()=>{})
   $('#sparkles').innerHTML=[[19.5,9.1],[49.1,9],[2.3,80],[14.5,95],[44.3,50.5],[38,24.4],[52,81]].map(([x,y],i)=>`<i style="left:${x}%;top:${y}%;animation-delay:-${i*.508}s"></i>`).join('')
   controls()
 }
@@ -74,7 +76,8 @@ function choose(dir) {
   const keep=nickname!==seatName() && !!nickname
   skin=(skin+dir+MAX)%MAX
   localStorage.skin=skin
-  $('#avatar').innerHTML=cat(skin)
+  $('#avatar').dataset.skin=skin
+  $('#avatar .cat').outerHTML=cat(skin)
   if(!keep) $('#nick').value=nickname=seatName()
 }
 function help(){

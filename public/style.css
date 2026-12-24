@@ -68,6 +68,8 @@ body:not(.home,.play) #app{padding:84px 16px 28px}
 .portrait:before{content:"";position:absolute;bottom:5%;left:19%;width:66%;height:11%;border-radius:100%;background:#103f6f66}
 #avatar,.portrait>.cat{position:absolute;inset:-5% -5% 6%;width:110%;height:100%;animation:bob 3s ease-in-out infinite}
 #avatar .cat{width:100%;height:100%;animation:pop .25s ease-out}
+#avatar canvas{display:block;position:absolute;left:0;bottom:-6%;width:100%;aspect-ratio:1;pointer-events:none}
+#avatar:has(canvas) .cat{display:none}
 @keyframes bob{0%,100%{transform:translateY(1%)}50%{transform:translateY(-2%)}}
 @keyframes pop{0%{transform:scale(.75) rotate(-7deg)}70%{transform:scale(1.05) rotate(1deg)}100%{transform:none}}
 .portrait i{top:9%;left:96%;width:2.4em;background:#ffac16;transform:translate(-50%,-50%);animation:twinkle 2s infinite}
