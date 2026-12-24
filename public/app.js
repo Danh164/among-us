@@ -6,6 +6,14 @@ import {MAX,MIN,maps} from './rules.js'
 import {showDeck,leaveDeck,deckAction,preloadStage} from './deck.js'
 
 const app=$('#app')
+const mapBadges={
+  harbor:{symbol:'fish',color:'#006f78'},
+  deck:{symbol:'anchor',color:'#155887'},
+  orbit:{symbol:'planet',color:'#573b99'},
+  canal:{symbol:'valve',color:'#196553'},
+  glacier:{symbol:'snow',color:'#086da6'},
+  caldera:{symbol:'volcano',color:'#a53822'}
+}
 const seatName=()=>names[skin]
 const invitation=(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase().slice(0,5)
 let state, ws, session, waiting, retry, offset=0, attempts=0, qrCache, qrUrl
@@ -221,7 +229,7 @@ function lobby(){
   const total=state.players.length
   const host=amHost()
   return `<section class="paper room">
-    <h2>${icon('anchor',32)} Phòng chờ</h2>
+    <h2>${icon(mapBadges[state.mapId].symbol,32)} Phòng chờ</h2>
     <div class="lobby-grid">
       <div class="friends">
         <h3>${icon('team')} Thủy thủ đoàn <span>${total} / ${MAX}</span></h3>
@@ -278,8 +286,11 @@ function meeting() {
 }
 function tally(){
   const out=player(state.out)
-  return `<section class="paper scene">
-    ${out?cat(out.skin):icon('anchor',70)}
+  const map=maps[state.mapId]
+  const badge=mapBadges[state.mapId]
+  return `<section class="paper scene tally-result" style="--accent:${badge.color}">
+    <div class="map-badge">${icon(badge.symbol,28)}${map.name}</div>
+    ${out?cat(out.skin):''}
     <h2>${out?esc(out.name)+' bị loại':'Không ai bị loại'}</h2>
     <p>${out?out.spy?'Đó là một nội gián!':'Đó là một thủy thủ.':'Hòa phiếu hoặc bỏ qua.'}</p>
     <div class="counts">${Object.entries(state.counts).map(([id,n])=>`<span>${id==='skip'?'Bỏ qua':esc(player(id).name)} · ${n}</span>`).join('')}</div>
@@ -307,12 +318,14 @@ function update(next){
   const change=next.phase!==state?.phase
   const old=state
   state=next
+  if(state.mapId!==old?.mapId) {
+    $('#backdrop').style.setProperty('--map-image',`url("${maps[state.mapId].image}")`)
+  }
   if(change) {
     if(old?.phase==='play') leaveDeck()
     closeDialog()
     document.body.className=state.phase
     if(state.phase==='lobby'||state.phase==='reveal') preloadStage()
-    if(state.phase==='reveal') new Image().src=maps[state.mapId].image
     controls()
     if(['reveal','meeting'].includes(state.phase)) sound(state.phase)
     if(state.phase==='end') sound((state.winner==='spy')===me().spy?'win':'lose')

@@ -24,7 +24,7 @@ h3{font-size:22px}
 #backdrop,#sparkles{position:fixed;inset:0;z-index:-2;pointer-events:none;background:#187ddd url('/art/title.png') center/100% 100% no-repeat}
 #sparkles{background:transparent;z-index:-1}
 body:not(.home) #sparkles,body.play #backdrop{display:none}
-body:not(.home) #backdrop{background:#156581 url('/art/deck.png') center / cover;filter:blur(5px) brightness(.35);transform:scale(1.04)}
+body:not(.home) #backdrop{background:#156581 var(--map-image,none) center / cover;filter:blur(4px) brightness(.35);transform:scale(1.04)}
 #sparkles i,.portrait i{position:absolute;width:2.3vw;aspect-ratio:1;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);background:white;animation:glint 3.8s infinite}
 @keyframes glint{0%,50%,100%{transform:translate(-50%,-50%) scale(0) rotate(0)}72%{transform:translate(-50%,-50%) scale(1.08) rotate(90deg)}}
 #app{min-height:100vh;min-height:100dvh;display:grid;place-items:center;position:relative}
@@ -168,6 +168,14 @@ dialog.audio-settings{width:min(416px,94vw);padding:34px 30px 30px}
 .scene>.cat{width:160px}
 .scene h2{font-size:39px;color:#096fad;overflow-wrap:anywhere}
 .scene.enemy h2{color:#ca3e38}
+.tally-result h2{color:var(--accent);font-size:clamp(27px,8vw,39px)}
+.map-badge{
+  display:flex;align-items:center;gap:10px;padding:7px 18px;border:3px solid var(--ink);border-radius:32px;
+  background:linear-gradient(#ffffff20,transparent 65%),var(--accent);color:white;font:800 21px/1.2 var(--title);
+  box-shadow:inset 0 2px #ffffff40,inset 0 -3px #0002,0 3px #d99a54
+}
+.tally-result .time{background:var(--accent);min-width:34px}
+.tally-result .counts span{overflow-wrap:anywhere}
 .scene p{font-size:18px}
 .scene .btn{width:100%}
 .spies,.counts{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
@@ -234,6 +242,22 @@ dialog.audio-settings{width:min(416px,94vw);padding:34px 30px 30px}
  .tip{font-size:14px}
  .tip .cat{width:50px}
  .help p{font-size:14px}
+}
+@media(max-height:660px){
+ .tally-result{gap:8px;padding:30px 24px}
+ .tally-result>.cat{width:110px}
+ .tally-result .counts{gap:6px;margin:0;font-size:14px}
+ .tally-result .counts span{padding:4px 8px}
+ .map-badge{font-size:18px;padding:4px 14px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ body.tally #controls{top:8px}
+ body.tally #app{padding:64px 8px 22px}
+ .tally-result{display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:center;gap:6px 0;padding-block:24px;width:min(530px,98%)}
+ .tally-result>*{grid-column:2}
+ .tally-result>.cat{grid-area:1/1/6;max-width:24vw}
+ .tally-result h2{font-size:27px}
+ .tally-result p{font-size:16px}
 }
 @media(orientation:landscape) and (max-height:590px){
  :root{--u:1.62dvh}
