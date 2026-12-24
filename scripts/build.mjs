@@ -11,6 +11,10 @@ await cp(resolve(root, 'public'), assets, {
   filter: file => !file.endsWith('/.DS_Store')
 })
 await copyFile(resolve(modules, 'qrcode-generator/dist/qrcode.mjs'), resolve(assets, 'qr.mjs'))
+for(const file of ['three.core.min.js','three.module.min.js']) {
+  await copyFile(resolve(modules,'three/build',file),resolve(assets,file))
+}
+await copyFile(resolve(modules,'three/LICENSE'),resolve(assets,'three-LICENSE.txt'))
 for (const family of ['nunito', 'baloo-2']) {
   const from = resolve(modules, '@fontsource-variable', family)
   const to = resolve(assets, 'fonts', family)
@@ -25,7 +29,9 @@ const config = JSON.parse(await readFile(resolve(root, 'vercel.json'), 'utf8'))
 const output = resolve(root, config.outputDirectory)
 const entry = config.rewrites.find(route => route.source === '/')?.destination ?? '/index.html'
 const html = await readFile(resolve(output, '.' + entry), 'utf8')
-const required = new Set(['qr.mjs', 'deck.css', 'art/deck.png', 'art/harbor.png', 'audio.js', 'art/pursuit.mp3', 'art/signals.mp3'])
+const required = new Set(['stage.js','scenery.js','models.js','three.module.min.js','three.core.min.js','qr.mjs', 'deck.css', 'art/deck.png', 'art/harbor.png', 'audio.js', 'art/pursuit.mp3', 'art/signals.mp3'])
+const { maps }=await import('../public/rules.js')
+for(const map of Object.values(maps)) required.add(map.image.slice(1))
 for (const [,url] of html.matchAll(/(?:href|src)="\/([^"]+)"/g)) required.add(url)
 for (const file of required) {
   const info = await stat(resolve(output, file))

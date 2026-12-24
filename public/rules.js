@@ -49,22 +49,75 @@ const deckStations = [
   [440,265,0],[836,265,1],[1262,265,7],
   [415,626,5],[825,626,6],[1244,626,4]
 ].map(([x,y,index])=>({...stations[index],x,y,offset:y<400?-36:38}))
+// Room coordinates, walkway edges and shortcuts are shared by both the
+// authoritative game and the 3D renderer. The middle hub is room 4.
+function outpost(theme,name,locations,links,shortcuts,places) {
+  const floors=locations.map(([x,y,w=500,h=336])=>[x-w/2,y-h/2,x+w/2,y+h/2])
+  for(const [a,b,width=114] of links){
+    const [x,y]=locations[a], [u,v]=locations[b]
+    const d=width/2
+    const horizontal=Math.abs(x-u)>Math.abs(y-v)
+    const mx=horizontal?(x+u)/2:x, my=horizontal?y:(y+v)/2
+    const nx=horizontal?mx:u, ny=horizontal?v:my
+    const span=(l,t,r,b)=>floors.push([Math.min(l,r)-d,Math.min(t,b)-d,Math.max(l,r)+d,Math.max(t,b)+d])
+    if(x===u||y===v) span(x,y,u,v)
+    else {
+      span(x,y,mx,my)
+      span(mx,my,nx,ny)
+      span(nx,ny,u,v)
+    }
+  }
+  const passages=[]
+  for(const [kind,a,b] of shortcuts) {
+    const i=passages.length
+    for(const slot of [a,b]) {
+      const [x,y]=locations[slot]
+      passages.push({kind,x:x+(slot%3===2?-164:164),y:y+65,to:slot===a?i+1:i})
+    }
+  }
+  return {theme,name,image:'/art/'+theme+'.webp',width:3000,height:2000,floors,ramps:[],passages,
+    center:{x:locations[4][0],y:locations[4][1],place:places[4]},
+    stations:[0,1,3,2,5,6,7,8].map((slot,i)=>({...stations[i],x:locations[slot][0],y:locations[slot][1],place:places[slot]}))}
+}
+export const passageNames={drain:'Lỗ cống',portal:'Cổng không gian',tunnel:'Đường ngầm'}
+export const canPass=(p,gate)=>!!p.alive&&(gate.kind==='portal'||!!p.spy)
+export const passageDelay=gate=>gate.kind==='portal'?16000:gate.kind==='drain'?20000:24000
 export const maps = {
   harbor: {
-    name:'Vịnh San Hô', image:'/art/harbor.png', width:3072,height:2048,
+    theme:'harbor',name:'Vịnh San Hô', image:'/art/harbor.webp', width:3072,height:2048,
     stations, center,
     floors:[...docks,...bridges].map(r=>r.map(v=>v*2)),
     // A short ramp over the shipyard and another over the treasure store.
     ramps:[[1264,420,116],[768,757,124]],
-    passages:[[365,225],[1160,196],[362,871],[1164,875]].map(([x,y],i)=>({x:x*2,y:y*2,to:3-i}))
+    passages:[[365,225],[1160,196],[362,871],[1164,875]].map(([x,y],i)=>({x:x*2,y:y*2,to:3-i,kind:'tunnel'}))
   },
   deck:{
-    name:'Boong tàu', image:'/art/deck.png',width:1672,height:941,
+    theme:'deck',name:'Boong tàu', image:'/art/deck.webp',width:1672,height:941,
     center:{x:822,y:429,place:'Giữa tàu'},stations:deckStations,
     floors:[[174,302,1492,590],[296,259,590,330],[743,259,935,330],[1073,259,1338,330],
       [283,560,596,640],[735,560,928,640],[1062,560,1380,640]],
-    ramps:[],passages:[]
-  }
+    ramps:[],passages:[{x:268,y:424,kind:'drain',to:1},{x:1395,y:424,kind:'drain',to:0}]
+  },
+  orbit:outpost('orbit','Trạm Tinh Vân',
+    [[500,385],[1500,285,650],[2500,385],[640,1000,560,390],[1500,1000,640,500],[2360,1000,560,390],[500,1615],[1500,1715,650],[2500,1615]],
+    [[0,1],[1,2],[0,3],[2,5],[3,4,168],[4,5,168],[3,6],[5,8],[6,7],[7,8],[1,4],[4,7]],
+    [['portal',0,8],['portal',2,6],['drain',1,7]],
+    ['Đài quét','Pháo quỹ đạo','Tháp sóng','Sinh học','Lõi sao','Xưởng máy','Bếp tàu','Kho sao','Bến đáp']),
+  canal:outpost('canal','Kênh Ngầm',
+    [[480,340],[1480,340,620,300],[2480,340],[480,1070,470,446],[1420,980,600,438],[2480,900],[480,1640],[1610,1620,600],[2480,1640]],
+    [[0,1],[1,2],[0,3],[1,4],[2,5],[3,4],[4,7],[5,8],[6,7],[7,8],[3,6]],
+    [['drain',0,5],['drain',3,8],['drain',2,7]],
+    ['Bản vẽ','Tháp canh','Đèn hiệu','Bể cá','Nhà van','Ống dẫn','Nồi hơi','Kho đồng','Máy bơm']),
+  glacier:outpost('glacier','Đảo Băng',
+    [[535,350],[1500,350],[2465,350],[415,980],[1500,980,740,470],[2585,980],[690,1620],[1500,1620],[2310,1620]],
+    [[0,3,152],[1,2,140],[2,5],[1,4,160],[3,4,160],[4,5,160],[3,6],[6,7],[7,8],[5,8]],
+    [['portal',0,8],['portal',2,6],['drain',3,5]],
+    ['Đài cực','Đồn băng','Tháp sáng','Hồ tuyết','Bắc Cực','Trại gỗ','Lò sưởi','Kho ngọc','Vịnh băng']),
+  caldera:outpost('caldera','Miệng Núi Lửa',
+    [[620,340],[1500,445,590],[2380,340],[420,1000],[1500,1000,580,364],[2580,1000],[620,1660],[1500,1555,590],[2380,1660]],
+    [[0,1],[1,2],[0,3],[2,5],[1,4,170],[4,7,170],[3,6],[5,8],[6,7],[7,8]],
+    [['portal',3,5],['drain',0,8],['drain',2,6]],
+    ['Địa đồ','Pháo núi','Tháp lửa','Suối nóng','Lò rèn','Xưởng đá','Bếp than','Mỏ vàng','Tời kéo'])
 }
 export function nearPlace(p,map=maps.harbor) {
   return nearest(p,[...map.stations,map.center],Infinity).place

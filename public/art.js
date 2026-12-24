@@ -1,5 +1,5 @@
 export const names=['Mèo Cam','Sữa Dừa','Mực Tím','Bánh Đào','Bạc Hà','Khoai Môn','Ca Cao','Bắp Rang','Mây Xanh','Muối Tiêu']
-const colors=[
+export const colors=[
   ['#ffa22e','#e26221','#fff5dc','#ed4341','#b91d39'],
   ['#fffdf6','#ffbf93','#fffaf4','#3294fc','#2057b6'],
   ['#514862','#312c4d','#766680','#ed4341','#b91d39'],

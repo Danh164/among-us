@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { maps, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, SPEED, nearest,
+import { maps, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, SPEED, nearest,
   dist, nearPlace, route, advance, remaining, movement, step, snap, speedOf, clearLine } from './public/rules.js'
 import {validSolution} from './public/tasks.js'
 
@@ -270,14 +270,14 @@ export class Room {
       p.boostReady=now+14000
       this.dirty=true
     }
-    if(type==='passage'&&p.spy&&now>=p.passageReady) {
-      const gate=nearest(p,this.map.passages,REACH)
+    if(type==='passage'&&!p.puzzle&&now>=p.passageReady) {
+      const gate=nearest(p,this.map.passages.filter(g=>canPass(p,g)),REACH)
       if(gate&&this.close(p,gate,REACH)) {
         const exit=this.map.passages[gate.to]
         p.x=exit.x
         p.y=exit.y
         p.motion=null
-        p.passageReady=now+24000
+        p.passageReady=now+passageDelay(gate)
         p.ready=Math.max(p.ready,now+2000)
         this.dirty=true
       }
@@ -444,8 +444,8 @@ export class Room {
     state.spyCount=this.spyCount
     state.progress=this.progress()
     if(phase==='play') {
-      Object.assign(state,{frame:this.frame(viewer,now),boostReady:viewer.boostReady,boostEnd:viewer.boostEnd,fogEnd:this.fogEnd,bellReady:this.bellReady,bell:viewer.bell})
-      if(viewer.spy) Object.assign(state,{ready:viewer.ready,passageReady:viewer.passageReady,fogReady:this.fogReady})
+      Object.assign(state,{frame:this.frame(viewer,now),boostReady:viewer.boostReady,boostEnd:viewer.boostEnd,fogEnd:this.fogEnd,bellReady:this.bellReady,bell:viewer.bell,passageReady:viewer.passageReady})
+      if(viewer.spy) Object.assign(state,{ready:viewer.ready,fogReady:this.fogReady})
       else Object.assign(state,{assigned:viewer.assigned,done:viewer.done,puzzle:viewer.puzzle})
     }
     if(phase==='meeting') Object.assign(state,{caller:this.caller,reported:this.reported,place:this.place,vote:viewer.vote})
