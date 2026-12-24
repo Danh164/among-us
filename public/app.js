@@ -72,7 +72,7 @@ function send(m){
 }
 function connect(initial) {
   clearTimeout(retry)
-  const sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/play')
+  const sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/api/play')
   ws=sock
   sock.onopen=()=>{
     if(sock!==ws) return

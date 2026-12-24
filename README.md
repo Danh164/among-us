@@ -41,8 +41,12 @@ npm start
 
 Mở [game trên máy chủ](http://localhost:3000). Có thể dùng `PORT=3100 npm start` để đổi cổng. Chạy `npm test` để kiểm tra luật chơi.
 
-Máy chủ Node.js phục vụ giao diện và WebSocket tại /play trên cùng cổng. Game dùng bộ nhớ tạm, không cần tài khoản. Tải lại cùng thẻ trình duyệt để trở lại trong khoảng 35 giây kể từ khi máy chủ nhận thấy mất kết nối. Chủ phòng mất kết nối quá 6 giây sẽ được thay bằng một người đang online nếu có. Dừng máy chủ sẽ đóng tất cả các phòng.
+Máy chủ Node.js phục vụ giao diện và WebSocket tại /api/play trên cùng cổng. Game dùng bộ nhớ tạm, không cần tài khoản. Tải lại cùng thẻ trình duyệt để trở lại trong khoảng 35 giây kể từ khi máy chủ nhận thấy mất kết nối. Chủ phòng mất kết nối quá 6 giây sẽ được thay bằng một người đang online nếu có. Dừng máy chủ sẽ đóng tất cả các phòng.
 
-Bản này được thiết kế cho mạng nội bộ. Để chơi qua Internet cần triển khai máy chủ Node.js có hỗ trợ WebSocket và HTTPS trên địa chỉ chung cho cả nhóm.
+## Chơi trên Vercel
+
+Vercel chạy `npm run build` để tạo giao diện tĩnh trong `dist/`, gồm thư viện QR và phông chữ. Máy chủ WebSocket chạy riêng tại `/api/play` với Fluid compute. Từ trang game đã triển khai, gửi liên kết hoặc mã QR để bạn bè tham gia qua Internet.
+
+Dữ liệu phòng hiện nằm trong bộ nhớ của một tiến trình. Nếu Vercel chuyển người chơi sang tiến trình khác hoặc đóng tiến trình, người chơi có thể mất phòng. Với nhóm chơi lâu, dùng máy chủ LAN hoặc một tiến trình Node.js chạy liên tục.
 
 Tranh tiêu đề và boong tàu được tạo bằng ImageGen. [Mô tả tạo tranh](ART.md). Hiệu ứng nút và phần thưởng sử dụng các đoạn âm thanh tạo bằng Sound. Các mèo và biểu tượng trong game được vẽ bằng SVG.
