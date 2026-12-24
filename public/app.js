@@ -1,7 +1,7 @@
 import qr from '/qr.mjs'
 import {names,cat,icon} from './art.js'
 import {$,btn,circle,esc,pins,toast,dialog,closeDialog,sound,toggleSound,silent,showTime} from './ui.js'
-import {MAX,MIN} from './rules.js'
+import {MAX,MIN,maps} from './rules.js'
 import {showDeck,leaveDeck,deckAction} from './deck.js'
 
 const app=$('#app')
@@ -60,9 +60,9 @@ function choose(dir) {
 function help(){
   dialog(`<h2>${icon('map',30)} Cách chơi</h2>
   <p>Chơi cùng <b>4–10 mèo</b>. Tạo phòng, chia sẻ mã QR hoặc liên kết để mời bạn bè. Thêm bot nếu thiếu người.</p>
-  <div class="tip">${cat(1)}<div><h3>Thủy thủ</h3>Làm 3 nhiệm vụ tại các dấu <b>!</b> trên tàu. Cả đội làm xong hoặc loại hết nội gián là thắng. Khi thành ma, bạn vẫn làm được nhiệm vụ.</div></div>
-  <div class="tip">${cat(2)}<div><h3>Nội gián</h3>Gây sương mù để che mắt, áp sát và hạ thủy thủ. Bạn thắng khi số nội gián còn sống bằng hoặc nhiều hơn thủy thủ. Từ 7 mèo sẽ có 2 nội gián.</div></div>
-  <p><b>Di chuyển</b> bằng WASD, phím mũi tên hoặc chạm điểm đến. Chạm tên nhiệm vụ để tự đi đến trạm, hoặc nhấn E khi đứng gần. Dùng Q để ra tay, F để tạo sương.</p>
+  <div class="tip">${cat(1)}<div><h3>Thủy thủ</h3>Làm nhiệm vụ tại các dấu <b>!</b> màu vàng. Chủ phòng chọn từ 3 đến 5 nhiệm vụ mỗi mèo. Cả đội làm xong hoặc loại hết nội gián là thắng. Khi thành ma, bạn vẫn làm được nhiệm vụ.</div></div>
+  <div class="tip">${cat(2)}<div><h3>Nội gián</h3>Gây sương mù để che mắt, áp sát và hạ thủy thủ. Bạn thắng khi số nội gián còn sống bằng hoặc nhiều hơn thủy thủ. Từ 7 mèo sẽ có 2 nội gián. Ở Vịnh San Hô, đến cửa tím và nhấn V để sang góc đối diện.</div></div>
+  <p><b>Di chuyển</b> bằng WASD, phím mũi tên hoặc chạm điểm đến. Dùng cần điều khiển trên điện thoại. Chạm tên nhiệm vụ để tự tới trạm hoặc nhấn E khi đứng gần. Phím M mở bản đồ, phím cách giúp tăng tốc. Dùng Q để ra tay, F để tạo sương.</p>
   <p><b>Họp tàu</b> bằng cách báo dấu vết (R) hoặc rung chuông ở la bàn giữa tàu một lần mỗi ván. Chat và bỏ phiếu trong 45 giây. Nếu hòa hoặc đa số bỏ qua, không ai bị loại.</p>
   ${btn('close','Đã hiểu','check')}`,'help')
 }
@@ -206,6 +206,10 @@ function lobby(){
           ${p.id===state.host?icon('crown',19):host?circle('kick','Mời rời phòng','close','mini',`data-id="${p.id}"`):''}
         </div>`).join('')}
         ${host&&total<MAX?btn('bot','Thêm bot','plus','add'):''}</div>
+        <section class="settings">
+          <div class="map-options">${Object.entries(maps).map(([id,map])=>`<button data-act="map" data-id="${id}" aria-pressed="${state.mapId===id}" ${host?'':'disabled'} style="background-image:url(${map.image})"><span>${state.mapId===id?icon('check',18):''}${map.name}</span></button>`).join('')}</div>
+          <div class="task-count"><b>Nhiệm vụ mỗi mèo</b>${[3,4,5].map(n=>`<button data-act="count" data-id="${n}" aria-pressed="${state.taskCount===n}" ${host?'':'disabled'}>${n}</button>`).join('')}</div>
+        </section>
         ${chat()}
       </div>
       <aside class="invite">
@@ -215,7 +219,7 @@ function lobby(){
         ${btn('copy','Sao chép liên kết','copy','blue')}
       </aside>
     </div>
-    <div class="room-bottom"><span>${total<MIN?'Cần ít nhất 4 mèo. Có thể thêm bot.':(total>=7?'2 nội gián':'1 nội gián')+' • 3 nhiệm vụ mỗi thủy thủ'}</span>
+    <div class="room-bottom"><span>${total<MIN?'Cần ít nhất 4 mèo. Có thể thêm bot.':(total>=7?'2 nội gián':'1 nội gián')+' • '+state.taskCount+' nhiệm vụ mỗi thủy thủ'}</span>
       ${host?btn('start',total<MIN?'Bắt đầu với bot':'Bắt đầu','play'): '<b>Đang chờ chủ phòng bắt đầu…</b>'}
     </div></section>`
 }
@@ -227,7 +231,7 @@ function reveal(){
     <div class="portrait">${cat(p.skin)}</div>
     <h2>${p.spy?'Nội gián':'Thủy thủ'}</h2>
     <p>${p.spy?'Dùng sương mù che mắt và hạ các thủy thủ.'+(partner?'<br>Đồng đội của bạn là <b>'+esc(partner.name)+'</b>.':''):
-    'Làm nhiệm vụ và tìm ra <b>'+state.spyCount+' nội gián</b> trên tàu.'}</p>
+    'Làm '+state.taskCount+' nhiệm vụ và tìm ra <b>'+state.spyCount+' nội gián</b> tại '+maps[state.mapId].name+'.'}</p>
     <b>Ra khơi sau <span class="time"></span> giây</b></section>`
 }
 function meeting() {
@@ -278,6 +282,7 @@ function update(next){
     if(old?.phase==='play') leaveDeck()
     closeDialog()
     document.body.className=state.phase
+    if(state.phase==='reveal') new Image().src=maps[state.mapId].image
     controls()
     if(['reveal','meeting','end'].includes(state.phase)) sound(1)
   }
@@ -336,6 +341,8 @@ document.addEventListener('click',e=>{
     case 'copyCode':copy(state.code);break
     case 'copy':copy(link());break
     case 'kick':case 'vote':case 'reset':case 'bot':send({type:act,id});break
+    case 'map':send({type:'settings',mapId:id});break
+    case 'count':send({type:'settings',taskCount:Number(id)});break
     case 'start':send({type:act,fill:true});break
     default:if(state?.phase==='play') deckAction(act,button)
   }

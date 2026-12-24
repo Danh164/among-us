@@ -45,6 +45,7 @@ export function cat(i=0) {
 }
 
 const shapes={
+  bolt:'<path fill="currentColor" d="M14 2 4 14h7l-1 8L20 9h-7z"/>',
   plus:'<path d="M12 4v16M4 12h16" stroke-width="3.5"/>',
   right:'<path d="m9 5 7 7-7 7" stroke-width="4"/>',
   left:'<path d="m15 5-7 7 7 7" stroke-width="4"/>',
