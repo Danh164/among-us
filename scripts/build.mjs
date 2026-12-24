@@ -25,7 +25,7 @@ const config = JSON.parse(await readFile(resolve(root, 'vercel.json'), 'utf8'))
 const output = resolve(root, config.outputDirectory)
 const entry = config.rewrites.find(route => route.source === '/')?.destination ?? '/index.html'
 const html = await readFile(resolve(output, '.' + entry), 'utf8')
-const required = new Set(['qr.mjs', 'deck.css', 'art/deck.png', 'art/harbor.png', 'art/sounds.wav'])
+const required = new Set(['qr.mjs', 'deck.css', 'art/deck.png', 'art/harbor.png', 'audio.js', 'art/pursuit.mp3', 'art/signals.mp3'])
 for (const [,url] of html.matchAll(/(?:href|src)="\/([^"]+)"/g)) required.add(url)
 for (const file of required) {
   const info = await stat(resolve(output, file))

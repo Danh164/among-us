@@ -1,5 +1,6 @@
 import {cat,icon} from './art.js'
-import {$,btn,circle,esc,toast,sound,showTime} from './ui.js'
+import {$,btn,circle,esc,toast,showTime} from './ui.js'
+import {sound} from './audio.js'
 import {maps,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG,snap,nearPlace,clearLine} from './rules.js'
 import {LocalMotion,RemoteMotion} from './motion.js'
 import {Puzzle} from './puzzles.js'
@@ -204,10 +205,10 @@ export function showDeck(next,old,dispatch,clock) {
     stop()
     chart.hidden=true
   }
-  if(!start&&old.done?.length<s.done?.length) {toast('Hoàn thành nhiệm vụ!');sound(1)}
+  if(!start&&old.done?.length<s.done?.length) {toast('Hoàn thành nhiệm vụ!');sound('reward')}
   if(!start&&old.passageReady<s.passageReady) {
     stop()
-    sound(1)
+    sound('reward')
     toast('Đã qua đường ngầm')
   }
   refreshObjectives()
@@ -281,10 +282,14 @@ function camera(fog,dt){
   ty+=(cy-ty)*f
   world.style.transform='translate3d('+tx+'px,'+ty+'px,0) scale('+zoom+')'
   const x=tx+pos.x*zoom,y=ty+(pos.y-21)*zoom
-  const radius=zoom*(fog?FOG:SIGHT)
+  if(view.shadeZoom!==zoom) {
+    shade.style.setProperty('--sight',zoom*SIGHT+'px')
+    shade.style.setProperty('--fog',zoom*FOG+'px')
+    view.shadeZoom=zoom
+  }
   shade.classList.toggle('fog',fog)
   shade.hidden=!self.alive
-  shade.style.transform=`translate3d(${x}px,${y}px,0) scale(${radius/375})`
+  shade.style.transform=`translate3d(${x}px,${y}px,0)`
   for(const dot of view.dots) dot.style.cssText=pct(pos)
   const place=nearPlace(pos,map)
   if(view.place.textContent!==place) view.place.textContent=place

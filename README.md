@@ -51,6 +51,14 @@ Mặc định mỗi thủy thủ nhận 4 nhiệm vụ ngẫu nhiên ở **Vịn
 
 Trên điện thoại, kéo cần ở góc trái hoặc chạm điểm đến. Chạm tên nhiệm vụ hoặc dấu chấm than để tự đi theo đường chấm trắng và mở nhiệm vụ khi đến nơi. Chạm bản đồ nhỏ để xem toàn cảnh và chọn điểm đến. Chấm xanh là vị trí của bạn, các trạm màu vàng là nhiệm vụ còn lại. Dùng cần hoặc phím di chuyển để đổi hướng bất cứ lúc nào.
 
+## Âm thanh và tầm nhìn
+
+Chạm biểu tượng loa ở góc phải để chỉnh **Nhạc nền**, **Hiệu ứng** hoặc tắt tất cả. Trình duyệt ghi nhớ lựa chọn trên máy. Nhạc bắt đầu sau lần tương tác đầu tiên và tạm dừng khi bạn chuyển sang thẻ khác.
+
+Nhạc nhỏ dần khi giải nhiệm vụ và khi cả đội thảo luận. Nhạc nổi rõ hơn khi có sương hoặc cuộc họp chỉ còn 10 giây. Khi nhận vai, gọi họp hoặc kết thúc ván, mỗi bên sẽ nghe âm báo phù hợp.
+
+Vùng ngoài tầm nhìn tối dần theo khoảng cách. Khi có sương, vùng sáng của thủy thủ thu hẹp, nhưng bạn vẫn xem được bản đồ nhỏ và các nút hành động.
+
 ## Chạy bằng Terminal
 
 Cần Node.js 22+ và npm trên máy chủ. Máy của bạn bè chỉ cần trình duyệt.
@@ -70,4 +78,4 @@ Vercel chạy `npm run build` để tạo giao diện tĩnh trong `dist/`, gồm
 
 Dữ liệu phòng hiện nằm trong bộ nhớ của một tiến trình. Nếu Vercel chuyển người chơi sang tiến trình khác hoặc đóng tiến trình, người chơi có thể mất phòng. Với nhóm chơi lâu, dùng máy chủ LAN hoặc một tiến trình Node.js chạy liên tục.
 
-Tranh tiêu đề, boong tàu và Vịnh San Hô được tạo bằng ImageGen. [Mô tả tạo tranh](ART.md). Hiệu ứng nút và phần thưởng sử dụng các đoạn âm thanh tạo bằng Sound. Các mèo và biểu tượng trong game được vẽ bằng SVG.
+Tranh tiêu đề, boong tàu và Vịnh San Hô được tạo bằng ImageGen. [Mô tả tạo tranh](ART.md). Nhạc nền *Truy đuổi trên vịnh* và các hiệu ứng sử dụng âm thanh tạo bằng Sound. Bản nhạc đã được cắt và nối để phát lặp trong 68 giây. Tiếng bấm và tiếng thưởng được cắt từ `public/art/sounds.wav` và ghép cùng bốn đoạn nhạc báo mới trong `public/art/signals.mp3`. Các mèo và biểu tượng trong game được vẽ bằng SVG.

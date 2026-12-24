@@ -7,7 +7,7 @@ import { attachGame } from './realtime.js'
 const port = Number(process.env.PORT || 3000)
 const ip = Object.entries(networkInterfaces()).sort(([a],[b])=>Number(b==='en0')-Number(a==='en0'))
   .flatMap(([,list])=>list).find(v=>!v.internal&&v.family==='IPv4'&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(v.address))?.address
-const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.wav':'audio/wav'}
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.wav':'audio/wav','.mp3':'audio/mpeg'}
 const root=resolve(import.meta.dirname,'public')
 const modules=resolve(import.meta.dirname,'node_modules')
 const server=createServer(async(req,res)=>{
@@ -21,7 +21,7 @@ const server=createServer(async(req,res)=>{
     if(path==='/qr.mjs') file=modules+'/qrcode-generator/dist/qrcode.mjs'
     if(/^\/fonts\/(nunito|baloo-2)\/(index\.css|files\/[\w-]+\.woff2)$/.test(path)) file=modules+'/@fontsource-variable/'+path.slice(7)
     const content=await readFile(file)
-    res.writeHead(200,{'Content-Type':types[ext],'Cache-Control':/png|woff2|wav/.test(ext)?'public, max-age=86400':'no-cache','X-Content-Type-Options':'nosniff'})
+    res.writeHead(200,{'Content-Type':types[ext],'Cache-Control':/png|woff2|wav|mp3/.test(ext)?'public, max-age=86400':'no-cache','X-Content-Type-Options':'nosniff'})
     res.end(content)
   } catch {
     res.writeHead(404)

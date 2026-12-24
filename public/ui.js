@@ -19,26 +19,3 @@ export function dialog(content,name='') {
 }
 export const closeDialog=()=>$('#modal').close()
 export const showTime=t=>Math.max(0,Math.ceil(t/1000))
-let audio, clip
-let muted = localStorage.muted==='yes'
-export const silent=()=>muted
-export function toggleSound() {
-  muted=!muted
-  localStorage.muted=muted?'yes':'no'
-  if(!muted) sound(1)
-}
-export function sound(reward=0) {
-  if(muted || !window.AudioContext) return
-  try {
-    audio ??= new AudioContext()
-    if(audio.state==='suspended') audio.resume()
-    clip ??= fetch('/art/sounds.wav').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b))
-    clip.then(buffer=>{
-      if(muted) return
-      const source=audio.createBufferSource()
-      source.buffer=buffer
-      source.connect(audio.destination)
-      source.start(0,reward?2.98:0.09,reward?0.75:0.37)
-    }).catch(()=>{})
-  } catch {}
-}

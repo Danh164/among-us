@@ -1,6 +1,7 @@
 import qr from '/qr.mjs'
 import {names,cat,icon} from './art.js'
-import {$,btn,circle,esc,pins,toast,dialog,closeDialog,sound,toggleSound,silent,showTime} from './ui.js'
+import {$,btn,circle,esc,pins,toast,dialog,closeDialog,showTime} from './ui.js'
+import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
 import {MAX,MIN,maps} from './rules.js'
 import {showDeck,leaveDeck,deckAction} from './deck.js'
 
@@ -22,11 +23,30 @@ function controls(){
   const full=document.fullscreenElement
   $('#controls').innerHTML=(state?circle('leave','Rời phòng','exit'):'')+
     btn('help','Cách chơi','help','navy')+
-    circle('sound',silent()?'Bật âm thanh':'Tắt âm thanh',silent()?'mute':'sound')+
+    circle('sound',silent()?'Âm thanh đang tắt · Cài đặt':'Cài đặt âm thanh',silent()?'mute':'sound','navy','aria-haspopup="dialog"')+
     (document.fullscreenEnabled?circle('fullscreen',full?'Thu nhỏ':'Toàn màn hình',full?'shrink':'expand'):'')
 }
 document.addEventListener('fullscreenchange',controls)
+function audioSettings(){
+  const slider=(key,title,symbol)=>`<label>
+    <span>${icon(symbol,20)}${title}<output for="${key}">${volume(key)}%</output></span>
+    <input id="${key}" type="range" min="0" max="100" value="${volume(key)}" aria-label="${title}" ${silent()?'disabled':''}>
+  </label>`
+  dialog(`<h2>${icon('sound',28)} Âm thanh</h2>
+    ${slider('music','Nhạc nền','music')}
+    ${slider('effects','Hiệu ứng','bolt')}
+    ${btn('mute',silent()?'Bật âm thanh':'Tắt tất cả',silent()?'sound':'mute',silent()?'aqua':'navy')}
+    ${btn('close','Xong','check')}`,'audio-settings')
+  for(const input of document.querySelectorAll('.audio-settings input')){
+    input.oninput=()=>{
+      setVolume(input.id,input.valueAsNumber)
+      input.previousElementSibling.querySelector('output').textContent=input.value+'%'
+    }
+    if(input.id==='effects') input.onchange=()=>sound('reward')
+  }
+}
 function home() {
+  audioScene('home')
   document.body.className='home'
   app.innerHTML=`<h1 class="sr">Mèo Nội Gián</h1>
     <div id="entry">
@@ -271,6 +291,11 @@ function end(){
     ${btn('exit','Rời phòng','exit','plain')}</section>`
 }
 function timer() {
+  if(!state) return
+  const t=now()
+  if(state.phase==='play') audioScene(state.fogEnd>t?'fog':state.puzzle?'puzzle':'play')
+  else if(state.phase==='meeting'&&state.until-t<=10000) audioScene('countdown')
+  else audioScene(state.phase)
   const el=$('.time')
   if(el) el.textContent=showTime(state.until-now())+(state.phase==='meeting'?'s':'')
 }
@@ -284,9 +309,13 @@ function update(next){
     document.body.className=state.phase
     if(state.phase==='reveal') new Image().src=maps[state.mapId].image
     controls()
-    if(['reveal','meeting','end'].includes(state.phase)) sound(1)
+    if(['reveal','meeting'].includes(state.phase)) sound(state.phase)
+    if(state.phase==='end') sound((state.winner==='spy')===me().spy?'win':'lose')
   }
-  if(state.phase==='play') return showDeck(state,old,send,now)
+  if(state.phase==='play') {
+    timer()
+    return showDeck(state,old,send,now)
+  }
   const writing=$('#chat')
   const focus=writing && document.activeElement===writing
   const view=$('.messages')
@@ -320,7 +349,7 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('[data-act]')
   if(!button) return
   const {act,id}=button.dataset
-  if(act!=='sound') sound()
+  if(act!=='mute') sound()
   switch(act) {
     case 'prev':choose(-1);break
     case 'next':choose(1);break
@@ -336,7 +365,8 @@ document.addEventListener('click',e=>{
     case 'close':closeDialog();break
     case 'leave':dialog(`<h2>Rời phòng?</h2><p>${state.phase==='lobby'?'Bạn có thể tham gia lại trước khi tàu khởi hành.':'Bạn sẽ không thể quay lại ván này.'}</p>${btn('exit','Rời phòng','exit','red')}${btn('close','Ở lại','','plain')}`);break
     case 'exit':exit();break
-    case 'sound':toggleSound();controls();break
+    case 'sound':audioSettings();break
+    case 'mute':toggleSound();controls();audioSettings();$('#modal [data-act="mute"]').focus();break
     case 'fullscreen':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Thiết bị chưa hỗ trợ toàn màn hình.'));break
     case 'copyCode':copy(state.code);break
     case 'copy':copy(link());break

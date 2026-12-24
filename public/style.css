@@ -24,7 +24,7 @@ h3{font-size:22px}
 #backdrop,#sparkles{position:fixed;inset:0;z-index:-2;pointer-events:none;background:#187ddd url('/art/title.png') center/100% 100% no-repeat}
 #sparkles{background:transparent;z-index:-1}
 body:not(.home) #sparkles,body.play #backdrop{display:none}
-body:not(.home) #backdrop{background:#156581 url('/art/deck.png') center / cover;filter:blur(5px) brightness(.53);transform:scale(1.04)}
+body:not(.home) #backdrop{background:#156581 url('/art/deck.png') center / cover;filter:blur(5px) brightness(.35);transform:scale(1.04)}
 #sparkles i,.portrait i{position:absolute;width:2.3vw;aspect-ratio:1;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);background:white;animation:glint 3.8s infinite}
 @keyframes glint{0%,50%,100%{transform:translate(-50%,-50%) scale(0) rotate(0)}72%{transform:translate(-50%,-50%) scale(1.08) rotate(90deg)}}
 #app{min-height:100vh;min-height:100dvh;display:grid;place-items:center;position:relative}
@@ -92,12 +92,27 @@ body:not(.home,.play) #app{padding:84px 16px 28px}
 #toast.show,#reconnect{opacity:1;transform:translate(-50%,0)}
 #reconnect{bottom:50%}
 dialog.paper{color:var(--ink);width:min(460px,94vw);padding:40px 34px 32px;text-align:center;max-height:90dvh;overflow-y:auto}
-dialog::backdrop{background:#071934b3;backdrop-filter:blur(4px)}
+dialog::backdrop{background:#02091dce;backdrop-filter:blur(4px)}
 dialog .circle.red{position:absolute;right:16px;top:16px;width:35px;height:35px;border-width:2px}
 dialog p{margin:14px 0}
 dialog .btn{width:100%;margin-top:14px}
 dialog .copy-path{width:100%;margin:18px 0 0}
 dialog.help{width:min(590px,94vw)}
+dialog.audio-settings{width:min(416px,94vw);padding:34px 30px 30px}
+.audio-settings h2{font-size:29px;margin:4px 0 20px}
+.audio-settings label{display:block;text-align:left;margin:10px 0}
+.audio-settings label span{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:1000}
+.audio-settings output{margin-left:auto;font-size:15px;font-variant-numeric:tabular-nums;color:#0c4379}
+.audio-settings input{width:100%;height:32px;margin:2px 0;accent-color:#096cad;cursor:pointer;touch-action:pan-y}
+.audio-settings label:has(:disabled){opacity:.55}
+.audio-settings input:focus-visible{outline:3px solid #2583bc;outline-offset:2px;border-radius:8px}
+.audio-settings .btn{min-height:49px;font-size:20px;margin-top:9px}
+@media(max-height:500px){
+ dialog.audio-settings{padding:14px 22px}
+ .audio-settings h2{font-size:21px;margin:4px auto 8px}
+ .audio-settings label{margin:0}
+ .audio-settings .btn{font-size:16px;min-height:39px;width:47%;margin:4px 1%}
+}
 .help p,.tip{text-align:left;font-weight:700}
 .tip{display:flex;gap:10px;align-items:center;margin:10px 0;background:#fff7df;border:1px solid #f2d598;border-radius:16px;padding:10px}
 .tip .cat{flex:none;width:74px}

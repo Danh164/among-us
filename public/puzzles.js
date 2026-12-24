@@ -1,5 +1,6 @@
 import {icon} from './art.js'
-import {$,circle,sound,toast} from './ui.js'
+import {$,circle,toast} from './ui.js'
+import {sound} from './audio.js'
 import {instructions,heatPosition} from './tasks.js'
 
 const symbols=['fish','anchor','coin','paw']

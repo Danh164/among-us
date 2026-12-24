@@ -2,8 +2,10 @@
 body.play{overflow:hidden;overscroll-behavior:none}
 .play #app,#sea{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #world{position:absolute;top:0;left:0;transform-origin:top left;background:center/100% 100%;cursor:crosshair;will-change:transform}
-#shade{position:absolute;pointer-events:none;top:-600px;left:-600px;width:1200px;height:1200px;will-change:transform;background:radial-gradient(circle,transparent 24%,#10245115 42%,#09234e52 61%);box-shadow:0 0 0 9500px #09234e52}
-#shade.fog{background:radial-gradient(circle,transparent 26%,#8fb4c9bb 40%,#47657bf7 53%);box-shadow:0 0 0 9500px #47657bf7}
+/* Keep the vignette centered on the player, even when the camera reaches a map edge. */
+#shade{position:absolute;pointer-events:none;inset:-100% 0 0 -100%;will-change:transform;background:radial-gradient(circle var(--sight),transparent 57%,#06132b21 76%,#050e26a1 104%,#03091bd6 146%)}
+#shade:after{content:"";position:absolute;inset:0;background:radial-gradient(circle var(--fog),transparent 54%,#0a1b3436 75%,#030b21bc 102%,#010416fa 134%);opacity:0;transition:opacity .3s ease}
+#shade.fog:after{opacity:1}
 .actor,.trace{position:absolute;top:0;left:0;pointer-events:none}
 .actor .sprite{position:absolute;bottom:-1px;width:68px;left:-34px;transform-origin:50% 95%}
 .flipped .sprite .cat{transform:scaleX(-1)}
@@ -48,7 +50,7 @@ body.play{overflow:hidden;overscroll-behavior:none}
 #mist:empty{display:none}
 #walk-tip{top:auto;bottom:94px;padding:8px 17px;font-size:14px;animation:fade 7s forwards}
 @keyframes fade{0%,75%{opacity:1}100%{opacity:0;visibility:hidden}}
-#puzzle{position:absolute;inset:0;background:#09183591;display:grid;place-items:center;backdrop-filter:blur(4px);z-index:7}
+#puzzle{position:absolute;inset:0;background:#03091ec9;display:grid;place-items:center;backdrop-filter:blur(4px);z-index:7}
 #puzzle .paper{width:min(450px,94vw);padding:44px 32px 36px;text-align:center;animation:pop .2s ease-out}
 #puzzle .circle{position:absolute;right:16px;top:16px;height:34px;width:34px;border-width:2px}
 #puzzle h2{font-size:27px}
@@ -125,7 +127,7 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 .dot{position:absolute;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;background:#ffdb24;border:1.5px solid #683207;box-shadow:0 0 0 1.5px #fffeed}
 .dot.me{background:#00eaef;border:2px solid white;box-shadow:0 0 0 2px #084274,0 0 7px 3px #04d7ff;z-index:3;width:12px;height:12px;pointer-events:none}
 .home-dot{background:#fff}
-#chart{position:absolute;inset:0;z-index:9;background:#081633b8;display:grid;place-items:center;backdrop-filter:blur(3px)}
+#chart{position:absolute;inset:0;z-index:9;background:#02071bce;display:grid;place-items:center;backdrop-filter:blur(3px)}
 #chart .paper{width:min(94vw,890px,119dvh);text-align:center;padding:28px 26px}
 #chart .circle{position:absolute;top:18px;right:18px;width:36px;height:36px}
 #chart h2{font-size:26px}

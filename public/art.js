@@ -45,6 +45,7 @@ export function cat(i=0) {
 }
 
 const shapes={
+  music:'<path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2.4" fill="currentColor"/><ellipse cx="17" cy="15" rx="3" ry="2.4" fill="currentColor"/>',
   bolt:'<path fill="currentColor" d="M14 2 4 14h7l-1 8L20 9h-7z"/>',
   plus:'<path d="M12 4v16M4 12h16" stroke-width="3.5"/>',
   right:'<path d="m9 5 7 7-7 7" stroke-width="4"/>',
