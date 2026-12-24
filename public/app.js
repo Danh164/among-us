@@ -3,7 +3,7 @@ import {names,cat,icon} from './art.js'
 import {$,btn,circle,esc,pins,toast,dialog,closeDialog,showTime} from './ui.js'
 import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
 import {MAX,MIN,maps} from './rules.js'
-import {showDeck,leaveDeck,deckAction,preloadStage} from './deck.js'
+import {showDeck,pauseDeck,leaveDeck,deckAction,preloadStage} from './deck.js'
 
 const app=$('#app')
 const mapBadges={
@@ -146,6 +146,7 @@ function connect(initial) {
   sock.onclose=()=>{
     if(sock!==ws) return
     if(session) {
+      if(state?.phase==='play') pauseDeck()
       $('#reconnect').hidden=false
       retry=setTimeout(()=>connect(),Math.min(3500,500+attempts++*500))
     } else {

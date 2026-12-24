@@ -125,6 +125,11 @@ export function nearPlace(p,map=maps.harbor) {
 export function speedOf(p,now) {
   return SPEED*(!p.alive?1.35:p.boostEnd>now?BOOST:1)
 }
+// Integrate across the boost boundary even when a frame arrives late.
+export function travelDistance(p,from,to) {
+  const split=clamp(p.boostEnd||0,from,to)
+  return ((split-from)*speedOf(p,from)+(to-split)*speedOf(p,to))/1000
+}
 export function inside(p,map) {
   return map.floors.some(r=>contains(p,r))
 }

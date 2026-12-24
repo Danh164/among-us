@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { maps, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, SPEED, nearest,
-  dist, nearPlace, route, advance, remaining, movement, step, snap, speedOf, clearLine } from './public/rules.js'
+  dist, nearPlace, route, advance, remaining, movement, step, snap, travelDistance, clearLine } from './public/rules.js'
 import {validSolution} from './public/tasks.js'
 
 const pick = a => a[randomInt(a.length)]
@@ -219,6 +219,20 @@ export class Room {
     this.dirty=true
     this.checkWin(now)
   }
+  // Finish the old direction up to receipt of the next command. Several
+  // key presses can arrive between two 50 ms snapshots.
+  moveUntil(p,now) {
+    const m=p.motion
+    if(!m) return
+    if(!m.path&&now-m.since>650) {
+      p.motion=null
+      return
+    }
+    const from=m.updated??m.since
+    if(now<=from) return
+    p.motion=step(p,m,travelDistance(p,from,now),this.map)
+    m.updated=now
+  }
   action(p,m,now) {
     if(!p.online || p.left) return
     const host=p.id===this.host
@@ -258,7 +272,11 @@ export class Room {
     }
     if(this.phase!=='play') return
     if(type==='move' && !p.puzzle && Number.isFinite(m.x) && Number.isFinite(m.y) && Math.max(Math.abs(m.x),Math.abs(m.y))<=4096) {
-      if(Number.isSafeInteger(m.seq)) p.seq=m.seq
+      if(Number.isSafeInteger(m.seq)) {
+        if(m.seq<=p.seq) return
+        p.seq=m.seq
+      }
+      this.moveUntil(p,now)
       p.motion=movement(p,m,this.map,now)
     }
     if(type==='task') this.beginPuzzle(p,m.i,now)
@@ -266,6 +284,7 @@ export class Room {
     if(type==='solve') this.solve(p,m.answer,now)
     if(!active(p)) return
     if(type==='boost'&&!p.puzzle&&now>=p.boostReady) {
+      this.moveUntil(p,now)
       p.boostEnd=now+2300
       p.boostReady=now+14000
       this.dirty=true
@@ -410,10 +429,7 @@ export class Room {
       for(const p of this.players) {
         if (!p.online) continue
         if(p.bot) this.botPlay(p,now,dt)
-        else if(p.motion) {
-          if(!p.motion.path && now-p.motion.since>650) p.motion=null
-          else p.motion=step(p,p.motion,dt*speedOf(p,now),this.map)
-        }
+        else this.moveUntil(p,now)
         if(this.phase!=='play') break
       }
     }
@@ -424,6 +440,7 @@ export class Room {
     const visible=q=>dist(viewer,q)<=radius
     return {
       type:'frame', now, seq:viewer.seq, moving:!!viewer.motion,
+      inputAt:viewer.motion?.since,
       remaining:viewer.motion?.path?Math.round(remaining(viewer,viewer.motion.path)):undefined,
       positions:this.players.filter(q=>!q.left && (q.alive||!viewer.alive) && visible(q)).map(position),
       bodies:this.bodies.filter(visible).map(position)

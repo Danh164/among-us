@@ -32,16 +32,24 @@ function attachStage(canvas){
     }catch(err){console.warn('3D',err);fallback()}
   })
 }
-let zoom=1,tx=0,ty=0,lastTime=0,lastMove=0,selection=null
+let zoom=1,tx=0,ty=0,lastTime=0,lastMove=0,lastPrediction=0,selection=null
 const actors=new Map()
 const keys=new Set()
 const byId=id=>s.players.find(q=>q.id===id)
 const coords=p=>'left:'+p.x+'px;top:'+p.y+'px;'
 const pct=p=>'left:'+100*p.x/map.width+'%;top:'+100*p.y/map.height+'%;'
-const canMove=()=>s&&!s.puzzle&&!$('#modal').open&&chart.hidden
+const canMove=()=>local&&!s.puzzle&&!$('#modal').open&&chart.hidden
 const navKeys=['a','w','s','d','arrowdown','arrowup','arrowright','arrowleft']
+// Integrate each direction up to the actual input event, even between draws.
+function predict(at,t) {
+  const player={alive:self.alive,boostEnd:s.boostEnd}
+  pos=local.update(clamp((at-lastPrediction)/1000,0,.08),player,t)
+  lastPrediction=at
+  return player
+}
 function input(msg) {
   lastMove=performance.now()
+  predict(lastMove,now())
   send(local.input(msg,lastMove))
 }
 function move() {
@@ -49,6 +57,8 @@ function move() {
   const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
   const x=stickId!=null?stickX:pressed('d','arrowright')-pressed('a','arrowleft')
   const y=stickId!=null?stickY:pressed('s','arrowdown')-pressed('w','arrowup')
+  const last=local.motion
+  if(last&&!last.path&&Math.hypot(x-last.x,y-last.y)<.01&&performance.now()-lastMove<200) return
   input({x,y})
   destination=selection=null
 }
@@ -90,7 +100,7 @@ function initStick(){
 }
 window.addEventListener('blur',stop)
 window.addEventListener('keydown',e=>{
-  if(!s||$('#modal').open||e.metaKey||e.altKey||e.ctrlKey) return
+  if(!local||$('#modal').open||e.metaKey||e.altKey||e.ctrlKey) return
   const key=e.key.toLowerCase()
   if(key==='escape') {
     if(s.puzzle) return send({type:'cancel'})
@@ -167,6 +177,7 @@ function drawChart(){
     `<i class="dot ${p===map.center?'home-dot':''}" style="${pct(p)}"></i>`:'').join('')+
     gates.map(g=>`<i class="dot ${g.kind}" style="${pct(g)}"></i>`).join('')+'<i class="dot me"></i>'
   view.dots=[view.chart.querySelector('.me'),view.mini.querySelector('.me')]
+  view.dotPosition=null
 }
 function setup(){
   const ramps=map.ramps.map(([x,y,height])=>`<div class="ramp" style="left:${x*2}px;top:${y*2}px;height:${height*2}px"></div>`).join('')
@@ -207,18 +218,22 @@ function setup(){
   controls=Object.fromEntries([...document.querySelectorAll('#actions button')].map(b=>[b.dataset.act,b]))
   world.addEventListener('click',clickWorld)
   view.chart.onclick=e=>{
-    if(e.target.closest('button')) return
+    if(!local||e.target.closest('button')) return
     const r=view.chart.getBoundingClientRect()
     toggleChart()
     go({x:(e.clientX-r.x)*map.width/r.width,y:(e.clientY-r.y)*map.height/r.height})
   }
   initStick()
   attachStage($('#playfield'))
-  near=target=gate=null
+}
+// Reuse the 3D scene on reconnect, but discard input from the old socket.
+function resumeMotion(){
+  near=target=gate=previousFrame=null
   local=new LocalMotion(map,s.frame,s.me)
   others=new RemoteMotion()
   pos=local.pos
   lastTime=0
+  lastPrediction=performance.now()
   raf=requestAnimationFrame(loop)
 }
 function refreshObjectives(){
@@ -242,6 +257,7 @@ function refreshObjectives(){
   drawChart()
 }
 export function showDeck(next,old,dispatch,clock) {
+  if(s&&map!==maps[next.mapId]) leaveDeck()
   const start=!s
   s=next
   send=dispatch
@@ -249,6 +265,7 @@ export function showDeck(next,old,dispatch,clock) {
   self=byId(s.me)
   map=maps[s.mapId]
   if(start) setup()
+  if(!local) resumeMotion()
   if(!start&&old.players.find(q=>q.id===s.me)?.alive&&!self.alive) {
     toast('Bạn đã thành mèo ma. Hãy làm nốt nhiệm vụ!')
     stop()
@@ -257,6 +274,9 @@ export function showDeck(next,old,dispatch,clock) {
   if(!start&&old.done?.length<s.done?.length) {toast('Hoàn thành nhiệm vụ!');sound('reward')}
   if(!start&&old.passageReady<s.passageReady) {
     stop()
+    // Only the server can confirm a teleport. A large delay is not a portal.
+    local.halt()
+    Object.assign(local.pos,s.frame.positions.find(p=>p.id===s.me))
     sound('reward')
     const sea=view.sea
     sea.classList.add('warp')
@@ -271,30 +291,33 @@ export function showDeck(next,old,dispatch,clock) {
   if(s.puzzle&&!puzzle) {
     stop()
     chart.hidden=true
-    local.motion=null
+    local.halt()
     puzzle=new Puzzle(s.puzzle,map.stations[s.puzzle.i],send)
   }
 }
-export function leaveDeck() {
+export function pauseDeck() {
   cancelAnimationFrame(raf)
+  keys.clear()
+  resetStick()
+  local=destination=selection=null
+}
+export function leaveDeck() {
+  pauseDeck()
   stage?.dispose()
   stage=null
   depth=1
   shortcuts=false
   puzzle?.destroy()
   actors.clear()
-  keys.clear()
-  resetStick()
-  s=world=pos=puzzle=destination=selection=previousFrame=local=others=stick=view=null
+  s=world=pos=puzzle=previousFrame=others=stick=view=null
 }
-function updateActors(at,dt,t) {
-  const player={alive:self.alive,boostEnd:s.boostEnd}
+function updateActors(at,t) {
+  const player=predict(at,t)
   if(previousFrame!==s.frame) {
     others.push(s.frame,at)
-    local.correct(s.frame,player,at,t)
+    local.correct(s.frame,player,at)
     previousFrame=s.frame
   }
-  pos=local.update(dt,player,t)
   const points=others.sample(at).filter(p=>p.id!==s.me)
   points.push(pos)
   const seen=new Set()
@@ -331,8 +354,7 @@ function updateActors(at,dt,t) {
     view.evidence.innerHTML=s.frame.bodies.map(p=>`<div class="trace" style="${coords(p)}">${cat(byId(p.id).skin)}${icon('flag',30)}</div>`).join('')
   }
 }
-function camera(fog,dt){
-  const w=view.sea.clientWidth, h=view.sea.clientHeight
+function camera(fog,dt,w,h){
   zoom=Math.max(w/map.width,h/map.height,Math.min(w/1080,h/710),Math.min(1,w/470,h/535))
   if(stage) zoom=clamp(Math.min(w/1060,h/660),Math.min(.9,w/430,h/435),1.7)
   const cx=stage?w/2-pos.x*zoom:clamp(w/2-pos.x*zoom,w-map.width*zoom,0)
@@ -352,7 +374,11 @@ function camera(fog,dt){
   shade.classList.toggle('fog',fog)
   shade.hidden=!self.alive
   shade.style.transform=`translate3d(${x}px,${y}px,0)`
-  for(const dot of view.dots) dot.style.cssText=pct(pos)
+  const dotPosition=pct(pos)
+  if(view.dotPosition!==dotPosition) {
+    for(const dot of view.dots) dot.style.cssText=dotPosition
+    view.dotPosition=dotPosition
+  }
   const place=nearPlace(pos,map)
   if(view.place.textContent!==place) view.place.textContent=place
 }
@@ -409,15 +435,16 @@ function loop(time) {
   if(!canMove()) stop()
   if((keys.size||stickId!=null)&&time-lastMove>(stickId!=null?65:210)) move()
   const t=now(),dt=lastTime?clamp((time-lastTime)/1000,0,.08):0
-  updateActors(time,dt,t)
-  camera(self.alive&&!self.spy&&s.fogEnd>t,dt)
+  const w=view.sea.clientWidth,h=view.sea.clientHeight
+  updateActors(performance.now(),t)
+  camera(self.alive&&!self.spy&&s.fogEnd>t,dt,w,h)
   actions(t)
-  if(stage)stage.draw(view.sea.clientWidth,view.sea.clientHeight,zoom,tx,ty,dt,time/1000,actors)
+  if(stage)stage.draw(w,h,zoom,tx,ty,dt,time/1000,actors)
   puzzle?.update()
   lastTime=time
 }
 export function deckAction(act,b) {
-  if(!s) return
+  if(!local) return
   if(act==='cancel') return send({type:'cancel'})
   if(act==='tile') return puzzle?.select(Number(b.dataset.i))
   if(s.puzzle) return
