@@ -1,5 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { stations, center, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, SPEED, walk, nearest, dist, nearPlace } from './public/rules.js'
+import { maps, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, SPEED, nearest,
+  dist, nearPlace, route, advance, movement, step, snap, speedOf, clearLine } from './public/rules.js'
+import {validSolution} from './public/tasks.js'
 
 const pick = a => a[randomInt(a.length)]
 function shuffle(values) {
@@ -17,10 +19,27 @@ const position = p => ({id:p.id, x:Math.round(p.x), y:Math.round(p.y)})
 const fail = message => { throw new Error(message) }
 const active = p => p.alive && !p.left
 const cooldown = 21000
+function challenge(kind) {
+  switch(kind) {
+    case 'pairs': return shuffle([0,0,1,1,2,2,3,3])
+    case 'route': return shuffle([1,2,3,4,5,6])
+    case 'dial': return Array.from({length:4},()=>randomInt(1,4))
+    case 'signal': return Array.from({length:5},()=>randomInt(4))
+    case 'rope': return shuffle([0,1,2,3])
+    case 'sum': {
+      const coins=shuffle([2,3,4,5,6,7,8,9,10,12,15]).slice(0,6)
+      return [...coins, shuffle(coins).slice(0,3).reduce((a,b)=>a+b)]
+    }
+    case 'heat':return [randomInt(24,43),randomInt(61,81),randomInt(31,56)]
+    case 'pump':return Array.from({length:10},()=>randomInt(2))
+  }
+}
 
 export class Room {
   constructor(code) {
     this.code = code
+    this.mapId = 'harbor'
+    this.taskCount = TASKS
     this.players = []
     this.phase = 'lobby'
     this.messages = []
@@ -30,6 +49,8 @@ export class Room {
     this.dirty = true
   }
 
+  get map() { return maps[this.mapId] }
+  close(p,q,range) {return dist(p,q)<=range && clearLine(p,q,this.map)}
   join(data, bot=false) {
     if (this.phase !== 'lobby') fail('Tàu đã khởi hành. Hãy chờ ván tiếp theo.')
     if (this.players.length >= MAX) fail('Phòng đã đủ 10 mèo.')
@@ -96,25 +117,27 @@ export class Room {
     this.spyCount = spies.length
     for(const p of this.players) {
       Object.assign(p,{spy:spies.includes(p),alive:true,bell:1,vote:null,suspect:null,
-        assigned:shuffle(stations.map((_,i)=>i)).slice(0,TASKS),done:[]})
+        assigned:shuffle(this.map.stations.map((_,i)=>i)).slice(0,this.taskCount),done:[]})
     }
     this.spawn(this.until)
     this.dirty = true
   }
   spawn(now) {
+    const {center}=this.map
     this.fogEnd=0
     this.fogReady=now+14500
     this.bellReady=now+10000
     this.players.forEach((p,i)=>{
       const angle = 2*Math.PI*i/this.players.length
       Object.assign(p,{x:center.x+135*Math.cos(angle),y:center.y+88*Math.sin(angle),
-        motion:null, puzzle:null, ready:now+12500, goal:null, wait:0, reportAt:0, suspect:null,
+        motion:null, seq:0, puzzle:null, ready:now+12500, goal:null, botPath:[], wait:0, reportAt:0, suspect:null,
+        boostEnd:0,boostReady:now,passageReady:now+6000,chase:null,repath:0,
         vote:null, think:now+randomInt(500,2100)})
     })
   }
   progress() {
     const crew=this.players.filter(q=>!q.spy&&!q.left)
-    return {done:crew.reduce((n,q)=>n+q.done.length,0), total:TASKS*crew.length}
+    return {done:crew.reduce((n,q)=>n+q.done.length,0), total:this.taskCount*crew.length}
   }
   checkWin(now) {
     if (['lobby','end'].includes(this.phase)) return
@@ -133,14 +156,14 @@ export class Room {
     this.dirty=true
   }
   attack(p,target,now) {
-    if(!p.spy || !active(p) || now<p.ready || !target || target.spy || !active(target) || dist(p,target)>KILL) return
+    if(!p.spy || !active(p) || now<p.ready || !target || target.spy || !active(target) || !this.close(p,target,KILL)) return
     target.alive=false
     target.motion=null
     target.puzzle=null
     p.ready=now+cooldown
     this.bodies.push({...position(target),time:now})
     for(const b of this.players) {
-      if(b.bot && !b.spy && active(b) && dist(b,p)<(this.fogEnd>now?115:220)) b.suspect=p.id
+      if(b.bot && !b.spy && active(b) && this.close(b,p,this.fogEnd>now?115:220)) b.suspect=p.id
     }
     this.dirty=true
     this.checkWin(now)
@@ -151,7 +174,7 @@ export class Room {
     this.messages=[]
     this.caller=p.id
     this.reported=body?.id||null
-    this.place=body?nearPlace(body):null
+    this.place=body?nearPlace(body,this.map):null
     this.bodies=[]
     this.players.forEach(q=>{
       q.vote=null
@@ -178,24 +201,19 @@ export class Room {
     this.dirty=true
   }
   beginPuzzle(p,i,now) {
-    if (p.spy || !p.assigned.includes(i)||p.done.includes(i)||dist(p,stations[i])>REACH) return
-    const type=stations[i].puzzle
-    const tiles = type==='pairs' ? shuffle([0,0,1,1,2,2,3,3]) :
-      type==='route' ? shuffle([1,2,3,4,5,6]) : Array.from({length:4},()=>randomInt(1,4))
+    if (p.spy || p.puzzle || !p.assigned.includes(i) || p.done.includes(i)) return
+    const station=this.map.stations[i]
+    if(!this.close(p,station,REACH)) return
     p.motion=null
-    p.puzzle={i,tiles,since:now}
+    p.puzzle={i,tiles:challenge(station.puzzle),since:now}
     this.dirty=true
   }
   solve(p,answer,now) {
-    if(!p.puzzle||!Array.isArray(answer)) return
+    if(!p.puzzle) return
     const {i,tiles,since}=p.puzzle
-    if(dist(p,stations[i])>REACH || p.done.includes(i) || !answer.every(Number.isInteger)) return
-    const kind=stations[i].puzzle
-    const valid = answer.length===tiles.length && (kind==='dial'
-      ? tiles.every((n,j)=>answer[j]===4-n)
-      : new Set(answer).size===tiles.length && answer.every((n,j)=>n>=0&&n<tiles.length&&
-        (kind==='route'?tiles[n]===j+1:tiles[n]===tiles[answer[j^1]])))
-    if(!valid || now-since<350) fail('Thử lại nhiệm vụ nhé!')
+    const station=this.map.stations[i]
+    if(!this.close(p,station,REACH)||p.done.includes(i)) return
+    if(!validSolution(station.puzzle,tiles,answer,now-since)) fail('Thử lại nhiệm vụ nhé!')
     p.puzzle=null
     p.done.push(i)
     this.dirty=true
@@ -214,6 +232,11 @@ export class Room {
       return
     }
     if (this.phase==='lobby' && host) {
+      if(type==='settings') {
+        if(typeof m.mapId==='string'&&Object.hasOwn(maps,m.mapId)) this.mapId=m.mapId
+        if([3,4,5].includes(m.taskCount)) this.taskCount=m.taskCount
+        this.dirty=true
+      }
       if(type==='bot') this.addBot()
       if(type==='start') {
         if(m.fill && this.players.length<MIN) while(this.players.length<5) this.addBot()
@@ -234,13 +257,31 @@ export class Room {
       return
     }
     if(this.phase!=='play') return
-    if(type==='move' && !p.puzzle && Number.isFinite(m.x) && Number.isFinite(m.y) && Math.max(Math.abs(m.x),Math.abs(m.y))<3000) {
-      p.motion={x:m.x,y:m.y,to:!!m.to,since:now}
+    if(type==='move' && !p.puzzle && Number.isFinite(m.x) && Number.isFinite(m.y) && Math.max(Math.abs(m.x),Math.abs(m.y))<=4096) {
+      if(Number.isSafeInteger(m.seq)) p.seq=m.seq
+      p.motion=movement(p,m,this.map,now)
     }
     if(type==='task') this.beginPuzzle(p,m.i,now)
     if(type==='cancel') {p.puzzle=null;this.dirty=true}
     if(type==='solve') this.solve(p,m.answer,now)
     if(!active(p)) return
+    if(type==='boost'&&!p.puzzle&&now>=p.boostReady) {
+      p.boostEnd=now+2300
+      p.boostReady=now+14000
+      this.dirty=true
+    }
+    if(type==='passage'&&p.spy&&now>=p.passageReady) {
+      const gate=nearest(p,this.map.passages,REACH)
+      if(gate&&this.close(p,gate,REACH)) {
+        const exit=this.map.passages[gate.to]
+        p.x=exit.x
+        p.y=exit.y
+        p.motion=null
+        p.passageReady=now+24000
+        p.ready=Math.max(p.ready,now+2000)
+        this.dirty=true
+      }
+    }
     if(type==='kill') this.attack(p,this.players.find(q=>q.id===m.id),now)
     if(type==='fog' && p.spy && now>=this.fogReady) {
       this.fogEnd=now+10000
@@ -248,10 +289,10 @@ export class Room {
       this.dirty=true
     }
     if(type==='report') {
-      const body=nearest(p,this.bodies,REPORT)
+      const body=nearest(p,this.bodies.filter(b=>this.close(p,b,REPORT)),REPORT)
       if(body) this.meet(p,body,now)
     }
-    if(type==='bell' && p.bell && now>=this.bellReady && dist(p,center)<=REACH) {
+    if(type==='bell' && p.bell && now>=this.bellReady && this.close(p,this.map.center,REACH)) {
       p.bell--
       this.meet(p,null,now)
     }
@@ -263,7 +304,7 @@ export class Room {
       const seen=this.players.find(q=>q.id===p.suspect && active(q))
       if(seen) this.say(p,'Mình thấy '+seen.name+' ra tay!')
       else if(p.id===this.caller) this.say(p,'Mình tìm thấy dấu vết ở '+this.place+'. Có ai thấy gì không?')
-      else if(randomInt(5)===0) this.say(p,'Lúc đó mình ở '+nearPlace(p)+'.')
+      else if(randomInt(5)===0) this.say(p,'Lúc đó mình ở '+nearPlace(p,this.map)+'.')
     }
     if(now>=p.voteAt) {
       const targets=this.players.filter(q=>active(q)&&q!==p&&(!p.spy||!q.spy))
@@ -280,9 +321,10 @@ export class Room {
     }
   }
   botPlay(p,now,dt) {
+    const {stations}=this.map
     if(p.spy&&!p.alive) return
     if(p.alive&&!p.spy) {
-      const found=nearest(p,this.bodies,REPORT)
+      const found=nearest(p,this.bodies.filter(b=>this.close(p,b,REPORT)),REPORT)
       if(found) {
         if(!p.reportAt) p.reportAt=now+randomInt(1200,3000)
         if(now>=p.reportAt) this.meet(p,found,now)
@@ -292,16 +334,24 @@ export class Room {
     }
     if(p.spy&&now>p.ready+1800) {
       const targets=this.players.filter(q=>active(q)&&!q.spy)
-      const victim=nearest(p,targets,2000)
+      const victim=nearest(p,targets,Infinity)
       if(victim) {
         const witnesses=targets.filter(q=>q!==victim&&dist(victim,q)<225)
         if(witnesses.length&&now>this.fogReady) this.action(p,{type:'fog'},now)
-        if(dist(p,victim)<KILL-8&&(!witnesses.length||now>p.ready+6200||this.fogEnd>now)) {
+        if(this.close(p,victim,KILL-8)&&(!witnesses.length||now>p.ready+6200||this.fogEnd>now)) {
           this.attack(p,victim,now)
           p.wait=0
           p.goal=null
           p.think=now+500
-        } else walk(p,victim.x-p.x,victim.y-p.y,dt*SPEED*0.94)
+          p.chase=null
+        } else {
+          if(p.chase!==victim.id||!p.botPath.length||now>=p.repath) {
+            p.chase=victim.id
+            p.botPath=route(p,victim,this.map)
+            p.repath=now+350
+          }
+          advance(p,p.botPath,dt*SPEED*0.96)
+        }
         return
       }
     }
@@ -310,15 +360,16 @@ export class Room {
       const tasks=p.assigned.filter(i=>!p.done.includes(i))
       const i=!p.spy&&tasks.length?tasks[0]:randomInt(stations.length)
       const s=stations[i]
-      p.goal={x:s.x+randomInt(-55,55), y:s.y+(s.y<400?43:-43), i}
+      p.goal={...snap({x:s.x+randomInt(-46,46),y:s.y+randomInt(-26,26)},this.map),i}
+      p.botPath=route(p,p.goal,this.map)
     }
     const goal=p.goal
     if(dist(p,goal)>10) {
-      walk(p,goal.x-p.x,goal.y-p.y,dt*SPEED*0.72)
+      advance(p,p.botPath,dt*SPEED*0.81)
     } else if(!p.wait) {
-      p.wait=now+randomInt(6500,13100)
+      p.wait=now+randomInt(4100,8400)
     } else if(now>=p.wait) {
-      if(!p.spy && p.assigned.includes(goal.i) && !p.done.includes(goal.i)) {
+      if(!p.spy && this.close(p,stations[goal.i],REACH) && p.assigned.includes(goal.i) && !p.done.includes(goal.i)) {
         p.done.push(goal.i)
         this.dirty=true
         this.checkWin(now)
@@ -354,13 +405,8 @@ export class Room {
         if (!p.online) continue
         if(p.bot) this.botPlay(p,now,dt)
         else if(p.motion) {
-          const {x,y,to,since}=p.motion
-          const d=dt*SPEED*(p.alive?1:1.35)
-          if(to) {
-            walk(p,x-p.x,y-p.y,d)
-            if(dist(p,p.motion)<1 || now-since>10000) p.motion=null
-          } else if(now-since<650) walk(p,x*1000,y*1000,d)
-          else p.motion=null
+          if(!p.motion.path && now-p.motion.since>650) p.motion=null
+          else p.motion=step(p,p.motion,dt*speedOf(p,now),this.map)
         }
         if(this.phase!=='play') break
       }
@@ -371,14 +417,14 @@ export class Room {
     const radius=viewer.alive ? (this.fogEnd>now&&!viewer.spy?FOG:SIGHT) : Infinity
     const visible=q=>dist(viewer,q)<=radius
     return {
-      type:'frame', now,
+      type:'frame', now, seq:viewer.seq, moving:!!viewer.motion,
       positions:this.players.filter(q=>!q.left && (q.alive||!viewer.alive) && visible(q)).map(position),
       bodies:this.bodies.filter(visible).map(position)
     }
   }
   state(viewer,now) {
     const {phase,code,host,until,round}=this
-    const state={type:'state',phase,code,host,now,until,round,me:viewer.id,players:this.players.map(roster)}
+    const state={type:'state',phase,code,host,now,until,round,mapId:this.mapId,taskCount:this.taskCount,me:viewer.id,players:this.players.map(roster)}
     if(phase==='lobby'||phase==='meeting') state.messages=this.messages
     if(phase==='lobby') return state
     state.players.forEach((r,i)=>{
@@ -391,8 +437,8 @@ export class Room {
     state.spyCount=this.spyCount
     state.progress=this.progress()
     if(phase==='play') {
-      Object.assign(state,{frame:this.frame(viewer,now),fogEnd:this.fogEnd,bellReady:this.bellReady,bell:viewer.bell})
-      if(viewer.spy) Object.assign(state,{ready:viewer.ready,fogReady:this.fogReady})
+      Object.assign(state,{frame:this.frame(viewer,now),boostReady:viewer.boostReady,boostEnd:viewer.boostEnd,fogEnd:this.fogEnd,bellReady:this.bellReady,bell:viewer.bell})
+      if(viewer.spy) Object.assign(state,{ready:viewer.ready,passageReady:viewer.passageReady,fogReady:this.fogReady})
       else Object.assign(state,{assigned:viewer.assigned,done:viewer.done,puzzle:viewer.puzzle})
     }
     if(phase==='meeting') Object.assign(state,{caller:this.caller,reported:this.reported,place:this.place,vote:viewer.vote})
