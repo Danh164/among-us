@@ -3,7 +3,7 @@ import {names,cat,icon} from './art.js'
 import {$,btn,circle,esc,pins,toast,dialog,closeDialog,showTime} from './ui.js'
 import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
 import {MAX,MIN,maps} from './rules.js'
-import {showDeck,leaveDeck,deckAction} from './deck.js'
+import {showDeck,leaveDeck,deckAction,preloadStage} from './deck.js'
 
 const app=$('#app')
 const seatName=()=>names[skin]
@@ -81,8 +81,9 @@ function help(){
   dialog(`<h2>${icon('map',30)} Cách chơi</h2>
   <p>Chơi cùng <b>4–10 mèo</b>. Tạo phòng, chia sẻ mã QR hoặc liên kết để mời bạn bè. Thêm bot nếu thiếu người.</p>
   <div class="tip">${cat(1)}<div><h3>Thủy thủ</h3>Làm nhiệm vụ tại các dấu <b>!</b> màu vàng. Chủ phòng chọn từ 3 đến 5 nhiệm vụ mỗi mèo. Cả đội làm xong hoặc loại hết nội gián là thắng. Khi thành ma, bạn vẫn làm được nhiệm vụ.</div></div>
-  <div class="tip">${cat(2)}<div><h3>Nội gián</h3>Gây sương mù để che mắt, áp sát và hạ thủy thủ. Bạn thắng khi số nội gián còn sống bằng hoặc nhiều hơn thủy thủ. Từ 7 mèo sẽ có 2 nội gián. Ở Vịnh San Hô, đến cửa tím và nhấn V để sang góc đối diện.</div></div>
+  <div class="tip">${cat(2)}<div><h3>Nội gián</h3>Gây sương mù để che mắt, áp sát và hạ thủy thủ. Bạn thắng khi số nội gián còn sống bằng hoặc nhiều hơn thủy thủ. Từ 7 mèo sẽ có 2 nội gián. Chỉ nội gián có thể chui lỗ cống và dùng đường ngầm tím.</div></div>
   <p><b>Di chuyển</b> bằng WASD, phím mũi tên hoặc chạm điểm đến. Dùng cần điều khiển trên điện thoại. Chạm tên nhiệm vụ để tự tới trạm hoặc nhấn E khi đứng gần. Phím M mở bản đồ, phím cách giúp tăng tốc. Dùng Q để ra tay, F để tạo sương.</p>
+  <p><b>Lối tắt</b> · Mở bản đồ (M), chọn Lối tắt rồi chạm một cửa để đi tới. Bấm V hoặc nút hành động để sang cửa cùng chữ. Cả hai phe đều có thể dùng cổng xanh trên Trạm Tinh Vân, Đảo Băng và Miệng Núi Lửa.</p>
   <p><b>Họp tàu</b> bằng cách báo dấu vết (R) hoặc rung chuông ở la bàn giữa tàu một lần mỗi ván. Chat và bỏ phiếu trong 45 giây. Nếu hòa hoặc đa số bỏ qua, không ai bị loại.</p>
   ${btn('close','Đã hiểu','check')}`,'help')
 }
@@ -307,6 +308,7 @@ function update(next){
     if(old?.phase==='play') leaveDeck()
     closeDialog()
     document.body.className=state.phase
+    if(state.phase==='lobby'||state.phase==='reveal') preloadStage()
     if(state.phase==='reveal') new Image().src=maps[state.mapId].image
     controls()
     if(['reveal','meeting'].includes(state.phase)) sound(state.phase)

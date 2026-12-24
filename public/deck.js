@@ -1,12 +1,37 @@
 import {cat,icon} from './art.js'
 import {$,btn,circle,esc,toast,showTime} from './ui.js'
 import {sound} from './audio.js'
-import {maps,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG,snap,nearPlace,clearLine} from './rules.js'
+import {maps,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG,snap,nearPlace,clearLine,canPass,passageNames} from './rules.js'
 import {LocalMotion,RemoteMotion} from './motion.js'
 import {Puzzle} from './puzzles.js'
 
 let s,self,send,now,raf,world,shade,controls,pos,destination,puzzle,near,target,gate
 let map,local,others,previousFrame,chart,stick,stickId,stickX,stickY,view
+let stage,shortcuts=false,depth=1
+let module3D
+export function preloadStage(){
+  module3D??=import('./stage.js').catch(()=>null)
+  return module3D
+}
+function attachStage(canvas){
+  preloadStage().then(module=>{
+    if(!canvas.isConnected||!module)return
+    const fallback=()=>{
+      if(!canvas.isConnected)return
+      depth=1
+      stage?.dispose()
+      stage=null
+      view.sea.classList.remove('in-3d')
+    }
+    try{
+      stage=module.createStage(canvas,map)
+      if(!stage)return
+      depth=stage.depth
+      view.sea.classList.add('in-3d')
+      canvas.addEventListener('webglcontextlost',fallback,{once:true})
+    }catch(err){console.warn('3D',err);fallback()}
+  })
+}
 let zoom=1,tx=0,ty=0,lastTime=0,lastMove=0,selection=null
 const actors=new Map()
 const keys=new Set()
@@ -103,11 +128,13 @@ function clickWorld(e) {
   const passage=e.target.closest('[data-tunnel]')
   if(passage) return go(map.passages[Number(passage.dataset.tunnel)])
   if(e.target.closest('.bell-mark')) return go(map.center)
-  go({x:(e.clientX-tx)/zoom,y:(e.clientY-ty)/zoom})
+  go({x:(e.clientX-tx)/zoom,y:(e.clientY-ty)/(zoom*depth)})
 }
 function toggleChart(){
   if(chart.hidden) {
     stop()
+    shortcuts=false
+    drawChart()
     chart.hidden=false
   } else chart.hidden=true
 }
@@ -116,16 +143,32 @@ function drawChart(){
   const poi=[...map.stations,map.center]
   const labels=poi.map((p,i)=>`<button style="${pct(p)}" class="map-pin ${todo(i)?'active':''}" data-act="pin" data-i="${i}">
     ${icon(p.icon||'bell',18)}${p.place}</button>`).join('')
-  view.chart.innerHTML=`${labels}<i class="dot me"></i>`
+  const gates=map.passages.map((g,i)=>({...g,i})).filter(g=>canPass(self,g))
+  const letters=[...new Set(gates.map(g=>Math.min(g.i,g.to)))]
+  const label=g=>String.fromCharCode(65+letters.indexOf(Math.min(g.i,g.to)))
+  const name=g=>passageNames[g.kind]+' '+label(g)
+  const links=gates.filter(g=>g.i<g.to).map(g=>{
+    const e=map.passages[g.to]
+    return `<line x1="${g.x}" y1="${g.y}" x2="${e.x}" y2="${e.y}" class="${g.kind}"/>`
+  }).join('')
+  const routes=`<svg class="links" viewBox="0 0 ${map.width} ${map.height}">${links}</svg>`+
+    gates.map(g=>`<button class="shortcut ${g.kind}" style="${pct(g)}" data-act="shortcut" data-i="${g.i}" title="${name(g)}" aria-label="${name(g)}">${label(g)}</button>`).join('')
+  const toggle=$('#routes')
+  toggle.hidden=!gates.length
+  if(!gates.length)shortcuts=false
+  toggle.textContent=shortcuts?'Các trạm':'Lối tắt'
+  $('#chart-tip').textContent=shortcuts?'Chọn cửa để đi tới. Bấm V để sang cửa cùng chữ.':'Chạm một khu để đi tới đó · Chấm xanh là bạn'
+  view.chart.innerHTML=(shortcuts?routes:labels)+'<i class="dot me"></i>'
   view.mini.innerHTML=poi.map((p,i)=>todo(i)||p===map.center?
     `<i class="dot ${p===map.center?'home-dot':''}" style="${pct(p)}"></i>`:'').join('')+
-    '<i class="dot me"></i>'
+    gates.map(g=>`<i class="dot ${g.kind}" style="${pct(g)}"></i>`).join('')+'<i class="dot me"></i>'
   view.dots=[view.chart.querySelector('.me'),view.mini.querySelector('.me')]
 }
 function setup(){
   const ramps=map.ramps.map(([x,y,height])=>`<div class="ramp" style="left:${x*2}px;top:${y*2}px;height:${height*2}px"></div>`).join('')
   const background=`background-image:url(${map.image});aspect-ratio:${map.width}/${map.height}`
   $('#app').innerHTML=`<div id="sea">
+    <canvas id="playfield" aria-hidden="true"></canvas>
     <div id="world" style="${background};width:${map.width}px;height:${map.height}px">
       ${ramps}<svg id="trail" width="${map.width}" height="${map.height}"><polyline/></svg>
       <div id="markers"></div><div id="evidence"></div><i id="destination" hidden></i>
@@ -148,7 +191,8 @@ function setup(){
     <div id="chart" hidden><section class="paper">
       ${circle('chart','Đóng bản đồ','close','red')}<h2>${icon('map',27)}${map.name}</h2>
       <div class="chart-map" style="${background}"></div>
-      <p>Chạm một khu để đi tới đó <span> · </span> Chấm xanh là bạn</p>
+      <button id="routes" data-act="routes" hidden></button>
+      <p id="chart-tip"></p>
     </section></div>
   </div>`
   world=$('#world')
@@ -165,6 +209,7 @@ function setup(){
     go({x:(e.clientX-r.x)*map.width/r.width,y:(e.clientY-r.y)*map.height/r.height})
   }
   initStick()
+  attachStage($('#playfield'))
   near=target=gate=null
   local=new LocalMotion(map,s.frame,s.me)
   others=new RemoteMotion()
@@ -176,15 +221,15 @@ function refreshObjectives(){
   const role=self.alive?(self.spy?'Nội gián':'Thủy thủ'):'Mèo ma'
   const progress=s.progress
   const tasks=self.spy?`<p>${self.alive?'Hạ thủy thủ khi không ai thấy.':'Theo dõi diễn biến trên tàu.'}</p>
-    ${map.passages.length&&self.alive?'<p>Cửa tím nối hai góc đối diện.</p>':''}
+    ${self.alive?'<p>Mở bản đồ để tìm lối tắt.</p>':''}
     ${s.players.filter(q=>q.id!==s.me&&q.spy).map(q=>`<p>Đồng đội · ${esc(q.name)}</p>`).join('')}`:
     s.assigned.map(i=>`<button data-act="locate" data-i="${i}" title="${map.stations[i].place}" ${s.done.includes(i)?'disabled':''}>${icon(s.done.includes(i)?'check':map.stations[i].icon,17)}${map.stations[i].name}${s.done.includes(i)?'':icon('right',14)}</button>`).join('')
   view.panel.innerHTML=`<button data-act="collapse" class="role ${self.spy?'spy':''}">${icon('paw',18)}${role}<small>${progress.done} / ${progress.total}</small>${icon('left',15)}</button>
     <div class="meter" title="Tiến độ chung"><div style="width:${progress.done*100/Math.max(1,progress.total)}%"></div></div>
     <div class="task-list">${tasks}</div>`
   if(!self.spy && s.done.length===0) $('#walk-tip').textContent='Chạm tên nhiệm vụ để đi tới trạm'
-  const portals=self.spy&&self.alive?map.passages.map((p,i)=>
-    `<button data-tunnel="${i}" class="gate" style="${coords(p)}" aria-label="Đường ngầm">${icon('enter',30)}</button>`).join(''):''
+  const portals=map.passages.map((p,i)=>canPass(self,p)?
+    `<button data-tunnel="${i}" class="gate ${p.kind}" style="${coords(p)}" aria-label="${passageNames[p.kind]}" title="${passageNames[p.kind]} (V)">V</button>`:'').join('')
   $('#markers').innerHTML=(s.assigned||[]).filter(i=>!s.done.includes(i)).map(i=>{
     const p=map.stations[i]
     return `<button class="marker" data-station="${i}" aria-label="${p.name}" style="${coords({...p,y:p.y+p.offset})}">!</button>`
@@ -209,7 +254,7 @@ export function showDeck(next,old,dispatch,clock) {
   if(!start&&old.passageReady<s.passageReady) {
     stop()
     sound('reward')
-    toast('Đã qua đường ngầm')
+    toast('Đã tới '+nearPlace(s.frame.positions.find(p=>p.id===s.me),map))
   }
   refreshObjectives()
   if(puzzle&&puzzle.data.since!==s.puzzle?.since) {
@@ -225,6 +270,10 @@ export function showDeck(next,old,dispatch,clock) {
 }
 export function leaveDeck() {
   cancelAnimationFrame(raf)
+  stage?.dispose()
+  stage=null
+  depth=1
+  shortcuts=false
   puzzle?.destroy()
   actors.clear()
   keys.clear()
@@ -253,14 +302,17 @@ function updateActors(at,dt,t) {
       el.className='actor'+(isMe?' local':'')+(q.spy?' bad':'')
       el.innerHTML=`<i></i><div class="sprite">${cat(q.skin)}</div><strong>${esc(q.name)}${isMe?' • Bạn':''}</strong>`
       world.append(el)
-      a={...p,el,movingUntil:0}
+      a={...p,el,movingUntil:0,skin:q.skin,local:isMe}
       actors.set(p.id,a)
     }
-    a.el.classList.toggle('ghost',q.alive===false)
-    a.el.classList.toggle('boosting',isMe&&s.boostEnd>t)
+    a.ghost=q.alive===false
+    a.boosting=isMe&&s.boostEnd>t
+    a.el.classList.toggle('ghost',a.ghost)
+    a.el.classList.toggle('boosting',a.boosting)
     if(Math.abs(p.x-a.x)>.25) a.el.classList.toggle('flipped',p.x<a.x)
     if(dist(p,a)>.6) a.movingUntil=at+95
-    a.el.classList.toggle('running',at<a.movingUntil)
+    a.running=at<a.movingUntil
+    a.el.classList.toggle('running',a.running)
     a.x=p.x;a.y=p.y
     a.el.style.transform='translate3d('+a.x+'px,'+a.y+'px,0)'
     a.el.style.zIndex=Math.round(a.y)
@@ -275,14 +327,17 @@ function updateActors(at,dt,t) {
 function camera(fog,dt){
   const w=view.sea.clientWidth, h=view.sea.clientHeight
   zoom=Math.max(w/map.width,h/map.height,Math.min(w/1080,h/710),Math.min(1,w/470,h/535))
-  const cx=clamp(w/2-pos.x*zoom,w-map.width*zoom,0)
-  const cy=clamp(h*.54-pos.y*zoom,h-map.height*zoom,0)
+  if(stage) zoom=clamp(Math.min(w/1060,h/660),Math.min(.9,w/430,h/435),1.7)
+  const cx=stage?w/2-pos.x*zoom:clamp(w/2-pos.x*zoom,w-map.width*zoom,0)
+  const cy=stage?h*.54-pos.y*zoom*depth:clamp(h*.54-pos.y*zoom,h-map.height*zoom,0)
   const f=!lastTime||Math.hypot(cx-tx,cy-ty)>280?1:1-Math.exp(-dt*13)
   tx+=(cx-tx)*f
   ty+=(cy-ty)*f
-  world.style.transform='translate3d('+tx+'px,'+ty+'px,0) scale('+zoom+')'
-  const x=tx+pos.x*zoom,y=ty+(pos.y-21)*zoom
-  if(view.shadeZoom!==zoom) {
+  world.style.transform='translate3d('+tx+'px,'+ty+'px,0) scale('+zoom+','+zoom*depth+')'
+  const x=tx+pos.x*zoom,y=ty+(pos.y*depth-21)*zoom
+  if(view.shadeZoom!==zoom||view.depth!==depth) {
+    view.depth=depth
+    shade.style.setProperty('--depth',depth)
     shade.style.setProperty('--sight',zoom*SIGHT+'px')
     shade.style.setProperty('--fog',zoom*FOG+'px')
     view.shadeZoom=zoom
@@ -317,14 +372,17 @@ function actions(t) {
   actionButton('report',alive&&found)
   actionButton('use',(!alive||!found)&&(near!=null||bell),near!=null?map.stations[near].name:bellTime?'Chuông · '+bellTime+'s':'Gọi họp',near==null&&bellTime>0,near!=null?'paw':'bell')
   const fogTime=showTime(s.fogReady-t),killTime=showTime(s.ready-t)
-  if(self.spy) for(const actor of actors.values()) actor.el.classList.toggle('target',!killTime&&target?.id===actor.id)
+  if(self.spy) for(const actor of actors.values()){
+    actor.target=!killTime&&target?.id===actor.id
+    actor.el.classList.toggle('target',actor.target)
+  }
   const boost=showTime(s.boostReady-t)
   actionButton('boost',alive,boost?boost+'s':'Tăng tốc',boost>0,'bolt')
   actionButton('fog',alive&&self.spy,fogTime?'Sương · '+fogTime+'s':'Sương mù',fogTime>0)
   actionButton('kill',alive&&self.spy,killTime?'Ra tay · '+killTime+'s':'Ra tay',!target||killTime>0,'sword')
-  gate=self.spy&&alive&&map.passages.find(p=>inRange(p,REACH))
+  gate=map.passages.find(p=>canPass(self,p)&&inRange(p,REACH))
   const passage=showTime(s.passageReady-t)
-  actionButton('passage',gate,passage?'Hầm · '+passage+'s':'Qua hầm',passage>0,'enter')
+  actionButton('passage',gate,passage?'Chờ '+passage+'s':gate?.kind==='portal'?'Qua cổng':gate?.kind==='drain'?'Chui cống':'Qua hầm',passage>0,'enter')
   const text=t<s.fogEnd?'Sương mù · '+showTime(s.fogEnd-t)+'s':''
   if(view.mist.textContent!==text) view.mist.textContent=text
   if(destination) {
@@ -347,6 +405,7 @@ function loop(time) {
   updateActors(time,dt,t)
   camera(self.alive&&!self.spy&&s.fogEnd>t,dt)
   actions(t)
+  if(stage)stage.draw(view.sea.clientWidth,view.sea.clientHeight,zoom,tx,ty,dt,time/1000,actors)
   puzzle?.update()
   lastTime=time
 }
@@ -356,6 +415,11 @@ export function deckAction(act,b) {
   if(act==='tile') return puzzle?.select(Number(b.dataset.i))
   if(s.puzzle) return
   if(act==='chart') return toggleChart()
+  if(act==='routes'){shortcuts=!shortcuts;drawChart();return}
+  if(act==='shortcut'){
+    toggleChart()
+    return go(map.passages[Number(b.dataset.i)])
+  }
   if(act==='pin'){
     toggleChart()
     const i=Number(b.dataset.i)
