@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Room} from '../engine.js'
-import {stations,center,MAX,dist,KILL} from '../public/rules.js'
+import {stations,center,MAX,dist,KILL,TASKS} from '../public/rules.js'
 
 const start=100000
 function play(n=5){
@@ -45,8 +45,8 @@ test('Chia vai và không gửi bí mật của mèo khác',()=>{
     assert.equal(view.players.find(q=>q.id===spy.id).spy,undefined)
     assert.equal(room.state(spy,time).players.filter(q=>q.spy).length,room.spyCount)
     assert.equal(room.state(spy,time).assigned,undefined)
-    assert.equal(new Set(view.assigned).size,3)
-    assert.equal(view.progress.total,crew.length*3)
+    assert.equal(new Set(view.assigned).size,TASKS)
+    assert.equal(view.progress.total,crew.length*TASKS)
   }
 })
 test('Tầm nhìn, sương mù, khoảng cách, hồi chiêu, dấu vết và mèo ma',()=>{
@@ -135,6 +135,7 @@ test('Kiểm tra câu trả lời của cả 3 trò, mèo ma vẫn góp tiến �
   Object.assign(crew[0],center)
   Object.assign(spy,center)
   room.attack(spy,crew[0],time)
+  room.taskCount=3
   for(const p of crew) {
     p.assigned=[0,1,2]
     p.x=1490
