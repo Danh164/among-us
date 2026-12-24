@@ -59,7 +59,7 @@ function choose(dir) {
 }
 function help(){
   dialog(`<h2>${icon('map',30)} Cách chơi</h2>
-  <p>Chơi cùng <b>4–10 mèo</b>. Tạo phòng, chia sẻ mã QR hoặc liên kết cho bạn cùng mạng Wi-Fi. Thêm bot nếu thiếu người.</p>
+  <p>Chơi cùng <b>4–10 mèo</b>. Tạo phòng, chia sẻ mã QR hoặc liên kết để mời bạn bè. Thêm bot nếu thiếu người.</p>
   <div class="tip">${cat(1)}<div><h3>Thủy thủ</h3>Làm 3 nhiệm vụ tại các dấu <b>!</b> trên tàu. Cả đội làm xong hoặc loại hết nội gián là thắng. Khi thành ma, bạn vẫn làm được nhiệm vụ.</div></div>
   <div class="tip">${cat(2)}<div><h3>Nội gián</h3>Gây sương mù để che mắt, áp sát và hạ thủy thủ. Bạn thắng khi số nội gián còn sống bằng hoặc nhiều hơn thủy thủ. Từ 7 mèo sẽ có 2 nội gián.</div></div>
   <p><b>Di chuyển</b> bằng WASD, phím mũi tên hoặc chạm điểm đến. Chạm tên nhiệm vụ để tự đi đến trạm, hoặc nhấn E khi đứng gần. Dùng Q để ra tay, F để tạo sương.</p>
@@ -211,7 +211,7 @@ function lobby(){
       <aside class="invite">
         <button class="big-code" data-act="copyCode" title="Sao chép mã phòng"><small>Mã phòng</small><strong>${state.code}${icon('copy')}</strong></button>
         <div class="qr">${qrImage()}</div>
-        <p>Bạn bè cùng Wi-Fi có thể quét mã QR để vào phòng.</p>
+        <p>${session.lan?'Bạn bè cùng Wi-Fi có thể quét mã QR để vào phòng.':'Quét mã QR hoặc mở liên kết mời để vào phòng.'}</p>
         ${btn('copy','Sao chép liên kết','copy','blue')}
       </aside>
     </div>
