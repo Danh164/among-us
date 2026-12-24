@@ -40,6 +40,14 @@ const coords=p=>'left:'+p.x+'px;top:'+p.y+'px;'
 const pct=p=>'left:'+100*p.x/map.width+'%;top:'+100*p.y/map.height+'%;'
 const canMove=()=>local&&!s.puzzle&&!$('#modal').open&&chart.hidden
 const navKeys=['a','w','s','d','arrowdown','arrowup','arrowright','arrowleft']
+const actionKeys=[
+  {act:'report',key:'R',symbol:'flag',style:'red'},
+  {act:'use',key:'E',symbol:'bell',style:'gold'},
+  {act:'passage',key:'V',symbol:'enter',style:'navy'},
+  {act:'boost',key:'Space',symbol:'bolt',style:'gold'},
+  {act:'fog',key:'F',symbol:'fog',style:'blue'},
+  {act:'kill',key:'Q',symbol:'sword',style:'red'}
+]
 // Integrate each direction up to the actual input event, even between draws.
 function predict(at,t) {
   const player={alive:self.alive,boostEnd:s.boostEnd}
@@ -113,8 +121,9 @@ window.addEventListener('keydown',e=>{
     e.preventDefault()
     if(!keys.has(key)) {keys.add(key);move()}
   } else if(!e.repeat) {
-    const act={q:'kill',e:'use',r:'report',f:'fog',v:'passage',' ':'boost'}[key]
-    if(act) {e.preventDefault();deckAction(act)}
+    const pressed=key===' ' ? 'Space' : key.toUpperCase()
+    const shortcut=actionKeys.find(a=>a.key===pressed)
+    if(shortcut) {e.preventDefault();deckAction(shortcut.act)}
   }
 })
 window.addEventListener('keyup',e=>{if(keys.delete(e.key.toLowerCase())) move()})
@@ -189,19 +198,17 @@ function setup(){
       <div id="markers"></div><div id="evidence"></div><i id="destination" hidden></i>
     </div>
     <div id="shade"></div>
-    <section id="objectives"></section><div id="mist"></div>
-    <button id="mini" data-act="chart" aria-label="Bản đồ (M)"><span style="${background}"></span>
+    <section id="objectives"></section>
+    <button id="mini" data-act="chart" aria-label="Bản đồ (M)" aria-keyshortcuts="M"><span style="${background}"></span>
       <b>${icon('map',16)}<span id="place"></span><kbd>M</kbd></b></button>
     <div id="stick" aria-label="Cần điều khiển"><i></i></div>
     <div id="actions">
-      ${btn('report','Báo dấu vết','flag','red','hidden')}
-      ${btn('use','','bell','gold','hidden')}
-      ${btn('passage','','enter','navy','hidden')}
-      ${btn('boost','','bolt','gold','hidden')}
-      ${btn('fog','','fog','blue','hidden')}
-      ${btn('kill','','sword','red','hidden')}
+      ${actionKeys.map(({act,key,symbol,style})=>btn(act,
+        `<span></span><kbd aria-hidden="true">${key}</kbd>`,symbol,style,
+        `hidden aria-keyshortcuts="${key}"`)).join('')}
+      <div id="mist"></div>
+      <div id="walk-tip">Chạm để di chuyển <span> · WASD hoặc phím mũi tên</span></div>
     </div>
-    <div id="walk-tip">Chạm để di chuyển <span> · WASD hoặc phím mũi tên</span></div>
     <div id="puzzle" hidden></div>
     <div id="chart" hidden><section class="paper">
       ${circle('chart','Đóng bản đồ','close','red')}<h2>${icon('map',27)}${map.name}</h2>
@@ -387,9 +394,13 @@ function actionButton(act,show,label,disabled=false,symbol){
   b.hidden=!show
   if(!show) return
   b.disabled=disabled
-  if(label&&b.dataset.label!==label) {
+  if(b.dataset.label!==label) {
     b.dataset.label=label
-    b.innerHTML=icon(symbol||act,22)+'<span>'+esc(label)+'</span>'
+    b.querySelector('span').textContent=label
+  }
+  if(symbol&&b.dataset.symbol!==symbol) {
+    b.dataset.symbol=symbol
+    b.querySelector('svg').outerHTML=icon(symbol,24)
   }
 }
 function actions(t) {
@@ -402,7 +413,7 @@ function actions(t) {
   const found=frame.bodies.some(b=>inRange(b,REPORT))
   const bell=alive&&s.bell&&inRange(map.center,REACH)
   const bellTime=showTime(s.bellReady-t)
-  actionButton('report',alive&&found)
+  actionButton('report',alive&&found,'Báo dấu vết')
   actionButton('use',(!alive||!found)&&(near!=null||bell),near!=null?map.stations[near].name:bellTime?'Chuông · '+bellTime+'s':'Gọi họp',near==null&&bellTime>0,near!=null?'paw':'bell')
   const fogTime=showTime(s.fogReady-t),killTime=showTime(s.ready-t)
   if(self.spy) for(const actor of actors.values()){
@@ -410,12 +421,12 @@ function actions(t) {
     actor.el.classList.toggle('target',actor.target)
   }
   const boost=showTime(s.boostReady-t)
-  actionButton('boost',alive,boost?boost+'s':'Tăng tốc',boost>0,'bolt')
+  actionButton('boost',alive,boost?'Tăng tốc · '+boost+'s':'Tăng tốc',boost>0)
   actionButton('fog',alive&&self.spy,fogTime?'Sương · '+fogTime+'s':'Sương mù',fogTime>0)
-  actionButton('kill',alive&&self.spy,killTime?'Ra tay · '+killTime+'s':'Ra tay',!target||killTime>0,'sword')
+  actionButton('kill',alive&&self.spy,killTime?'Ra tay · '+killTime+'s':'Ra tay',!target||killTime>0)
   gate=map.passages.find(p=>canPass(self,p)&&inRange(p,REACH))
   const passage=showTime(s.passageReady-t)
-  actionButton('passage',gate,passage?'Chờ '+passage+'s':gate?.kind==='portal'?'Qua cổng':gate?.kind==='drain'?'Chui cống':'Qua hầm',passage>0,'enter')
+  actionButton('passage',gate,passage?'Chờ '+passage+'s':gate?.kind==='portal'?'Qua cổng':gate?.kind==='drain'?'Chui cống':'Qua hầm',passage>0)
   const text=t<s.fogEnd?'Sương mù · '+showTime(s.fogEnd-t)+'s':''
   if(view.mist.textContent!==text) view.mist.textContent=text
   if(destination) {

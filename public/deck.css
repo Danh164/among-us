@@ -43,12 +43,12 @@ body.play{overflow:hidden;overscroll-behavior:none}
 #objectives p{font-size:14px}
 .meter{border-radius:10px;height:11px;margin:8px 0;background:#030f23;overflow:hidden;padding:2px}
 .meter div{border-radius:10px;height:100%;background:#30daa9;transition:width .4s}
-#actions{position:absolute;bottom:max(25px,env(safe-area-inset-bottom));right:24px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:14px}
+#actions{position:absolute;bottom:max(25px,env(safe-area-inset-bottom));inset-inline:0;padding-inline:24px;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:end;gap:14px;pointer-events:none}
 #actions button:disabled{filter:grayscale(.7) brightness(.84)}
 #mist,#walk-tip{left:50%;transform:translateX(-50%);width:max-content;pointer-events:none}
-#mist{padding:6px 15px}
+#mist{position:fixed;padding:6px 15px}
 #mist:empty{display:none}
-#walk-tip{top:auto;bottom:94px;padding:8px 17px;font-size:14px;animation:fade 7s forwards}
+#walk-tip{top:auto;bottom:calc(100% + 14px);padding:8px 17px;font-size:14px;animation:fade 7s forwards}
 @keyframes fade{0%,75%{opacity:1}100%{opacity:0;visibility:hidden}}
 #puzzle{position:absolute;inset:0;background:#03091ec9;display:grid;place-items:center;backdrop-filter:blur(4px);z-index:7}
 #puzzle .paper{width:min(450px,94vw);padding:44px 32px 36px;text-align:center}
@@ -60,7 +60,7 @@ body.play{overflow:hidden;overscroll-behavior:none}
 .tiles .btn{padding:0 0 4px;height:min(17vw,78px,20dvh);font-size:30px}
 @media(max-width:950px),(max-height:560px){
  #walk-tip span{display:none}
- #walk-tip{bottom:100px;font-size:12px}
+ #walk-tip{font-size:12px}
  .play #controls{top:10px;right:10px;gap:6px}
  .play #controls .circle,.play #controls .btn{width:36px;height:36px;padding:0 0 2px;border-width:2px;font-size:0}
  .play #controls svg{width:18px}
@@ -69,14 +69,12 @@ body.play{overflow:hidden;overscroll-behavior:none}
  #objectives small{font-size:12px}
  #objectives .task-list button,#objectives p{font-size:13px}
  #objectives .task-list button{padding:4px 0;gap:4px}
- #actions{bottom:max(20px,env(safe-area-inset-bottom));right:12px;gap:10px}
- #actions .btn{font-size:16px;padding:5px 11px 9px;min-height:47px}
- #mist{top:auto;bottom:105px;font-size:13px}
+ #actions{bottom:max(20px,env(safe-area-inset-bottom));padding-inline:12px;gap:10px}
+ #mist{position:absolute;top:auto;bottom:calc(100% + 14px);font-size:13px}
+ #mist:not(:empty)+#walk-tip{display:none}
 }
 @media(max-width:600px){
  .play #controls{display:grid;grid-template-columns:repeat(2,1fr)}
- #actions{left:12px;justify-content:center}
- #mist{top:auto;bottom:135px}
  #puzzle .paper{padding:52px 24px 32px}
  #puzzle h2{font-size:23px}
  .tiles .btn svg{max-width:28px}
@@ -88,7 +86,6 @@ body.play{overflow:hidden;overscroll-behavior:none}
  #objectives .role{font-size:14px}
  #walk-tip{display:none}
  #actions{bottom:12px}
- #actions .btn{font-size:15px;min-height:39px}
  #puzzle .paper{padding:25px 30px}
  #puzzle p{margin:4px 0 9px}
  .tiles .btn{height:18dvh}
@@ -172,11 +169,18 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 .chart-map .map-pin:hover{filter:brightness(1.2)}
 #stick{display:none;position:absolute;bottom:24px;left:20px;width:108px;aspect-ratio:1;place-items:center;border:3px solid #e4f6ffad;background:#071d4496;box-shadow:0 0 0 3px #112b48ab,inset 0 0 9px 4px #001a3b7a;border-radius:50%;touch-action:none}
 #stick i{display:block;width:46%;aspect-ratio:1;background:linear-gradient(#7deeff,#137aca);border:3px solid #132545;border-radius:50%;box-shadow:0 4px 0 #132545b8,inset 0 3px 1px #fff8,inset 0 -5px 0 #1952a4}
-@media(pointer:coarse),(max-width:800px){#stick{display:grid}}
+@media(pointer:coarse),(max-width:800px){
+ #stick{display:grid}
+ #actions{padding-left:145px}
+}
 #actions .btn[data-act=boost] svg{color:#623711}
-#actions{max-width:calc(100% - 166px);align-items:end}
-#actions .btn{font-size:19px}
-#actions .btn:disabled{pointer-events:auto}
+#actions .btn{font-size:19px;padding-inline:15px 11px;pointer-events:auto}
+#actions kbd{
+  display:inline-grid;place-items:center;flex:none;min-width:27px;height:27px;padding:0 6px;
+  color:white;background:var(--ink);border:1px solid #081331;border-radius:7px;
+  box-shadow:inset 0 2px #ffffff32,0 2px #07112c,0 3px #ffffff42;
+  font:1000 14px/1 var(--ui);text-shadow:none
+}
 
 /* Individual station puzzles */
 .challenge small{display:block;font-size:13px;text-transform:uppercase;color:#8d5028;letter-spacing:1px;margin-bottom:4px}
@@ -210,11 +214,14 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 .gauge i{position:absolute;top:0;bottom:0;width:26%;background:#66f652;box-shadow:inset 0 0 0 3px white}
 .gauge b{position:absolute;top:-13px;bottom:-13px;width:10px;transform:translateX(-50%);border-radius:10px;background:#fff;box-shadow:0 2px 0 var(--ink);border:3px solid var(--ink)}
 
+@media(max-width:1120px),(max-height:560px){
+ #actions .btn{font-size:16px;min-height:45px;padding:6px 10px 8px}
+ #actions kbd{min-width:22px;height:22px;padding:0 4px;font-size:12px;border-radius:6px}
+}
 @media(max-width:950px),(max-height:560px){
  #mini{width:138px;top:61px;right:10px;border-radius:15px}
  #mini b{font-size:11px;padding:3px 0 1px}
- #mini b svg,#mini kbd{display:none}
- #actions .btn{font-size:16px;min-height:45px;padding:6px 10px 8px}
+ #mini b svg{display:none}
  #chart .paper{padding:22px 20px}
  .chart-map .map-pin{font-size:12px;padding:5px}
  .chart-map .map-pin svg{display:none}
@@ -227,20 +234,28 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
  #mini{top:103px;width:111px}
  .dot{width:6px;height:6px;border-width:1px;box-shadow:0 0 0 1px white}
  .dot.me{width:9px;height:9px}
- #mini kbd{display:none}
+ #mini b{gap:4px}
+ #mini kbd{font-size:10px;padding:0 3px}
  #chart .paper{width:98vw}
  #chart p{font-size:13px}
  #chart h2{font-size:clamp(18px,5.6vw,23px)}
  .chart-map .map-pin{font-size:11px;padding:5px 4px}
- #actions{left:auto;justify-content:flex-end;gap:8px;right:10px;max-width:calc(100% - 135px)}
+ #actions{gap:8px;padding-inline:125px 10px}
  #actions .btn{font-size:14px;min-height:43px;padding:5px 8px 8px;gap:4px;border-radius:14px}
  #actions .btn svg{width:18px}
- #walk-tip{bottom:154px}
+ #actions kbd{min-width:19px;height:19px;padding:0 3px;font-size:11px;border-radius:5px}
  #stick{width:94px;left:17px;bottom:27px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #actions{padding-left:max(125px,100% - 280px)}
+ #actions .btn{flex:1 1 40%;padding-inline:4px}
+ #actions .btn[data-act=boost]{order:1;flex-basis:100%}
+ #actions .btn:not([data-act=boost]) svg{display:none}
 }
 @media(max-height:520px) and (orientation:landscape){
  #mini{width:114px}
- #actions .btn{font-size:14px;min-height:39px}
+ #actions{padding-left:106px;gap:8px}
+ #actions .btn{font-size:14px;min-height:39px;padding-inline:7px;gap:5px}
  #chart .paper{width:104dvh;padding:18px 22px}
  #chart h2{font-size:19px}
  #chart p{font-size:12px}
@@ -255,6 +270,9 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
  .chain{height:80px}
  .tiles.sum .btn,.tiles.pump .btn{height:39px;font-size:19px}
  .tiles.rope{gap:6px}
+}
+@media(max-width:740px) and (max-height:520px) and (orientation:landscape){
+ #actions .btn svg{display:none}
 }
 @media(max-width:360px),(max-height:355px) and (orientation:landscape){
  .chart-map .map-pin{padding:2px 3px;font-size:11px}
