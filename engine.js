@@ -1,0 +1,403 @@
+import { randomInt, randomUUID } from 'node:crypto'
+import { stations, center, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, SPEED, walk, nearest, dist, nearPlace } from './public/rules.js'
+
+const pick = a => a[randomInt(a.length)]
+function shuffle(values) {
+  const a = [...values]
+  for(let i=a.length-1; i>0; i--) {
+    const j = randomInt(i+1)
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+const clean = (s,max) => typeof s === 'string' ? Array.from(s.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,'').trim().replace(/\s+/g,' ')).slice(0,max).join('') : ''
+const botNames = ['Cá Khô','Mít','Bông','Mực','Sữa','Đậu','Mắm','Bắp','Xíu','Bơ','Bánh Bao','Gạo']
+const roster = p => ({id:p.id, name:p.name, skin:p.skin, bot:p.bot, online:p.online})
+const position = p => ({id:p.id, x:Math.round(p.x), y:Math.round(p.y)})
+const fail = message => { throw new Error(message) }
+const active = p => p.alive && !p.left
+const cooldown = 21000
+
+export class Room {
+  constructor(code) {
+    this.code = code
+    this.players = []
+    this.phase = 'lobby'
+    this.messages = []
+    this.host = null
+    this.round = 0
+    this.until = 0
+    this.dirty = true
+  }
+
+  join(data, bot=false) {
+    if (this.phase !== 'lobby') fail('Tàu đã khởi hành. Hãy chờ ván tiếp theo.')
+    if (this.players.length >= MAX) fail('Phòng đã đủ 10 mèo.')
+    let name = clean(data.name, 16)
+    if (!name) fail('Nhập tên mèo của bạn nhé!')
+    const taken = s => this.players.some(p=>p.name.toLowerCase()===s.toLowerCase())
+    if(taken(name)) {
+      const base = Array.from(name).slice(0,13).join('')
+      let i=2
+      while(taken(base+' '+i)) i++
+      name = base+' '+i
+    }
+    const available = Array.from({length:MAX},(_,i)=>i).filter(i=>!this.players.some(p=>p.skin===i))
+    const skin = available.includes(data.skin) ? data.skin : pick(available)
+    const p = {id:randomUUID().slice(0,8), token:randomUUID(), name, skin, bot, online:true, left:false, lastText:0}
+    this.players.push(p)
+    if (!this.host) this.host = p.id
+    this.dirty = true
+    return p
+  }
+  addBot() {
+    this.join({name:pick(botNames.filter(n=>!this.players.some(p=>p.name===n)))}, true)
+  }
+  remove(p, now) {
+    p.online = false
+    p.left = true
+    p.alive = false
+    p.motion = null
+    if (this.phase==='lobby') this.players=this.players.filter(q=>q!==p)
+    if (p.id===this.host) this.transferHost()
+    this.checkWin(now)
+    this.dirty = true
+  }
+  transferHost() {
+    this.host = (this.players.find(p=>!p.bot&&p.online) || this.players.find(p=>!p.bot&&!p.left))?.id
+  }
+  disconnect(p,now) {
+    p.online=false
+    p.offlineSince=now
+    p.motion=null
+    this.dirty=true
+  }
+  say(p, message) {
+    this.messages.push({id:p.id, name:p.name, skin:p.skin, message})
+    if (this.messages.length>60) this.messages.shift()
+    this.dirty = true
+  }
+  reset() {
+    this.players = this.players.filter(p=>!p.left)
+    this.phase = 'lobby'
+    this.until = 0
+    this.messages = []
+    this.dirty = true
+  }
+  start(now) {
+    if (this.players.length<MIN) fail('Cần ít nhất 4 mèo để ra khơi.')
+    if (this.players.some(p=>!p.online)) fail('Một mèo đang kết nối lại. Hãy chờ hoặc mời mèo đó rời phòng.')
+    this.round++
+    this.phase = 'reveal'
+    this.until = now+5500
+    this.messages = []
+    this.bodies = []
+    const spies = shuffle(this.players).slice(0, this.players.length>=7?2:1)
+    this.spyCount = spies.length
+    for(const p of this.players) {
+      Object.assign(p,{spy:spies.includes(p),alive:true,bell:1,vote:null,suspect:null,
+        assigned:shuffle(stations.map((_,i)=>i)).slice(0,TASKS),done:[]})
+    }
+    this.spawn(this.until)
+    this.dirty = true
+  }
+  spawn(now) {
+    this.fogEnd=0
+    this.fogReady=now+14500
+    this.bellReady=now+10000
+    this.players.forEach((p,i)=>{
+      const angle = 2*Math.PI*i/this.players.length
+      Object.assign(p,{x:center.x+135*Math.cos(angle),y:center.y+88*Math.sin(angle),
+        motion:null, puzzle:null, ready:now+12500, goal:null, wait:0, reportAt:0, suspect:null,
+        vote:null, think:now+randomInt(500,2100)})
+    })
+  }
+  progress() {
+    const crew=this.players.filter(q=>!q.spy&&!q.left)
+    return {done:crew.reduce((n,q)=>n+q.done.length,0), total:TASKS*crew.length}
+  }
+  checkWin(now) {
+    if (['lobby','end'].includes(this.phase)) return
+    const live=this.players.filter(active)
+    const bad=live.filter(p=>p.spy).length
+    const {done,total}=this.progress()
+    let reason
+    if (!bad) reason='Tất cả nội gián đã bị loại.'
+    else if (bad*2>=live.length) reason='Nội gián đã chiếm quyền kiểm soát tàu.'
+    else if (done===total) reason='Thủy thủ đã hoàn thành mọi nhiệm vụ.'
+    else return
+    this.winner=bad && bad*2>=live.length?'spy':'crew'
+    this.reason=reason
+    this.phase='end'
+    this.until=0
+    this.dirty=true
+  }
+  attack(p,target,now) {
+    if(!p.spy || !active(p) || now<p.ready || !target || target.spy || !active(target) || dist(p,target)>KILL) return
+    target.alive=false
+    target.motion=null
+    target.puzzle=null
+    p.ready=now+cooldown
+    this.bodies.push({...position(target),time:now})
+    for(const b of this.players) {
+      if(b.bot && !b.spy && active(b) && dist(b,p)<(this.fogEnd>now?115:220)) b.suspect=p.id
+    }
+    this.dirty=true
+    this.checkWin(now)
+  }
+  meet(p,body,now) {
+    this.phase='meeting'
+    this.until=now+45000
+    this.messages=[]
+    this.caller=p.id
+    this.reported=body?.id||null
+    this.place=body?nearPlace(body):null
+    this.bodies=[]
+    this.players.forEach(q=>{
+      q.vote=null
+      q.motion=null
+      q.puzzle=null
+      q.speakAt=now+randomInt(1000,4000)
+      q.voteAt=now+randomInt(6500,13000)
+    })
+    this.dirty=true
+  }
+  tally(now) {
+    const counts={skip:0}
+    for(const p of this.players.filter(active)) {
+      if(p.vote && (p.vote==='skip'||this.players.some(q=>active(q)&&q.id===p.vote))) {
+        counts[p.vote]=(counts[p.vote]||0)+1
+      }
+    }
+    const ranks=Object.entries(counts).sort((a,b)=>b[1]-a[1])
+    this.counts=counts
+    this.out = ranks[0][0]!=='skip' && ranks[0][1]>(ranks[1]?.[1]||0)?ranks[0][0]:null
+    if(this.out) this.players.find(q=>q.id===this.out).alive=false
+    this.phase='tally'
+    this.until=now+4900
+    this.dirty=true
+  }
+  beginPuzzle(p,i,now) {
+    if (p.spy || !p.assigned.includes(i)||p.done.includes(i)||dist(p,stations[i])>REACH) return
+    const type=stations[i].puzzle
+    const tiles = type==='pairs' ? shuffle([0,0,1,1,2,2,3,3]) :
+      type==='route' ? shuffle([1,2,3,4,5,6]) : Array.from({length:4},()=>randomInt(1,4))
+    p.motion=null
+    p.puzzle={i,tiles,since:now}
+    this.dirty=true
+  }
+  solve(p,answer,now) {
+    if(!p.puzzle||!Array.isArray(answer)) return
+    const {i,tiles,since}=p.puzzle
+    if(dist(p,stations[i])>REACH || p.done.includes(i) || !answer.every(Number.isInteger)) return
+    const kind=stations[i].puzzle
+    const valid = answer.length===tiles.length && (kind==='dial'
+      ? tiles.every((n,j)=>answer[j]===4-n)
+      : new Set(answer).size===tiles.length && answer.every((n,j)=>n>=0&&n<tiles.length&&
+        (kind==='route'?tiles[n]===j+1:tiles[n]===tiles[answer[j^1]])))
+    if(!valid || now-since<350) fail('Thử lại nhiệm vụ nhé!')
+    p.puzzle=null
+    p.done.push(i)
+    this.dirty=true
+    this.checkWin(now)
+  }
+  action(p,m,now) {
+    if(!p.online || p.left) return
+    const host=p.id===this.host
+    const type=m.type
+    if(type==='chat' && (this.phase==='lobby'||(this.phase==='meeting'&&p.alive))) {
+      const msg=clean(m.message,180)
+      if(msg && now-p.lastText>=450) {
+        p.lastText=now
+        this.say(p,msg)
+      }
+      return
+    }
+    if (this.phase==='lobby' && host) {
+      if(type==='bot') this.addBot()
+      if(type==='start') {
+        if(m.fill && this.players.length<MIN) while(this.players.length<5) this.addBot()
+        this.start(now)
+      }
+      if(type==='kick') {
+        const q=this.players.find(q=>q.id===m.id && q!==p)
+        if(q) this.remove(q,now)
+      }
+      return
+    }
+    if (this.phase==='end' && host && type==='reset') return this.reset()
+    if(this.phase==='meeting' && type==='vote' && active(p) && !p.vote) {
+      if (m.id==='skip'||this.players.some(q=>q.id===m.id&&active(q))) {
+        p.vote=m.id
+        this.dirty=true
+      }
+      return
+    }
+    if(this.phase!=='play') return
+    if(type==='move' && !p.puzzle && Number.isFinite(m.x) && Number.isFinite(m.y) && Math.max(Math.abs(m.x),Math.abs(m.y))<3000) {
+      p.motion={x:m.x,y:m.y,to:!!m.to,since:now}
+    }
+    if(type==='task') this.beginPuzzle(p,m.i,now)
+    if(type==='cancel') {p.puzzle=null;this.dirty=true}
+    if(type==='solve') this.solve(p,m.answer,now)
+    if(!active(p)) return
+    if(type==='kill') this.attack(p,this.players.find(q=>q.id===m.id),now)
+    if(type==='fog' && p.spy && now>=this.fogReady) {
+      this.fogEnd=now+10000
+      this.fogReady=now+37000
+      this.dirty=true
+    }
+    if(type==='report') {
+      const body=nearest(p,this.bodies,REPORT)
+      if(body) this.meet(p,body,now)
+    }
+    if(type==='bell' && p.bell && now>=this.bellReady && dist(p,center)<=REACH) {
+      p.bell--
+      this.meet(p,null,now)
+    }
+  }
+  botMeeting(p,now) {
+    if(!p.alive||p.vote) return
+    if(p.speakAt && now>=p.speakAt) {
+      p.speakAt=0
+      const seen=this.players.find(q=>q.id===p.suspect && active(q))
+      if(seen) this.say(p,'Mình thấy '+seen.name+' ra tay!')
+      else if(p.id===this.caller) this.say(p,'Mình tìm thấy dấu vết ở '+this.place+'. Có ai thấy gì không?')
+      else if(randomInt(5)===0) this.say(p,'Lúc đó mình ở '+nearPlace(p)+'.')
+    }
+    if(now>=p.voteAt) {
+      const targets=this.players.filter(q=>active(q)&&q!==p&&(!p.spy||!q.spy))
+      const suspect=targets.find(q=>q.id===p.suspect)
+      const accused=targets.find(q=>this.players.some(b=>b.bot&&active(b)&&b.suspect===q.id))
+      const humanVotes=this.players.filter(q=>!q.bot&&active(q)&&targets.some(t=>t.id===q.vote))
+      if(suspect) p.vote=suspect.id
+      else if(p.spy) p.vote=pick(targets)?.id || 'skip'
+      else if(accused && randomInt(4)) p.vote=accused.id
+      else if(humanVotes.length && randomInt(3)) p.vote=pick(humanVotes).vote
+      else if(randomInt(4)===0) p.vote=pick(targets)?.id || 'skip'
+      else p.vote='skip'
+      this.dirty=true
+    }
+  }
+  botPlay(p,now,dt) {
+    if(p.spy&&!p.alive) return
+    if(p.alive&&!p.spy) {
+      const found=nearest(p,this.bodies,REPORT)
+      if(found) {
+        if(!p.reportAt) p.reportAt=now+randomInt(1200,3000)
+        if(now>=p.reportAt) this.meet(p,found,now)
+        return
+      }
+      p.reportAt=0
+    }
+    if(p.spy&&now>p.ready+1800) {
+      const targets=this.players.filter(q=>active(q)&&!q.spy)
+      const victim=nearest(p,targets,2000)
+      if(victim) {
+        const witnesses=targets.filter(q=>q!==victim&&dist(victim,q)<225)
+        if(witnesses.length&&now>this.fogReady) this.action(p,{type:'fog'},now)
+        if(dist(p,victim)<KILL-8&&(!witnesses.length||now>p.ready+6200||this.fogEnd>now)) {
+          this.attack(p,victim,now)
+          p.wait=0
+          p.goal=null
+          p.think=now+500
+        } else walk(p,victim.x-p.x,victim.y-p.y,dt*SPEED*0.94)
+        return
+      }
+    }
+    if(now<p.think) return
+    if(!p.goal) {
+      const tasks=p.assigned.filter(i=>!p.done.includes(i))
+      const i=!p.spy&&tasks.length?tasks[0]:randomInt(stations.length)
+      const s=stations[i]
+      p.goal={x:s.x+randomInt(-55,55), y:s.y+(s.y<400?43:-43), i}
+    }
+    const goal=p.goal
+    if(dist(p,goal)>10) {
+      walk(p,goal.x-p.x,goal.y-p.y,dt*SPEED*0.72)
+    } else if(!p.wait) {
+      p.wait=now+randomInt(6500,13100)
+    } else if(now>=p.wait) {
+      if(!p.spy && p.assigned.includes(goal.i) && !p.done.includes(goal.i)) {
+        p.done.push(goal.i)
+        this.dirty=true
+        this.checkWin(now)
+      }
+      p.wait=0
+      p.goal=null
+      p.think=now+randomInt(300,1300)
+    }
+  }
+  tick(now,dt) {
+    for(const p of this.players) {
+      if(!p.online&&!p.left) {
+        if(now-p.offlineSince>35000) this.remove(p,now)
+        else if(p.id===this.host&&now-p.offlineSince>6000&&this.players.some(q=>q.online&&!q.bot)) {
+          this.transferHost()
+          this.dirty=true
+        }
+      }
+    }
+    if(this.phase==='meeting') {
+      for(const p of this.players.filter(q=>q.bot)) this.botMeeting(p,now)
+      if(now>=this.until || this.players.filter(active).every(p=>p.vote)) this.tally(now)
+    } else if(['reveal','tally'].includes(this.phase)&&now>=this.until) {
+      this.checkWin(now)
+      if(this.phase!=='end') {
+        this.spawn(now)
+        this.phase='play'
+        this.until=0
+        this.dirty=true
+      }
+    } else if(this.phase==='play') {
+      for(const p of this.players) {
+        if (!p.online) continue
+        if(p.bot) this.botPlay(p,now,dt)
+        else if(p.motion) {
+          const {x,y,to,since}=p.motion
+          const d=dt*SPEED*(p.alive?1:1.35)
+          if(to) {
+            walk(p,x-p.x,y-p.y,d)
+            if(dist(p,p.motion)<1 || now-since>10000) p.motion=null
+          } else if(now-since<650) walk(p,x*1000,y*1000,d)
+          else p.motion=null
+        }
+        if(this.phase!=='play') break
+      }
+    }
+  }
+
+  frame(viewer,now) {
+    const radius=viewer.alive ? (this.fogEnd>now&&!viewer.spy?FOG:SIGHT) : Infinity
+    const visible=q=>dist(viewer,q)<=radius
+    return {
+      type:'frame', now,
+      positions:this.players.filter(q=>!q.left && (q.alive||!viewer.alive) && visible(q)).map(position),
+      bodies:this.bodies.filter(visible).map(position)
+    }
+  }
+  state(viewer,now) {
+    const {phase,code,host,until,round}=this
+    const state={type:'state',phase,code,host,now,until,round,me:viewer.id,players:this.players.map(roster)}
+    if(phase==='lobby'||phase==='meeting') state.messages=this.messages
+    if(phase==='lobby') return state
+    state.players.forEach((r,i)=>{
+      const p=this.players[i]
+      // Do not expose a death on the roster before somebody reports it.
+      if(phase!=='play'||viewer===p||!viewer.alive||p.left||(viewer.spy&&p.spy)) r.alive=p.alive
+      if(phase==='end'||viewer===p||(viewer.spy&&p.spy)||(phase==='tally'&&this.out===p.id)) r.spy=p.spy
+      if(phase==='meeting') r.voted=!!p.vote
+    })
+    state.spyCount=this.spyCount
+    state.progress=this.progress()
+    if(phase==='play') {
+      Object.assign(state,{frame:this.frame(viewer,now),fogEnd:this.fogEnd,bellReady:this.bellReady,bell:viewer.bell})
+      if(viewer.spy) Object.assign(state,{ready:viewer.ready,fogReady:this.fogReady})
+      else Object.assign(state,{assigned:viewer.assigned,done:viewer.done,puzzle:viewer.puzzle})
+    }
+    if(phase==='meeting') Object.assign(state,{caller:this.caller,reported:this.reported,place:this.place,vote:viewer.vote})
+    if(phase==='tally') Object.assign(state,{out:this.out,counts:this.counts})
+    if(phase==='end') Object.assign(state,{winner:this.winner,reason:this.reason})
+    return state
+  }
+}

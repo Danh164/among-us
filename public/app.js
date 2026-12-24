@@ -1,0 +1,348 @@
+import qr from '/qr.mjs'
+import {names,cat,icon} from './art.js'
+import {$,btn,circle,esc,pins,toast,dialog,closeDialog,sound,toggleSound,silent,showTime} from './ui.js'
+import {MAX,MIN} from './rules.js'
+import {showDeck,leaveDeck,deckAction} from './deck.js'
+
+const app=$('#app')
+const seatName=()=>names[skin]
+const invitation=(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase().slice(0,5)
+let state, ws, session, waiting, retry, offset=0, attempts=0, qrCache, qrUrl
+let skin=Number(localStorage.skin)||0
+let nickname=localStorage.nickname||seatName()
+let joinScreen=!!invitation
+let code=invitation
+const now=()=>Date.now()+offset
+const player=id=>state.players.find(p=>p.id===id)
+const me=()=>player(state.me)
+const amHost=()=>state.me===state.host
+try {session=JSON.parse(sessionStorage.session)} catch {}
+if(invitation && invitation!==session?.code) session=null
+function controls(){
+  const full=document.fullscreenElement
+  $('#controls').innerHTML=(state?circle('leave','Rời phòng','exit'):'')+
+    btn('help','Cách chơi','help','navy')+
+    circle('sound',silent()?'Bật âm thanh':'Tắt âm thanh',silent()?'mute':'sound')+
+    (document.fullscreenEnabled?circle('fullscreen',full?'Thu nhỏ':'Toàn màn hình',full?'shrink':'expand'):'')
+}
+document.addEventListener('fullscreenchange',controls)
+function home() {
+  document.body.className='home'
+  app.innerHTML=`<h1 class="sr">Mèo Nội Gián</h1>
+    <div id="entry">
+      <section class="paper profile">${pins}
+        <div class="avatar-row">
+          ${circle('prev','Mèo trước','left','blue')}
+          <div class="portrait"><div id="avatar">${cat(skin)}</div><i></i><i></i></div>
+          ${circle('next','Mèo tiếp theo','right','blue')}
+        </div>
+        <label class="name-label" for="nick">${icon('paw',18)} Tên của bạn</label>
+        <div class="field"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Nhập tên mèo" value="${esc(nickname)}">
+          <button data-act="random" title="Tên ngẫu nhiên" aria-label="Tên ngẫu nhiên">${icon('dice',27)}</button>
+        </div>
+        ${joinScreen?
+          `<div class="field room-field"><input id="code" maxlength="5" placeholder="Mã phòng" value="${esc(code)}" autocomplete="off" autocapitalize="characters"></div>
+          ${btn('join','Vào phòng','enter','aqua')}${btn('back','Quay lại','left','plain')}`:
+          `${btn('create','Tạo phòng','plus')}${btn('showJoin','Vào phòng','enter','aqua')}`}
+      </section>
+      ${!joinScreen?btn('practice','Chơi thử với máy','bot','navy demo'):''}
+    </div>`
+  $('#sparkles').innerHTML=[[19.5,9.1],[49.1,9],[2.3,80],[14.5,95],[44.3,50.5],[38,24.4],[52,81]].map(([x,y],i)=>`<i style="left:${x}%;top:${y}%;animation-delay:-${i*.508}s"></i>`).join('')
+  controls()
+}
+function choose(dir) {
+  const keep=nickname!==seatName() && !!nickname
+  skin=(skin+dir+MAX)%MAX
+  localStorage.skin=skin
+  $('#avatar').innerHTML=cat(skin)
+  if(!keep) $('#nick').value=nickname=seatName()
+}
+function help(){
+  dialog(`<h2>${icon('map',30)} Cách chơi</h2>
+  <p>Chơi cùng <b>4–10 mèo</b>. Tạo phòng, chia sẻ mã QR hoặc liên kết cho bạn cùng mạng Wi-Fi. Thêm bot nếu thiếu người.</p>
+  <div class="tip">${cat(1)}<div><h3>Thủy thủ</h3>Làm 3 nhiệm vụ tại các dấu <b>!</b> trên tàu. Cả đội làm xong hoặc loại hết nội gián là thắng. Khi thành ma, bạn vẫn làm được nhiệm vụ.</div></div>
+  <div class="tip">${cat(2)}<div><h3>Nội gián</h3>Gây sương mù để che mắt, áp sát và hạ thủy thủ. Bạn thắng khi số nội gián còn sống bằng hoặc nhiều hơn thủy thủ. Từ 7 mèo sẽ có 2 nội gián.</div></div>
+  <p><b>Di chuyển</b> bằng WASD, phím mũi tên hoặc chạm điểm đến. Chạm tên nhiệm vụ để tự đi đến trạm, hoặc nhấn E khi đứng gần. Dùng Q để ra tay, F để tạo sương.</p>
+  <p><b>Họp tàu</b> bằng cách báo dấu vết (R) hoặc rung chuông ở la bàn giữa tàu một lần mỗi ván. Chat và bỏ phiếu trong 45 giây. Nếu hòa hoặc đa số bỏ qua, không ai bị loại.</p>
+  ${btn('close','Đã hiểu','check')}`,'help')
+}
+function send(m){
+  if(ws?.readyState===1) ws.send(JSON.stringify(m))
+  else if(!session) toast('Chưa kết nối được máy chủ.')
+}
+function connect(initial) {
+  clearTimeout(retry)
+  const sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/play')
+  ws=sock
+  sock.onopen=()=>{
+    if(sock!==ws) return
+    if(session) send({type:'resume',...session})
+    else send(initial)
+  }
+  sock.onmessage=e=>{
+    if(sock!==ws) return
+    const m=JSON.parse(e.data)
+    if(m.type==='session') {
+      session={code:m.code,token:m.token,lan:m.lan}
+      sessionStorage.session=JSON.stringify(session)
+      attempts=0
+      $('#reconnect').hidden=true
+      if(initial?.practice) send({type:'start',fill:true})
+      waiting=false
+      history.replaceState(null,'',location.pathname)
+    } else if(m.type==='error') {
+      if(m.entry) {
+        const rejoin=joinScreen && !session
+        exit()
+        if(rejoin) {
+          joinScreen=true
+          home()
+          $('#code').select()
+        }
+      }
+      toast(m.message)
+    } else if(m.type==='exit') {
+      exit()
+      if(m.message) toast(m.message)
+    } else if(m.type==='state') {
+      offset=m.now-Date.now()
+      update(m)
+    } else if(m.type==='frame' && state?.phase==='play') {
+      state.frame=m
+    }
+  }
+  sock.onclose=()=>{
+    if(sock!==ws) return
+    if(session) {
+      $('#reconnect').hidden=false
+      retry=setTimeout(()=>connect(),Math.min(3500,500+attempts++*500))
+    } else {
+      waiting=false
+      toast('Chưa kết nối được máy chủ. Hãy thử lại.')
+    }
+  }
+}
+function exit() {
+  clearTimeout(retry)
+  if(ws?.readyState===1&&session) send({type:'leave'})
+  const old=ws
+  state=session=ws=null
+  old?.close()
+  waiting=joinScreen=false
+  $('#reconnect').hidden=true
+  sessionStorage.removeItem('session')
+  history.replaceState(null,'',location.pathname)
+  closeDialog()
+  leaveDeck()
+  home()
+}
+function enter(kind) {
+  if(waiting) return
+  nickname=nickname.trim()
+  if(!nickname) {
+    toast('Nhập tên mèo của bạn nhé!')
+    $('#nick').focus()
+    return
+  }
+  if(kind==='join'&&code.length!==5) {
+    toast('Mã phòng gồm 5 ký tự.')
+    $('#code').focus()
+    return
+  }
+  waiting=true
+  localStorage.nickname=nickname
+  localStorage.skin=skin
+  connect({type:kind==='join'?'join':'create',name:nickname,skin,code,practice:kind==='practice'})
+}
+function link() {
+  return (session.lan||location.origin)+'/?room='+state.code
+}
+function qrImage() {
+  if(link()!==qrUrl) {
+    const q=qr(0,'M')
+    qrUrl=link()
+    q.addData(qrUrl)
+    q.make()
+    qrCache=q.createSvgTag({cellSize:4,margin:8,scalable:true})
+  }
+  return qrCache
+}
+async function copy(txt) {
+  try {
+    if(navigator.clipboard) await navigator.clipboard.writeText(txt)
+    else {
+      const t=document.createElement('textarea')
+      t.value=txt
+      document.body.append(t)
+      t.select()
+      const copied=document.execCommand('copy')
+      t.remove()
+      if(!copied) throw Error()
+    }
+    toast('Đã sao chép!')
+  } catch {
+    dialog(`<h2>Liên kết mời</h2><input class="copy-path" readonly value="${esc(txt)}">`)
+    $('.copy-path').select()
+  }
+}
+function chat() {
+  const locked=state.phase==='meeting'&&!me().alive
+  return `<div class="chat">
+    <div class="messages" role="log">${state.messages.map(m=>`<div><b>${esc(m.name)}</b> ${esc(m.message)}</div>`).join('')||
+    `<small>${state.phase==='meeting'?'Bạn nghi ngờ ai?':'Chào cả hội một tiếng nào!'}</small>`}</div>
+    ${locked?'<small>Mèo ma chỉ được theo dõi cuộc họp.</small>':`<form id="chatForm" class="field"><input id="chat" autocomplete="off" aria-label="Tin nhắn" maxlength="180" placeholder="Nhắn tin…"><button aria-label="Gửi">${icon('send')}</button></form>`}
+  </div>`
+}
+function lobby(){
+  const total=state.players.length
+  const host=amHost()
+  return `<section class="paper room">
+    <h2>${icon('anchor',32)} Phòng chờ</h2>
+    <div class="lobby-grid">
+      <div class="friends">
+        <h3>${icon('team')} Thủy thủ đoàn <span>${total} / ${MAX}</span></h3>
+        <div class="roster">${state.players.map(p=>`<div class="member ${p.id===state.me?'self':''}">${cat(p.skin)}
+          <div><b>${esc(p.name)}</b><small>${!p.online?'Mất kết nối':p.bot?'Máy':p.id===state.host?'Chủ phòng':'Thủy thủ'}${p.id===state.me?' • Bạn':''}</small></div>
+          ${p.id===state.host?icon('crown',19):host?circle('kick','Mời rời phòng','close','mini',`data-id="${p.id}"`):''}
+        </div>`).join('')}
+        ${host&&total<MAX?btn('bot','Thêm bot','plus','add'):''}</div>
+        ${chat()}
+      </div>
+      <aside class="invite">
+        <button class="big-code" data-act="copyCode" title="Sao chép mã phòng"><small>Mã phòng</small><strong>${state.code}${icon('copy')}</strong></button>
+        <div class="qr">${qrImage()}</div>
+        <p>Bạn bè cùng Wi-Fi có thể quét mã QR để vào phòng.</p>
+        ${btn('copy','Sao chép liên kết','copy','blue')}
+      </aside>
+    </div>
+    <div class="room-bottom"><span>${total<MIN?'Cần ít nhất 4 mèo. Có thể thêm bot.':(total>=7?'2 nội gián':'1 nội gián')+' • 3 nhiệm vụ mỗi thủy thủ'}</span>
+      ${host?btn('start',total<MIN?'Bắt đầu với bot':'Bắt đầu','play'): '<b>Đang chờ chủ phòng bắt đầu…</b>'}
+    </div></section>`
+}
+function reveal(){
+  const p=me()
+  const partner=state.players.find(q=>q.spy&&q.id!==p.id)
+  return `<section class="paper scene ${p.spy?'enemy':''}">
+    <small>Vai bí mật của bạn</small>
+    <div class="portrait">${cat(p.skin)}</div>
+    <h2>${p.spy?'Nội gián':'Thủy thủ'}</h2>
+    <p>${p.spy?'Dùng sương mù che mắt và hạ các thủy thủ.'+(partner?'<br>Đồng đội của bạn là <b>'+esc(partner.name)+'</b>.':''):
+    'Làm nhiệm vụ và tìm ra <b>'+state.spyCount+' nội gián</b> trên tàu.'}</p>
+    <b>Ra khơi sau <span class="time"></span> giây</b></section>`
+}
+function meeting() {
+  const who=esc(player(state.caller).name)
+  const info=state.reported?who+' đã phát hiện dấu vết của '+esc(player(state.reported).name)+' ở '+state.place+'.':who+' đã rung chuông gọi họp.'
+  const canVote=me().alive&&!state.vote
+  return `<section class="paper room meeting">
+    <h2>${icon('bell',29)} Họp toàn tàu <span class="time"></span></h2>
+    <p>${info}</p>
+    <div class="lobby-grid">
+      <div class="vote"><h3>${!me().alive?'Theo dõi biểu quyết':state.vote?'Đã chọn '+(state.vote==='skip'?'bỏ qua':esc(player(state.vote).name)):'Ai là nội gián?'}</h3>
+      <div class="roster">${state.players.map(p=>`
+      <button class="member ${!p.alive?'dead':''} ${state.vote===p.id?'self':''}" data-act="vote" data-id="${p.id}" ${p.alive&&canVote?'':'disabled'}>
+        ${cat(p.skin)}<div><b>${esc(p.name)}</b><small>${!p.alive?'Đã bị loại':p.voted?'Đã bỏ phiếu':p.id===state.me?'Bạn':'Đang nghĩ…'}</small></div>
+        ${p.voted?icon('check',15):''}
+      </button>`).join('')}</div>
+      ${canVote?btn('vote','Bỏ qua','','blue','data-id="skip"'):''}</div>
+      ${chat()}
+    </div></section>`
+}
+function tally(){
+  const out=player(state.out)
+  return `<section class="paper scene">
+    ${out?cat(out.skin):icon('anchor',70)}
+    <h2>${out?esc(out.name)+' bị loại':'Không ai bị loại'}</h2>
+    <p>${out?out.spy?'Đó là một nội gián!':'Đó là một thủy thủ.':'Hòa phiếu hoặc bỏ qua.'}</p>
+    <div class="counts">${Object.entries(state.counts).map(([id,n])=>`<span>${id==='skip'?'Bỏ qua':esc(player(id).name)} · ${n}</span>`).join('')}</div>
+    <span class="time"></span></section>`
+}
+function end(){
+  const spy=state.winner==='spy'
+  return `<section class="paper scene ${spy?'enemy':''}"><small>Ván ${state.round} • Kết thúc</small>
+    <h2>${spy?'Nội gián':'Thủy thủ'} thắng!</h2><p>${state.reason}</p>
+    <h3>Danh tính nội gián</h3>
+    <div class="spies">${state.players.filter(p=>p.spy).map(p=>`<div>${cat(p.skin)}<b>${esc(p.name)}</b></div>`).join('')}</div>
+    ${amHost()?btn('reset','Chơi tiếp','play'):'<b>Đang chờ chủ phòng mở ván mới…</b>'}
+    ${btn('exit','Rời phòng','exit','plain')}</section>`
+}
+function timer() {
+  const el=$('.time')
+  if(el) el.textContent=showTime(state.until-now())+(state.phase==='meeting'?'s':'')
+}
+function update(next){
+  const change=next.phase!==state?.phase
+  const old=state
+  state=next
+  if(change) {
+    if(old?.phase==='play') leaveDeck()
+    closeDialog()
+    document.body.className=state.phase
+    controls()
+    if(['reveal','meeting','end'].includes(state.phase)) sound(1)
+  }
+  if(state.phase==='play') return showDeck(state,old,send,now)
+  const writing=$('#chat')
+  const focus=writing && document.activeElement===writing
+  const view=$('.messages')
+  const scroll=view && view.scrollHeight-view.scrollTop-view.clientHeight>12?view.scrollTop:null
+  const form={lobby,reveal,meeting,tally,end}[state.phase]
+  app.innerHTML=form()
+  if($('#chat')&&writing&&!change) {
+    $('#chat').replaceWith(writing)
+    if(focus) writing.focus({preventScroll:true})
+  }
+  if($('.messages')) $('.messages').scrollTop=scroll??100000
+  timer()
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='nick') nickname=e.target.value
+  if(e.target.id==='code') e.target.value=code=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
+})
+document.addEventListener('submit',e=>{
+  e.preventDefault()
+  if(e.target.id==='chatForm'&&$('#chat').value.trim()) {
+    send({type:'chat',message:$('#chat').value})
+    $('#chat').value=''
+  }
+})
+document.addEventListener('keydown',e=>{
+  if(e.isComposing||$('#modal').open) return
+  if(!state&&e.key==='Enter'&&e.target.matches('#nick,#code')) enter(joinScreen?'join':'create')
+  if(!state&&e.key==='Escape'&&joinScreen) {joinScreen=false;home()}
+})
+document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-act]')
+  if(!button) return
+  const {act,id}=button.dataset
+  if(act!=='sound') sound()
+  switch(act) {
+    case 'prev':choose(-1);break
+    case 'next':choose(1);break
+    case 'random':{
+      const list=['Sen Bé','Sếp Mèo','Đậu Đỏ','Cá Viên','Bánh Bao','Chíp','Gà Rán','Sứa Biển','Xí Muội','Mướp','Khoai Tây','Chanh Dây'].filter(n=>n!==nickname)
+      $('#nick').value=nickname=list[Math.floor(Math.random()*list.length)]
+      break
+    }
+    case 'showJoin':joinScreen=true;home();$('#code').focus();break
+    case 'back':joinScreen=false;home();break
+    case 'create':case 'join':case 'practice':enter(act);break
+    case 'help':help();break
+    case 'close':closeDialog();break
+    case 'leave':dialog(`<h2>Rời phòng?</h2><p>${state.phase==='lobby'?'Bạn có thể tham gia lại trước khi tàu khởi hành.':'Bạn sẽ không thể quay lại ván này.'}</p>${btn('exit','Rời phòng','exit','red')}${btn('close','Ở lại','','plain')}`);break
+    case 'exit':exit();break
+    case 'sound':toggleSound();controls();break
+    case 'fullscreen':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Thiết bị chưa hỗ trợ toàn màn hình.'));break
+    case 'copyCode':copy(state.code);break
+    case 'copy':copy(link());break
+    case 'kick':case 'vote':case 'reset':case 'bot':send({type:act,id});break
+    case 'start':send({type:act,fill:true});break
+    default:if(state?.phase==='play') deckAction(act,button)
+  }
+})
+setInterval(timer,200)
+home()
+if(session) {
+  $('#reconnect').hidden=false
+  connect()
+}

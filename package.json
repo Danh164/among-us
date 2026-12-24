@@ -1,0 +1,19 @@
+{
+  "name": "meo-noi-gian",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@fontsource-variable/baloo-2": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  }
+}

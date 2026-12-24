@@ -1,0 +1,82 @@
+export const names=['Mèo Cam','Sữa Dừa','Mực Tím','Bánh Đào','Bạc Hà','Khoai Môn','Ca Cao','Bắp Rang','Mây Xanh','Muối Tiêu']
+const colors=[
+  ['#ffa22e','#e26221','#fff5dc','#ed4341','#b91d39'],
+  ['#fffdf6','#ffbf93','#fffaf4','#3294fc','#2057b6'],
+  ['#514862','#312c4d','#766680','#ed4341','#b91d39'],
+  ['#ffabc1','#e86189','#fff3ea','#fb5f9f','#b9226d'],
+  ['#5adeb6','#179d93','#f7ffe7','#008aa4','#005279'],
+  ['#b598ff','#8055d9','#fff0f3','#7c55db','#452198'],
+  ['#ab6b51','#6c3a3a','#ffddb1','#76d750','#39853c'],
+  ['#ffdd4c','#ed912b','#fff7cf','#f99023','#cd4b21'],
+  ['#6ec8ff','#3c80d4','#ebffff','#5161cd','#273c86'],
+  ['#a1adc5','#67728e','#fffaf4','#414564','#252744']
+]
+const skull='<path fill="#fffcef" stroke-width="1.7" d="M-9 1Q-10-7 0-7T9 1Q8 5 5 5L5 8H-5V5Q-8 5-9 1Z"/><g fill="#251d38" stroke="none"><circle cx="-3.8" r="2" /><circle cx="3.8" r="2"/><path d="M-2 4L0 2L2 4Z"/></g>'
+const hat=(i,c,d)=>{
+  if([1,4,8].includes(i)) return `<path fill="${c}" d="M47 41 21 15 23 29 11 27Q24 45 48 48"/><path fill="#fffdf1" d="M32 30Q26 7 71 7T107 31L103 45Q73 35 32 45Z"/><path fill="${c}" d="M32 35Q58 23 106 32L103 45Q76 36 32 45Z"/><path fill="none" stroke="#204e94" stroke-width="2.4" d="M69 14v12m-7-5q7 11 14 0m-10-3h6"/>`
+  if([5,6,9].includes(i)) return `<path fill="#39334e" d="M16 23Q30 36 43 20Q66 -9 89 15Q106 35 122 20L112 53Q72 36 27 54Z"/><path fill="none" stroke="#ffcd52" stroke-width="4" d="M23 32Q36 39 51 20Q68 2 86 21Q102 37 116 30"/><g transform="translate(70 28)">${skull}</g>`
+  return `<path fill="${d}" d="M113 47Q133 34 139 47L131 49L139 57Q122 59 113 47"/><path fill="${c}" d="M111 46Q127 17 139 25L134 31 139 34Q131 43 111 46Z"/><path fill="${c}" d="M17 56Q18 37 32 33Q67 19 107 32Q119 34 121 54Q70 40 17 56Z"/><path d="M27 43Q42 32 71 31" stroke="#ffefcf" stroke-width="3" opacity=".6" fill="none"/><g transform="translate(78 36) scale(.89)">${skull}</g>`
+}
+export function cat(i=0) {
+  const [fur,stripe,milk,scarf,shade]=colors[i]
+  const eye=i===2?'#ffde5b':'#332137'
+  return `<svg aria-hidden="true" viewBox="0 0 142 144" class="cat" fill="${fur}" stroke="#251d38" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M91 117Q115 117 115 100C114 84 134 88 133 103Q130 131 93 130Z"/>
+    <path stroke="${stripe}" stroke-width="6" d="M117 106l12 2m-17 7 9 6"/>
+    <path d="M48 87Q23 118 44 132H94Q112 110 89 88Z"/>
+    <path fill="${milk}" stroke="none" d="M50 130Q50 91 83 108L91 130Z"/>
+    <path fill="${scarf}" d="M51 91Q21 99 13 123L29 117 32 125Q38 108 63 103"/>
+    <path fill="${scarf}" d="M38 91Q62 103 98 91Q96 110 68 112Q39 111 38 91Z"/>
+    <g fill="${milk}"><path d="M48 124Q63 124 63 137Q60 142 36 138Q32 125 48 124Z"/><path d="M89 124Q105 125 103 138Q77 143 74 137Q74 124 89 124Z"/></g>
+    <path d="M42 99Q27 116 38 122Q49 128 53 110M95 99Q112 115 101 122Q91 127 84 110"/>
+    <path fill="${fur}" d="M20 51Q16 23 22 15Q26 11 48 29Q70 22 91 28Q112 10 116 15Q121 24 118 52C133 79 117 101 70 103C19 105 4 78 20 51Z"/>
+    <path fill="#ff9391" stroke-width="2" d="M26 43L25 23L43 36M97 35L112 23L112 43"/>
+    <path fill="${stripe}" stroke="none" d="M17 62L34 63 16 70M19 78L31 75 23 84M119 60L104 64 121 69M118 77L106 74 115 83M51 43Q61 69 59 43M64 42Q69 72 75 42M81 42Q79 66 91 42"/>
+    <path fill="${milk}" stroke="none" d="M27 89Q27 78 50 78C62 78 57 66 70 66S78 78 90 78Q111 76 110 89C99 104 43 105 27 89"/>
+    <g fill="${eye}" stroke-width="2"><ellipse cx="46" cy="68" rx="7" ry="9"/><ellipse cx="93" cy="68" rx="7" ry="9"/></g>
+    <g fill="white" stroke="none"><circle cx="43.5" cy="64.5" r="2.5"/><circle cx="90.5" cy="64.5" r="2.5"/></g>
+    <g fill="#fc8784" stroke="none"><ellipse cx="36" cy="80" rx="8" ry="4"/><ellipse cx="103" cy="80" rx="8" ry="4"/></g>
+    <path fill="none" stroke-width="2.6" d="M9 71L25 74M10 85L25 82M115 74L131 71M116 81L130 84"/>
+    <path stroke-width="2" fill="#ec6664" d="M65 75Q70 72 74 75L70 79Z"/>
+    <path fill="#fa727c" stroke-width="2.6" d="M63 83Q70 102 77 83Z"/><path d="M58 81Q64 88 70 78Q76 88 82 81" stroke-width="2.7" fill="${milk}"/>
+    <path stroke="#754426" stroke-width="2.2" fill="#ffce3e" d="M114 82a6 7 0 1 0 5-2l-2 3a3 3 0 1 1-2 2Z"/>
+    ${hat(i,scarf,shade)}
+  </svg>`
+}
+
+const shapes={
+  plus:'<path d="M12 4v16M4 12h16" stroke-width="3.5"/>',
+  right:'<path d="m9 5 7 7-7 7" stroke-width="4"/>',
+  left:'<path d="m15 5-7 7 7 7" stroke-width="4"/>',
+  enter:'<path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6M3 12h12m-5-5 5 5-5 5" stroke-width="2.8"/>',
+  exit:'<path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/>',
+  dice:'<g transform="rotate(14 12 12)"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.1M16 16h.1M12 12h.1M16 8h.1M8 16h.1" stroke-width="3"/></g>',
+  help:'<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12 12 13.6m0 3.1v.2"/>',
+  sound:'<path d="M3 9h4l5-5v16l-5-5H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q6 7 0 14"/>',
+  mute:'<path d="M3 9h4l5-5v16l-5-5H3Z" fill="currentColor"/><path d="m16 9 6 6m-6 0 6-6"/>',
+  expand:'<path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>',
+  shrink:'<path d="M9 3v6H3m18 0h-6V3M9 21v-6H3m18 0h-6v6"/>',
+  close:'<path d="m5 5 14 14M5 19 19 5" stroke-width="3"/>',
+  bot:'<rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 7V3m-1 0h2m-4 9v2m6-2v2M2 12v3m20-3v3"/>',
+  check:'<path d="m4 12 5 5L20 6" stroke-width="3"/>',
+  team:'<circle cx="9" cy="8" r="4"/><path d="M2 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 4a4 4 0 0 1 0 8m2 3q4 0 4 5"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V3H4v12h1"/>',
+  arrow:'<path d="m12 4 8 8-8 8m7-8H3"/>',
+  crown:'<path d="M5 18 2 6l6 4 4-7 4 7 6-4-3 12ZM6 21h12"/>',
+  send:'<path d="M21 3 2 10l8 4 4 8ZM10 14 21 3"/>',
+  anchor:'<circle cx="12" cy="5" r="3"/><path d="M12 8v13M8 11h8M2 15l1-2 3 2m-3-1q1 7 9 7t9-7m-3 1 3-2 1 2"/>',
+  map:'<path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16"/>',
+  target:'<circle cx="12" cy="12" r="8"/><path d="M12 1v6m11 5h-6M7 12H1m11 5v6"/><circle cx="12" cy="12" r="1"/>',
+  box:'<path d="m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 5l9 4"/>',
+  coin:'<circle cx="12" cy="12" r="9.5"/><path d="m12 6 4 6-4 6-4-6Z"/>',
+  fish:'<path d="M7 12Q15 1 22 12Q15 23 7 12L2 7v10ZM16 11h.1"/>',
+  bell:'<path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0M12 3V1"/>',
+  fog:'<path d="M3 13a4 4 0 0 1 3-7 6 6 0 0 1 11 1q6 0 4 6M2 17h13m4 0h2M7 21h12"/>',
+  sword:'<path d="m7 14 10-11 5-1-1 5-11 10M4 11l9 9m-5-4-5 5m-1-2 3 3"/>',
+  flag:'<path d="M4 22V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0"/>',
+  play:'<path fill="currentColor" d="M6 4v16l14-8Z"/>',
+  paw:'<g fill="currentColor" stroke="none"><ellipse rx="2.65" ry="3.6" cx="8.5" cy="5.5"/><ellipse rx="2.65" ry="3.6" cx="15.5" cy="5.5"/><ellipse rx="2.6" ry="3.4" cx="3.5" cy="11"/><ellipse rx="2.6" ry="3.4" cx="20.5" cy="11"/><path d="M12 10C7 10 1 19 6 21Q8 22 12 21Q16 22 18 21C23 19 17 10 12 10Z"/></g>'
+}
+export function icon(s,size=22) {
+  return `<svg width="${size}" height="${size}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">${shapes[s]||''}</svg>`
+}

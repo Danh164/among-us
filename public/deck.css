@@ -1,0 +1,89 @@
+[hidden]{display:none!important}
+body.play{overflow:hidden;overscroll-behavior:none}
+.play #app,#sea{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#world{width:1672px;height:941px;position:absolute;top:0;left:0;transform-origin:top left;background:url(/art/deck.png) center/100% 100%;cursor:crosshair;will-change:transform}
+#shade{position:absolute;inset:0;pointer-events:none}
+.actor,.trace{position:absolute;top:0;left:0;pointer-events:none}
+.actor .sprite{position:absolute;bottom:-1px;width:68px;left:-34px;transform-origin:50% 95%}
+.flipped .sprite .cat{transform:scaleX(-1)}
+.actor i,#destination{position:absolute;top:-11px;left:-30px;width:60px;height:17px;background:#591e1666;border-radius:50%}
+.actor.local i{background:#03dddfc4;border:2px solid #fff;box-shadow:0 0 5px #128aad}
+.actor strong{position:absolute;white-space:nowrap;left:0;transform:translateX(-50%);bottom:72px;color:#fff;background:#0c2043df;font-size:12px;padding:2px 7px;border-radius:8px;font-weight:1000}
+.actor.local strong{background:#073b68;color:#fff69a;border:1.5px solid #ffe29a}
+.actor.bad strong{background:#991d3a}
+.actor.target .cat{filter:drop-shadow(2px 0 #ff2037) drop-shadow(-2px 0 #ff2037) drop-shadow(0 2px #ff2037) drop-shadow(0 -2px #ff2037)}
+.actor.target strong{background:#b21629;outline:2px solid white}
+.actor.ghost .sprite{opacity:.52;animation:floaty 1.9s ease-in-out infinite;filter:drop-shadow(0 0 4px white)}
+.actor.running .sprite{animation:step .31s infinite}
+@keyframes step{0%,100%{transform:rotate(-7deg)}25%,75%{transform:translateY(-4px)}50%{transform:rotate(7deg)}}
+@keyframes floaty{50%{transform:translateY(-7px)}}
+#destination{transform:translate(-50%,-50%);background:#ffffb488;border:2px solid white;animation:wave .75s infinite}
+@keyframes wave{50%{opacity:.25}}
+#world .marker,.bell-mark,.trace{position:absolute;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);border-radius:50%;width:42px;height:42px;background:#ffdb23;color:#372043;border:3px solid #341f37;box-shadow:0 3px #8a431d,inset 0 3px #fff78b,0 0 10px #fff5a0;font:800 36px/1 var(--title)}
+#world .marker{z-index:602;animation:marker 1.2s ease-in-out infinite}
+@keyframes marker{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-65%)}}
+#world .bell-mark{background:#f9a92a;transform:translate(-50%,-50%)}
+.trace{background:#ff6767;border-color:#fff;width:68px;height:44px}
+.trace .cat{width:53px;transform:rotate(86deg)}
+.trace svg:last-child{position:absolute;top:-32px;color:white;filter:drop-shadow(1px 2px 1px #7b2626);fill:red}
+#objectives,#mist,#walk-tip{position:absolute;top:20px;left:20px;width:235px;padding:14px 16px;border-radius:20px;background:#0e2143e8;color:white;border:2px solid #6dcdee;box-shadow:0 3px 0 #122143a3,0 6px 20px #0002}
+#objectives .role{display:flex;align-items:center;gap:8px;font:800 21px/1 var(--title);color:#8dffea}
+#objectives .role.spy{color:#ff9c90}
+#objectives small{margin-left:auto;font-size:15px;color:#fff}
+#objectives button{display:flex;width:100%;justify-content:flex-start;gap:8px;line-height:1.3;padding:4px 0;font-size:15px;text-align:left}
+#objectives button:disabled{opacity:.6;text-decoration:line-through}
+#objectives button svg{color:#ffd354}
+#objectives button svg+svg{margin-left:auto;color:#9eddff}
+#objectives p{font-size:14px}
+.meter{border-radius:10px;height:11px;margin:8px 0;background:#030f23;overflow:hidden;padding:2px}
+.meter div{border-radius:10px;height:100%;background:#30daa9;transition:width .4s}
+#actions{position:absolute;bottom:max(25px,env(safe-area-inset-bottom));right:24px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:14px}
+#actions button:disabled{filter:grayscale(.7) brightness(.84)}
+#mist,#walk-tip{left:50%;transform:translateX(-50%);width:max-content;pointer-events:none}
+#mist{padding:6px 15px}
+#mist:empty{display:none}
+#walk-tip{top:auto;bottom:25px;padding:8px 17px;font-size:14px;animation:fade 7s forwards}
+@keyframes fade{0%,75%{opacity:1}100%{opacity:0;visibility:hidden}}
+#puzzle{position:absolute;inset:0;background:#09183591;display:grid;place-items:center;backdrop-filter:blur(4px);z-index:7}
+#puzzle .paper{width:min(450px,94vw);padding:44px 32px 36px;text-align:center;animation:pop .2s ease-out}
+#puzzle .circle{position:absolute;right:16px;top:16px;height:34px;width:34px;border-width:2px}
+#puzzle h2{font-size:27px}
+#puzzle p{margin:9px 0 20px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 9px}
+.tiles.route{grid-template-columns:repeat(3,1fr)}
+.tiles .btn{padding:0 0 4px;height:min(17vw,78px,20dvh);font-size:30px}
+@media(max-width:950px),(max-height:560px){
+ #walk-tip span{display:none}
+ #walk-tip{bottom:100px;font-size:12px}
+ .play #controls{top:10px;right:10px;gap:6px}
+ .play #controls .circle,.play #controls .btn{width:36px;height:36px;padding:0 0 2px;border-width:2px;font-size:0}
+ .play #controls svg{width:18px}
+ #objectives{left:9px;top:9px;padding:9px 11px;width:182px;border-radius:15px}
+ #objectives .role{font-size:16px;gap:4px}
+ #objectives small{font-size:12px}
+ #objectives button,#objectives p{font-size:13px}
+ #objectives button{padding:4px 0;gap:4px}
+ #actions{bottom:max(20px,env(safe-area-inset-bottom));right:12px;gap:10px}
+ #actions .btn{font-size:16px;padding:5px 11px 9px;min-height:47px}
+ #mist{top:64px;right:10px;left:auto;transform:none;font-size:13px}
+}
+@media(max-width:600px){
+ .play #controls{display:grid;grid-template-columns:repeat(2,1fr)}
+ #actions{left:12px;justify-content:center}
+ #mist{top:104px}
+ #puzzle .paper{padding:52px 24px 32px}
+ #puzzle h2{font-size:23px}
+ .tiles .btn svg{max-width:28px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ #objectives{width:152px;padding:6px 9px}
+ #objectives button{font-size:11px;padding:2px 0}
+ #objectives p{font-size:12px}
+ #objectives .role{font-size:14px}
+ #walk-tip{display:none}
+ #actions{bottom:12px}
+ #actions .btn{font-size:15px;min-height:39px}
+ #puzzle .paper{padding:25px 30px}
+ #puzzle p{margin:4px 0 9px}
+ .tiles .btn{height:18dvh}
+}
