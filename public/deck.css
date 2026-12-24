@@ -51,7 +51,7 @@ body.play{overflow:hidden;overscroll-behavior:none}
 #walk-tip{top:auto;bottom:94px;padding:8px 17px;font-size:14px;animation:fade 7s forwards}
 @keyframes fade{0%,75%{opacity:1}100%{opacity:0;visibility:hidden}}
 #puzzle{position:absolute;inset:0;background:#03091ec9;display:grid;place-items:center;backdrop-filter:blur(4px);z-index:7}
-#puzzle .paper{width:min(450px,94vw);padding:44px 32px 36px;text-align:center;animation:pop .2s ease-out}
+#puzzle .paper{width:min(450px,94vw);padding:44px 32px 36px;text-align:center}
 #puzzle .circle{position:absolute;right:16px;top:16px;height:34px;width:34px;border-width:2px}
 #puzzle h2{font-size:27px}
 #puzzle p{margin:9px 0 20px}
