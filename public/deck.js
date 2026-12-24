@@ -1,89 +1,195 @@
 import {cat,icon} from './art.js'
 import {$,btn,circle,esc,toast,sound,showTime} from './ui.js'
-import {stations,center,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG} from './rules.js'
+import {maps,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG,snap,nearPlace,clearLine} from './rules.js'
+import {LocalMotion,RemoteMotion} from './motion.js'
+import {Puzzle} from './puzzles.js'
 
-let s, self, send, now, raf, world, shade, controls, pos, destination, puzzle, near, body, target
-let zoom=1, tx=0, ty=0, lastTime=0, lastMove=0, selection=null
+let s,self,send,now,raf,world,shade,controls,pos,destination,puzzle,near,target,gate
+let map,local,others,previousFrame,chart,stick,stickId,stickX,stickY,view
+let zoom=1,tx=0,ty=0,lastTime=0,lastMove=0,selection=null
 const actors=new Map()
 const keys=new Set()
 const byId=id=>s.players.find(q=>q.id===id)
 const coords=p=>'left:'+p.x+'px;top:'+p.y+'px;'
-const canMove=()=>s&&!s.puzzle&&!$('#modal').open
+const pct=p=>'left:'+100*p.x/map.width+'%;top:'+100*p.y/map.height+'%;'
+const canMove=()=>s&&!s.puzzle&&!$('#modal').open&&chart.hidden
 const navKeys=['a','w','s','d','arrowdown','arrowup','arrowright','arrowleft']
-function move() {
-  if(!s) return
-  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
-  const x=pressed('d','arrowright')-pressed('a','arrowleft')
-  const y=pressed('s','arrowdown')-pressed('w','arrowup')
-  send({type:'move',x,y})
+function input(msg) {
   lastMove=performance.now()
+  send(local.input(msg,lastMove))
+}
+function move() {
+  if(!local) return
+  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
+  const x=stickId!=null?stickX:pressed('d','arrowright')-pressed('a','arrowleft')
+  const y=stickId!=null?stickY:pressed('s','arrowdown')-pressed('w','arrowup')
+  input({x,y})
   destination=selection=null
 }
+function resetStick(){
+  stickId=null
+  stickX=stickY=0
+  if(stick) stick.firstElementChild.style.transform=''
+}
 function stop() {
-  if(keys.size||destination) {
+  if(keys.size||destination||stickId!=null) {
     keys.clear()
+    resetStick()
     move()
+  }
+}
+function steer(e) {
+  if(stickId!==e.pointerId) return
+  const r=stick.getBoundingClientRect()
+  const dx=e.clientX-r.x-r.width/2,dy=e.clientY-r.y-r.height/2
+  const len=Math.hypot(dx,dy), max=r.width*.32
+  const k=len>6?1/len:0
+  stickX=dx*k;stickY=dy*k
+  stick.firstElementChild.style.transform=`translate(${stickX*Math.min(max,len)}px,${stickY*Math.min(max,len)}px)`
+  if(e.type==='pointerdown'||performance.now()-lastMove>=45) move()
+}
+function initStick(){
+  stick=$('#stick')
+  resetStick()
+  stick.onpointerdown=e=>{
+    if(!canMove()||stickId!=null) return
+    stickId=e.pointerId
+    stick.setPointerCapture(stickId)
+    steer(e)
+  }
+  stick.onpointermove=steer
+  stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
+    if(stickId===e.pointerId) {resetStick();move()}
   }
 }
 window.addEventListener('blur',stop)
 window.addEventListener('keydown',e=>{
-  if(!s || $('#modal').open || e.metaKey || e.altKey || e.ctrlKey) return
+  if(!s||$('#modal').open||e.metaKey||e.altKey||e.ctrlKey) return
   const key=e.key.toLowerCase()
-  if(key==='escape'&&s.puzzle) return send({type:'cancel'})
+  if(key==='escape') {
+    if(s.puzzle) return send({type:'cancel'})
+    if(!chart.hidden) return toggleChart()
+    return stop()
+  }
+  if(key==='m'&&!s.puzzle&&!e.repeat) return toggleChart()
   if(!canMove()) return
   if(navKeys.includes(key)) {
     e.preventDefault()
     if(!keys.has(key)) {keys.add(key);move()}
   } else if(!e.repeat) {
-    const act={q:'kill',e:'use',r:'report',f:'fog'}[key]
-    if(act) deckAction(act)
+    const act={q:'kill',e:'use',r:'report',f:'fog',v:'passage',' ':'boost'}[key]
+    if(act) {e.preventDefault();deckAction(act)}
   }
 })
 window.addEventListener('keyup',e=>{if(keys.delete(e.key.toLowerCase())) move()})
 function go(p,i=null) {
   keys.clear()
-  destination={x:p.x,y:p.y}
+  resetStick()
+  destination=snap(p,map)
   selection=i
-  send({type:'move',to:true,...destination})
-  const mark=$('#destination')
-  mark.style.cssText=coords(destination)
-  mark.hidden=false
+  input({to:true,...destination})
+  view.mark.style.cssText=coords(destination)
+  view.mark.hidden=false
 }
 function clickWorld(e) {
   if(!canMove()) return
   const marker=e.target.closest('[data-station]')
   if(marker) {
     const i=Number(marker.dataset.station)
-    if(dist(pos,stations[i])<REACH-3) return send({type:'task',i})
-    go(stations[i],i)
+    go(map.stations[i],i)
     return
   }
-  if(e.target.closest('.bell-mark')) return go(center)
-  const point={x:clamp((e.clientX-tx)/zoom,174,1492),y:clamp((e.clientY-ty)/zoom,302,590)}
-  go(point)
+  const passage=e.target.closest('[data-tunnel]')
+  if(passage) return go(map.passages[Number(passage.dataset.tunnel)])
+  if(e.target.closest('.bell-mark')) return go(map.center)
+  go({x:(e.clientX-tx)/zoom,y:(e.clientY-ty)/zoom})
+}
+function toggleChart(){
+  if(chart.hidden) {
+    stop()
+    chart.hidden=false
+  } else chart.hidden=true
+}
+function drawChart(){
+  const todo=i=>s.assigned?.includes(i)&&!s.done.includes(i)
+  const poi=[...map.stations,map.center]
+  const labels=poi.map((p,i)=>`<button style="${pct(p)}" class="map-pin ${todo(i)?'active':''}" data-act="pin" data-i="${i}">
+    ${icon(p.icon||'bell',18)}${p.place}</button>`).join('')
+  view.chart.innerHTML=`${labels}<i class="dot me"></i>`
+  view.mini.innerHTML=poi.map((p,i)=>todo(i)||p===map.center?
+    `<i class="dot ${p===map.center?'home-dot':''}" style="${pct(p)}"></i>`:'').join('')+
+    '<i class="dot me"></i>'
+  view.dots=[view.chart.querySelector('.me'),view.mini.querySelector('.me')]
 }
 function setup(){
+  const ramps=map.ramps.map(([x,y,height])=>`<div class="ramp" style="left:${x*2}px;top:${y*2}px;height:${height*2}px"></div>`).join('')
+  const background=`background-image:url(${map.image});aspect-ratio:${map.width}/${map.height}`
   $('#app').innerHTML=`<div id="sea">
-    <div id="world"><div id="markers"></div><div id="evidence"></div><i id="destination" hidden></i></div>
+    <div id="world" style="${background};width:${map.width}px;height:${map.height}px">
+      ${ramps}<svg id="trail" width="${map.width}" height="${map.height}"><polyline/></svg>
+      <div id="markers"></div><div id="evidence"></div><i id="destination" hidden></i>
+    </div>
     <div id="shade"></div>
     <section id="objectives"></section><div id="mist"></div>
+    <button id="mini" data-act="chart" aria-label="Bản đồ (M)"><span style="${background}"></span>
+      <b>${icon('map',16)}<span id="place"></span><kbd>M</kbd></b></button>
+    <div id="stick" aria-label="Cần điều khiển"><i></i></div>
     <div id="actions">
       ${btn('report','Báo dấu vết','flag','red','hidden')}
       ${btn('use','','bell','gold','hidden')}
+      ${btn('passage','','enter','navy','hidden')}
+      ${btn('boost','','bolt','gold','hidden')}
       ${btn('fog','','fog','blue','hidden')}
       ${btn('kill','','sword','red','hidden')}
     </div>
     <div id="walk-tip">Chạm để di chuyển <span> · WASD hoặc phím mũi tên</span></div>
     <div id="puzzle" hidden></div>
+    <div id="chart" hidden><section class="paper">
+      ${circle('chart','Đóng bản đồ','close','red')}<h2>${icon('map',27)}${map.name}</h2>
+      <div class="chart-map" style="${background}"></div>
+      <p>Chạm một khu để đi tới đó <span> · </span> Chấm xanh là bạn</p>
+    </section></div>
   </div>`
   world=$('#world')
   shade=$('#shade')
+  chart=$('#chart')
+  view={chart:$('.chart-map'),mini:$('#mini>span'),place:$('#place'),trail:$('#trail polyline'),
+    mark:$('#destination'),mist:$('#mist'),evidence:$('#evidence'),sea:$('#sea'),panel:$('#objectives')}
   controls=Object.fromEntries([...document.querySelectorAll('#actions button')].map(b=>[b.dataset.act,b]))
   world.addEventListener('click',clickWorld)
-  near=target=body=null
-  pos=null
+  view.chart.onclick=e=>{
+    if(e.target.closest('button')) return
+    const r=view.chart.getBoundingClientRect()
+    toggleChart()
+    go({x:(e.clientX-r.x)*map.width/r.width,y:(e.clientY-r.y)*map.height/r.height})
+  }
+  initStick()
+  near=target=gate=null
+  local=new LocalMotion(map,s.frame,s.me)
+  others=new RemoteMotion()
+  pos=local.pos
   lastTime=0
   raf=requestAnimationFrame(loop)
+}
+function refreshObjectives(){
+  const role=self.alive?(self.spy?'Nội gián':'Thủy thủ'):'Mèo ma'
+  const progress=s.progress
+  const tasks=self.spy?`<p>${self.alive?'Hạ thủy thủ khi không ai thấy.':'Theo dõi diễn biến trên tàu.'}</p>
+    ${map.passages.length&&self.alive?'<p>Cửa tím nối hai góc đối diện.</p>':''}
+    ${s.players.filter(q=>q.id!==s.me&&q.spy).map(q=>`<p>Đồng đội · ${esc(q.name)}</p>`).join('')}`:
+    s.assigned.map(i=>`<button data-act="locate" data-i="${i}" title="${map.stations[i].place}" ${s.done.includes(i)?'disabled':''}>${icon(s.done.includes(i)?'check':map.stations[i].icon,17)}${map.stations[i].name}${s.done.includes(i)?'':icon('right',14)}</button>`).join('')
+  view.panel.innerHTML=`<button data-act="collapse" class="role ${self.spy?'spy':''}">${icon('paw',18)}${role}<small>${progress.done} / ${progress.total}</small>${icon('left',15)}</button>
+    <div class="meter" title="Tiến độ chung"><div style="width:${progress.done*100/Math.max(1,progress.total)}%"></div></div>
+    <div class="task-list">${tasks}</div>`
+  if(!self.spy && s.done.length===0) $('#walk-tip').textContent='Chạm tên nhiệm vụ để đi tới trạm'
+  const portals=self.spy&&self.alive?map.passages.map((p,i)=>
+    `<button data-tunnel="${i}" class="gate" style="${coords(p)}" aria-label="Đường ngầm">${icon('enter',30)}</button>`).join(''):''
+  $('#markers').innerHTML=(s.assigned||[]).filter(i=>!s.done.includes(i)).map(i=>{
+    const p=map.stations[i]
+    return `<button class="marker" data-station="${i}" aria-label="${p.name}" style="${coords({...p,y:p.y+p.offset})}">!</button>`
+  }).join('')+portals+
+    (self.alive&&s.bell?`<button style="${coords(map.center)}" class="bell-mark" title="Đi tới chuông" aria-label="Đi tới chuông">${icon('bell',24)}</button>`:'')
+  drawChart()
 }
 export function showDeck(next,old,dispatch,clock) {
   const start=!s
@@ -91,43 +197,51 @@ export function showDeck(next,old,dispatch,clock) {
   send=dispatch
   now=clock
   self=byId(s.me)
+  map=maps[s.mapId]
   if(start) setup()
   if(!start&&old.players.find(q=>q.id===s.me)?.alive&&!self.alive) {
     toast('Bạn đã thành mèo ma. Hãy làm nốt nhiệm vụ!')
     stop()
+    chart.hidden=true
   }
   if(!start&&old.done?.length<s.done?.length) {toast('Hoàn thành nhiệm vụ!');sound(1)}
-  const role=self.alive?(self.spy?'Nội gián':'Thủy thủ'):'Mèo ma'
-  const progress=s.progress
-  $('#objectives').innerHTML=`<div class="role ${self.spy?'spy':''}">${icon('paw',18)}${role}<small>${progress.done} / ${progress.total}</small></div>
-    <div class="meter"><div style="width:${progress.done*100/Math.max(1,progress.total)}%"></div></div>
-    ${self.spy?`<p>${self.alive?'Hạ thủy thủ khi không ai thấy.':'Theo dõi diễn biến trên tàu.'}</p>
-      ${s.players.filter(q=>q.id!==s.me&&q.spy).map(q=>`<p>Đồng đội · ${esc(q.name)}</p>`).join('')}`:
-    s.assigned.map(i=>`<button data-act="locate" data-i="${i}" title="Đi tới trạm" ${s.done.includes(i)?'disabled':''}>${icon(s.done.includes(i)?'check':stations[i].icon,17)}${stations[i].name}${s.done.includes(i)?'':icon('right',14)}</button>`).join('')}`
-  if(!self.spy && s.done.length===0) $('#walk-tip').textContent='Chạm tên nhiệm vụ để đi tới trạm'
-  $('#markers').innerHTML=(s.assigned||[]).filter(i=>!s.done.includes(i)).map(i=>`
-    <button class="marker" data-station="${i}" aria-label="${stations[i].name}" style="${coords({...stations[i],y:stations[i].y+(i<3?-35:32)})}">!</button>`).join('')+
-    (self.alive&&s.bell?`<button style="${coords(center)}" class="bell-mark" title="Đi tới chuông" aria-label="Đi tới chuông">${icon('bell',24)}</button>`:'')
-  if(!s.puzzle) {
-    puzzle=null
-    $('#puzzle').hidden=true
-    $('#puzzle').innerHTML=''
-  } else if(puzzle?.since!==s.puzzle.since) {
+  if(!start&&old.passageReady<s.passageReady) {
     stop()
-    puzzle={...s.puzzle,answer:[],flips:[],busy:false}
-    if(stations[puzzle.i].puzzle==='dial') puzzle.answer=[0,0,0,0]
-    drawPuzzle()
+    sound(1)
+    toast('Đã qua đường ngầm')
+  }
+  refreshObjectives()
+  if(puzzle&&puzzle.data.since!==s.puzzle?.since) {
+    puzzle.destroy()
+    puzzle=null
+  }
+  if(s.puzzle&&!puzzle) {
+    stop()
+    chart.hidden=true
+    local.motion=null
+    puzzle=new Puzzle(s.puzzle,map.stations[s.puzzle.i],send)
   }
 }
 export function leaveDeck() {
   cancelAnimationFrame(raf)
+  puzzle?.destroy()
   actors.clear()
   keys.clear()
-  s=world=pos=puzzle=destination=selection=null
+  resetStick()
+  s=world=pos=puzzle=destination=selection=previousFrame=local=others=stick=view=null
 }
-function updateActors(dt) {
+function updateActors(at,dt,t) {
+  const player={alive:self.alive,boostEnd:s.boostEnd}
+  if(previousFrame!==s.frame) {
+    others.push(s.frame,at)
+    local.correct(s.frame,player,at,t)
+    previousFrame=s.frame
+  }
+  pos=local.update(dt,player,t)
+  const points=others.sample(at).filter(p=>p.id!==s.me)
+  points.push(pos)
   const seen=new Set()
-  for(const p of s.frame.positions) {
+  for(const p of points) {
     const q=byId(p.id)
     if(!q) continue
     seen.add(p.id)
@@ -138,158 +252,120 @@ function updateActors(dt) {
       el.className='actor'+(isMe?' local':'')+(q.spy?' bad':'')
       el.innerHTML=`<i></i><div class="sprite">${cat(q.skin)}</div><strong>${esc(q.name)}${isMe?' • Bạn':''}</strong>`
       world.append(el)
-      a={...p,el}
+      a={...p,el,movingUntil:0}
       actors.set(p.id,a)
     }
     a.el.classList.toggle('ghost',q.alive===false)
-    const dx=p.x-a.x
-    const moving=dist(p,a)>2
-    if(Math.abs(dx)>1) a.el.classList.toggle('flipped',dx<0)
-    a.el.classList.toggle('running',moving)
-    a.x+=dx*dt
-    a.y+=(p.y-a.y)*dt
+    a.el.classList.toggle('boosting',isMe&&s.boostEnd>t)
+    if(Math.abs(p.x-a.x)>.25) a.el.classList.toggle('flipped',p.x<a.x)
+    if(dist(p,a)>.6) a.movingUntil=at+95
+    a.el.classList.toggle('running',at<a.movingUntil)
+    a.x=p.x;a.y=p.y
     a.el.style.transform='translate3d('+a.x+'px,'+a.y+'px,0)'
     a.el.style.zIndex=Math.round(a.y)
-    if(isMe) pos=a
   }
-  for(const [id,a] of actors) {
-    if(!seen.has(id)) {a.el.remove();actors.delete(id)}
-  }
-  const evidence=$('#evidence')
+  for(const [id,a] of actors) if(!seen.has(id)) {a.el.remove();actors.delete(id)}
   const bodies=s.frame.bodies.map(p=>p.id).join(',')
-  if(evidence.dataset.ids!==bodies) {
-    evidence.dataset.ids=bodies
-    evidence.innerHTML=s.frame.bodies.map(p=>`<div class="trace" style="${coords(p)}">${cat(byId(p.id).skin)}${icon('flag',30)}</div>`).join('')
+  if(view.evidence.dataset.ids!==bodies) {
+    view.evidence.dataset.ids=bodies
+    view.evidence.innerHTML=s.frame.bodies.map(p=>`<div class="trace" style="${coords(p)}">${cat(byId(p.id).skin)}${icon('flag',30)}</div>`).join('')
   }
 }
-function camera(fog){
-  const w=world.parentNode.clientWidth, h=world.parentNode.clientHeight
-  zoom=Math.max(w/1672,h/941,Math.min(w/1000,h/659))
-  tx=clamp(w/2-pos.x*zoom,w-1672*zoom,0)
-  ty=clamp(h*.52-pos.y*zoom,h-941*zoom,0)
+function camera(fog,dt){
+  const w=view.sea.clientWidth, h=view.sea.clientHeight
+  zoom=Math.max(w/map.width,h/map.height,Math.min(w/1080,h/710),Math.min(1,w/470,h/535))
+  const cx=clamp(w/2-pos.x*zoom,w-map.width*zoom,0)
+  const cy=clamp(h*.54-pos.y*zoom,h-map.height*zoom,0)
+  const f=!lastTime||Math.hypot(cx-tx,cy-ty)>280?1:1-Math.exp(-dt*13)
+  tx+=(cx-tx)*f
+  ty+=(cy-ty)*f
   world.style.transform='translate3d('+tx+'px,'+ty+'px,0) scale('+zoom+')'
   const x=tx+pos.x*zoom,y=ty+(pos.y-21)*zoom
   const radius=zoom*(fog?FOG:SIGHT)
-  shade.style.background=self.alive?
-    `radial-gradient(circle ${radius}px at ${x}px ${y}px, transparent 58%, ${fog?'#62849b88 88%, #46647af7 117%':'#12203a12 93%, #102b5055 135%'})`:'none'
+  shade.classList.toggle('fog',fog)
+  shade.hidden=!self.alive
+  shade.style.transform=`translate3d(${x}px,${y}px,0) scale(${radius/375})`
+  for(const dot of view.dots) dot.style.cssText=pct(pos)
+  const place=nearPlace(pos,map)
+  if(view.place.textContent!==place) view.place.textContent=place
 }
-function actionButton(act,show,label,disabled=false){
+function actionButton(act,show,label,disabled=false,symbol){
   const b=controls[act]
   b.hidden=!show
   if(!show) return
   b.disabled=disabled
   if(label&&b.dataset.label!==label) {
     b.dataset.label=label
-    b.innerHTML=icon(({use:near?'paw':'bell',kill:'sword',fog:'fog'})[act],22)+esc(label)
+    b.innerHTML=icon(symbol||act,22)+'<span>'+esc(label)+'</span>'
   }
 }
 function actions(t) {
   const alive=self.alive
-  const view=s.frame
-  const current=view.positions.find(p=>p.id===s.me)||pos
-  near=s.assigned?.find(i=>!s.done.includes(i)&&dist(current,stations[i])<=REACH)
-  if(near!==undefined) near=stations[near]
-  target=self.spy&&alive?nearest(current,view.positions.filter(p=>!byId(p.id)?.spy),KILL):null
-  body=nearest(current,view.bodies,REPORT)
-  const bell=alive&&s.bell&&dist(current,center)<=REACH
+  const frame=s.frame
+  const current=frame.positions.find(p=>p.id===s.me)||pos
+  const inRange=(p,n)=>dist(current,p)<=n&&clearLine(current,p,map)
+  near=s.assigned?.find(i=>!s.done.includes(i)&&inRange(map.stations[i],REACH))
+  target=self.spy&&alive?nearest(current,frame.positions.filter(p=>!byId(p.id)?.spy&&inRange(p,KILL)),KILL):null
+  const found=frame.bodies.some(b=>inRange(b,REPORT))
+  const bell=alive&&s.bell&&inRange(map.center,REACH)
   const bellTime=showTime(s.bellReady-t)
-  actionButton('report',alive&&body)
-  actionButton('use',!body&&(near||bell)||!alive&&near,near?near.name:bellTime?'Chuông · '+bellTime+'s':'Gọi họp',!near&&bellTime>0)
+  actionButton('report',alive&&found)
+  actionButton('use',(!alive||!found)&&(near!=null||bell),near!=null?map.stations[near].name:bellTime?'Chuông · '+bellTime+'s':'Gọi họp',near==null&&bellTime>0,near!=null?'paw':'bell')
   const fogTime=showTime(s.fogReady-t),killTime=showTime(s.ready-t)
-  if(self.spy) for(const actor of actors.values()) {
-    actor.el.classList.toggle('target',!killTime&&target?.id===actor.id)
-  }
+  if(self.spy) for(const actor of actors.values()) actor.el.classList.toggle('target',!killTime&&target?.id===actor.id)
+  const boost=showTime(s.boostReady-t)
+  actionButton('boost',alive,boost?boost+'s':'Tăng tốc',boost>0,'bolt')
   actionButton('fog',alive&&self.spy,fogTime?'Sương · '+fogTime+'s':'Sương mù',fogTime>0)
-  actionButton('kill',alive&&self.spy,killTime?'Ra tay · '+killTime+'s':'Ra tay',!target||killTime>0)
-  const mist=$('#mist')
+  actionButton('kill',alive&&self.spy,killTime?'Ra tay · '+killTime+'s':'Ra tay',!target||killTime>0,'sword')
+  gate=self.spy&&alive&&map.passages.find(p=>inRange(p,REACH))
+  const passage=showTime(s.passageReady-t)
+  actionButton('passage',gate,passage?'Hầm · '+passage+'s':'Qua hầm',passage>0,'enter')
   const text=t<s.fogEnd?'Sương mù · '+showTime(s.fogEnd-t)+'s':''
-  if(mist.textContent!==text) mist.textContent=text
+  if(view.mist.textContent!==text) view.mist.textContent=text
   if(destination) {
-    if(selection!==null&&dist(current,destination)<REACH-10) {
+    if(selection!==null&&inRange(destination,REACH-8)) {
       send({type:'task',i:selection})
       selection=null
     }
-    if(dist(pos,destination)<8) destination=null
+    if(dist(current,destination)<5&&selection===null) destination=null
   }
-  $('#destination').hidden=!destination
+  view.mark.hidden=!destination
+  const points=local.motion?.path?[pos,...local.motion.path].map(p=>p.x+','+p.y).join(' '):''
+  if(view.trail.getAttribute('points')!==points) view.trail.setAttribute('points',points)
 }
 function loop(time) {
   if(!s) return
   raf=requestAnimationFrame(loop)
   if(!canMove()) stop()
-  if(keys.size&&time-lastMove>210) move()
-  updateActors(1-Math.exp(-(time-lastTime)/44))
-  lastTime=time
-  if(!pos) return
-  const t=now()
-  camera(self.alive&&!self.spy&&s.fogEnd>t)
+  if((keys.size||stickId!=null)&&time-lastMove>(stickId!=null?65:210)) move()
+  const t=now(),dt=lastTime?clamp((time-lastTime)/1000,0,.08):0
+  updateActors(time,dt,t)
+  camera(self.alive&&!self.spy&&s.fogEnd>t,dt)
   actions(t)
+  puzzle?.update()
+  lastTime=time
 }
 export function deckAction(act,b) {
   if(!s) return
   if(act==='cancel') return send({type:'cancel'})
-  if(act==='tile') return selectTile(Number(b.dataset.i))
+  if(act==='tile') return puzzle?.select(Number(b.dataset.i))
+  if(s.puzzle) return
+  if(act==='chart') return toggleChart()
+  if(act==='pin'){
+    toggleChart()
+    const i=Number(b.dataset.i)
+    return go(map.stations[i]||map.center,s.assigned?.includes(i)&&!s.done.includes(i)?i:null)
+  }
   if(!canMove()) return
+  if(act==='collapse') view.panel.classList.toggle('collapsed')
   if(act==='locate') {
     const i=Number(b.dataset.i)
-    go(stations[i],i)
+    go(map.stations[i],i)
   }
   if(act==='use') {
-    if(near) send({type:'task',i:stations.indexOf(near)})
+    if(near!=null) send({type:'task',i:near})
     else send({type:'bell'})
   }
-  if(act==='report'||act==='fog') send({type:act})
+  if(['report','fog','boost','passage'].includes(act)) send({type:act})
   if(act==='kill'&&target) send({type:act,id:target.id})
-}
-function drawPuzzle() {
-  const {i,tiles,answer,flips}=puzzle
-  const station=stations[i], kind=station.puzzle
-  const instruction={route:'Chạm các số từ 1 đến 6 theo thứ tự.',dial:'Xoay cả bốn mũi tên hướng lên trên.',pairs:'Lật thẻ để tìm bốn cặp giống nhau.'}[kind]
-  const symbols=i===3?['fish','paw','coin','box']:['anchor','map','sword','target']
-  const cards=tiles.map((val,k)=>{
-    const done=kind==='dial'?answer[k]+val===4:answer.includes(k)
-    const face=kind==='route'?val:kind==='pairs'?
-      icon(done||flips.includes(k)?symbols[val]:'help',32):
-      `<span style="transform:rotate(${(val+answer[k]-1)*90}deg)">${icon('arrow',36)}</span>`
-    return `<button class="btn ${done?'aqua':kind==='pairs'&&!flips.includes(k)?'blue':'gold'}" data-act="tile" data-i="${k}" ${done?'disabled':''}>${face}</button>`
-  }).join('')
-  $('#puzzle').hidden=false
-  $('#puzzle').innerHTML=`<section class="paper">${circle('cancel','Dừng nhiệm vụ','close','red')}
-    <h2>${icon(station.icon,26)}${station.name}</h2><p>${instruction}</p>
-    <div class="tiles ${kind}">${cards}</div></section>`
-}
-function selectTile(i) {
-  if(!puzzle||puzzle.busy) return
-  const {tiles,flips,answer}=puzzle
-  const kind=stations[puzzle.i].puzzle
-  if(kind==='dial') answer[i]++
-  if(kind==='route') {
-    if(tiles[i]!==answer.length+1) return toast('Tiếp theo là số '+(answer.length+1)+'.')
-    answer.push(i)
-  }
-  if(kind==='pairs'&&!flips.includes(i)) {
-    flips.push(i)
-    if(flips.length===2) {
-      if(tiles[flips[0]]===tiles[flips[1]]) {
-        answer.push(...flips)
-        flips.length=0
-      } else {
-        puzzle.busy=true
-        const current=puzzle
-        setTimeout(()=>{
-          if(puzzle===current) {
-            flips.length=0
-            puzzle.busy=false
-            drawPuzzle()
-          }
-        },650)
-      }
-    }
-  }
-  drawPuzzle()
-  if(kind==='dial'?tiles.every((n,j)=>n+answer[j]===4):tiles.length===answer.length) {
-    puzzle.busy=true
-    const current=puzzle
-    setTimeout(()=>{if(current===puzzle) send({type:'solve',answer})},Math.max(250,500+current.since-now()))
-  }
 }
