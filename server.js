@@ -7,7 +7,7 @@ import { attachGame } from './realtime.js'
 const port = Number(process.env.PORT || 3000)
 const ip = Object.entries(networkInterfaces()).sort(([a],[b])=>Number(b==='en0')-Number(a==='en0'))
   .flatMap(([,list])=>list).find(v=>!v.internal&&v.family==='IPv4'&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(v.address))?.address
-const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.wav':'audio/wav','.mp3':'audio/mpeg'}
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.ico':'image/x-icon','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.wav':'audio/wav','.mp3':'audio/mpeg'}
 const root=resolve(import.meta.dirname,'public')
 const modules=resolve(import.meta.dirname,'node_modules')
 const server=createServer(async(req,res)=>{
@@ -31,6 +31,6 @@ const server=createServer(async(req,res)=>{
 })
 attachGame(server,{local:true, lanUrl:ip?'http://'+ip+':'+port:null})
 server.listen(port,process.env.HOST||'0.0.0.0',()=>{
-  console.log('Thế Giới Động Vật • http://localhost:'+port)
+  console.log('Ai Là Nội Gián? • http://localhost:'+port)
   if(ip) console.log('Cùng Wi-Fi • http://'+ip+':'+port)
 })

@@ -80,7 +80,7 @@ function settings(){
 function home() {
   audioScene('home')
   document.body.className='home'
-  app.innerHTML=`<h1 class="sr">Thế Giới Động Vật</h1>
+  app.innerHTML=`<h1 class="sr">Ai Là Nội Gián? – Thế Giới Động Vật</h1>
     <div id="entry">
       <section class="paper profile">${pins}
         <div class="avatar-row">

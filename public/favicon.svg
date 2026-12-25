@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Gấu trúc hải tặc</title>
+  <defs>
+    <linearGradient id="cloth" x2="0" y2="1">
+      <stop stop-color="#ff5143"/>
+      <stop offset="1" stop-color="#da1038"/>
+    </linearGradient>
+    <path id="head" d="M5 32C5 13 17 7 32 7s27 6 27 25c6 19-8 28-27 28S-1 51 5 32Z"/>
+    <g id="ear">
+      <circle cx="13" cy="14" r="11.5" fill="#19172f" stroke="#ffd465" stroke-width="2"/>
+      <circle cx="13" cy="14" r="7" fill="#443451"/>
+    </g>
+    <g id="eye">
+      <ellipse cx="19.5" cy="38" rx="11" ry="9.5" transform="rotate(-31 19.5 38)" fill="#19172f"/>
+      <path d="m15 33 11 4c-1 8-13 5-11-4" fill="white"/>
+      <circle cx="22" cy="37.5" r="2.8" fill="#19172f"/>
+      <path d="m15 30 13 6" fill="none" stroke="#19172f" stroke-width="3.6" stroke-linecap="round"/>
+      <ellipse cx="12" cy="47" rx="4" ry="2" fill="#ff8a79"/>
+    </g>
+  </defs>
+  <use href="#ear"/>
+  <use href="#ear" transform="translate(64) scale(-1 1)"/>
+  <use href="#head" fill="#fff9e8" stroke="#ffc94d" stroke-width="6"/>
+  <use href="#head" fill="#fff9e8" stroke="#19172f" stroke-width="3.3"/>
+  <use href="#eye"/>
+  <use href="#eye" transform="translate(64) scale(-1 1)"/>
+  <g fill="#19172f">
+    <path d="M28 43q4-2 8 0-4 7-8 0Z"/>
+    <path d="M25 49q9 2 16-4-5 16-16 4Z"/>
+  </g>
+  <path fill="white" d="m33 50 5-2-2 4Z"/>
+  <path fill="url(#cloth)" stroke="#19172f" stroke-width="3" stroke-linejoin="round"
+    d="M4 34C4 13 16 6 32 6s28 7 28 28C48 21 16 21 4 34Z"/>
+  <path d="M11 21q4-8 14-10" stroke="#ffae73" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  <g fill="#fff6d6">
+    <path d="M27 20q0-3 5-5 5 2 5 5-1 2-5 1-4 1-5-1Z"/>
+    <circle cx="26" cy="14.5" r="2"/>
+    <circle cx="32" cy="11.5" r="2.3"/>
+    <circle cx="38" cy="14.5" r="2"/>
+  </g>
+</svg>

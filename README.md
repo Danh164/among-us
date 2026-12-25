@@ -1,4 +1,4 @@
-# Thế Giới Động Vật
+# Ai Là Nội Gián? – Thế Giới Động Vật
 
 Game suy luận ẩn vai bằng tiếng Việt cho 4–10 người trên trình duyệt. Mỗi người dùng một máy tính hoặc điện thoại. Phòng có thể thêm bot để đủ người.
 
@@ -10,7 +10,7 @@ Chạm vào chân dung ở trang chủ hoặc ảnh của bạn trong phòng ch�
 
 ## Chơi trên Mac
 
-Nhấp đúp **Choi Meo Noi Gian.command** trong thư mục game. Nếu máy chủ đã chạy, tệp này mở game trong trình duyệt. Nếu mở máy chủ mới, hãy giữ cửa sổ Terminal đó trong khi chơi. Nhấn Control + C để dừng máy chủ.
+Nhấp đúp **Choi Ai La Noi Gian.command** trong thư mục game. Nếu máy chủ đã chạy, tệp này mở game trong trình duyệt. Nếu mở máy chủ mới, hãy giữ cửa sổ Terminal đó trong khi chơi. Nhấn Control + C để dừng máy chủ.
 
 1. Chọn một trong 12 loài bằng mũi tên hoặc chạm chân dung để mở bảng chọn, nhập tên rồi bấm **Tạo phòng**. Muốn thử một mình, chọn **Chơi thử với máy**.
 2. Kết nối bạn bè vào cùng Wi-Fi. Dùng **Sao chép liên kết** hoặc cho bạn quét QR trong phòng chờ. Nếu đã mở trang game trên cùng máy chủ, chọn **Vào phòng** và nhập mã 5 ký tự.

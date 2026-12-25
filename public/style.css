@@ -22,7 +22,7 @@ h1,h2,h3,p{margin:0}
 h2,h3{display:flex;align-items:center;justify-content:center;gap:10px;font:800 34px/1.18 var(--title)}
 h3{font-size:22px}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-#backdrop,#sparkles{position:fixed;inset:0;z-index:-2;pointer-events:none;background:#187ddd url('/art/animals.png') center/100% 100% no-repeat}
+#backdrop,#sparkles{position:fixed;inset:0;z-index:-2;pointer-events:none;background:#187ddd url('/art/ai-la-noi-gian.png') center/100% 100% no-repeat}
 #sparkles{background:transparent;z-index:-1}
 body:not(.home) #sparkles,body.play #backdrop{display:none}
 body:not(.home) #backdrop{
