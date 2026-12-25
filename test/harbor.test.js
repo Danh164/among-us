@@ -56,6 +56,24 @@ test('Đi được giữa mọi trạm và cửa hầm, không cắt qua nước
   assert.ok(p.y<1220)
   assert.ok(!clearLine({x:700,y:440},{x:1350,y:470},maps.harbor))
 })
+test('Kênh Ngầm đi thẳng qua cả hai cửa Nhà van theo hai chiều',()=>{
+  const map=maps.canal
+  const tower=map.stations.find(s=>s.place==='Tháp canh')
+  const store=map.stations.find(s=>s.place==='Kho đồng')
+  for(const [station,lanes] of [[store,[map.center.x,1570,store.x]],[tower,[map.center.x,tower.x]]]){
+    for(const x of lanes) for(const [from,to] of [[map.center,station],[station,map.center]]){
+      const p={x,y:from.y}, goal={x,y:to.y}
+      walk(p,0,to.y-from.y,Math.abs(to.y-from.y),map)
+      assert.ok(dist(p,goal)<1e-6,`${from.place} → ${to.place} kẹt ở (${p.x}, ${p.y})`)
+      assert.deepEqual(route({x,y:from.y},goal,map),[goal])
+    }
+  }
+  // The water outside both sides of the lower bridge remains off limits.
+  const y=(store.y+map.center.y)/2
+  assert.ok(!inside({x:map.center.x-100,y},map))
+  assert.ok(!inside({x:store.x+100,y},map))
+})
+
 test('Boong tàu có lối đi suốt từ đuôi đến mũi và phải vòng qua từng hầm hàng',()=>{
   const map=maps.deck
   const {x,y}=map.center

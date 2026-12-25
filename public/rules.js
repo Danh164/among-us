@@ -67,14 +67,16 @@ const deckStations = [
 // authoritative game and the 3D renderer. The middle hub is room 4.
 function outpost(theme,name,locations,links,shortcuts,places) {
   const floors=locations.map(([x,y,w=500,h=336])=>[x-w/2,y-h/2,x+w/2,y+h/2])
-  for(const [a,b,width=114] of links){
+  for(const [a,b,width=114,shape] of links){
     const [x,y]=locations[a], [u,v]=locations[b]
     const d=width/2
     const horizontal=Math.abs(x-u)>Math.abs(y-v)
     const mx=horizontal?(x+u)/2:x, my=horizontal?y:(y+v)/2
     const nx=horizontal?mx:u, ny=horizontal?v:my
     const span=(l,t,r,b)=>floors.push([Math.min(l,r)-d,Math.min(t,b)-d,Math.max(l,r)+d,Math.max(t,b)+d])
-    if(x===u||y===v) span(x,y,u,v)
+    // A straight bridge spans both offset doorways, including the corners
+    // that would otherwise look open when the rail margins overlap.
+    if(x===u||y===v||shape==='straight') span(x,y,u,v)
     else {
       span(x,y,mx,my)
       span(mx,my,nx,ny)
@@ -121,7 +123,7 @@ export const maps = {
     ['Đài quét','Pháo quỹ đạo','Tháp sóng','Sinh học','Lõi sao','Xưởng máy','Bếp tàu','Kho sao','Bến đáp']),
   canal:outpost('canal','Kênh Ngầm',
     [[480,340],[1480,340,620,300],[2480,340],[480,1070,470,446],[1420,980,600,438],[2480,900],[480,1640],[1610,1620,600],[2480,1640]],
-    [[0,1],[1,2],[0,3],[1,4],[2,5],[3,4],[4,7],[5,8],[6,7],[7,8],[3,6]],
+    [[0,1],[1,2],[0,3],[1,4,114,'straight'],[2,5],[3,4],[4,7,114,'straight'],[5,8],[6,7],[7,8],[3,6]],
     [['drain',0,5],['drain',3,8],['drain',2,7]],
     ['Bản vẽ','Tháp canh','Đèn hiệu','Bể cá','Nhà van','Ống dẫn','Nồi hơi','Kho đồng','Máy bơm']),
   glacier:outpost('glacier','Đảo Băng',
