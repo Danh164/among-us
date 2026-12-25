@@ -17,10 +17,11 @@ const hat=(i,c,d)=>{
   if([5,6,9].includes(i)) return `<path fill="#39334e" d="M16 23Q30 36 43 20Q66 -9 89 15Q106 35 122 20L112 53Q72 36 27 54Z"/><path fill="none" stroke="#ffcd52" stroke-width="4" d="M23 32Q36 39 51 20Q68 2 86 21Q102 37 116 30"/><g transform="translate(70 28)">${skull}</g>`
   return `<path fill="${d}" d="M113 47Q133 34 139 47L131 49L139 57Q122 59 113 47"/><path fill="${c}" d="M111 46Q127 17 139 25L134 31 139 34Q131 43 111 46Z"/><path fill="${c}" d="M17 56Q18 37 32 33Q67 19 107 32Q119 34 121 54Q70 40 17 56Z"/><path d="M27 43Q42 32 71 31" stroke="#ffefcf" stroke-width="3" opacity=".6" fill="none"/><g transform="translate(78 36) scale(.89)">${skull}</g>`
 }
-export function cat(i=0) {
+export function cat(i=0,cut=false) {
   const [fur,stripe,milk,scarf,shade]=colors[i]
   const eye=i===2?'#ffde5b':'#332137'
-  return `<svg aria-hidden="true" viewBox="0 0 142 144" class="cat" fill="${fur}" stroke="#251d38" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+  return `<svg aria-hidden="true" viewBox="0 0 142 144" ${cut?'width="142" height="144"':''} class="cat" fill="${fur}" stroke="#251d38" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+    <g class="cat-body">
     <path d="M91 117Q115 117 115 100C114 84 134 88 133 103Q130 131 93 130Z"/>
     <path stroke="${stripe}" stroke-width="6" d="M117 106l12 2m-17 7 9 6"/>
     <path d="M48 87Q23 118 44 132H94Q112 110 89 88Z"/>
@@ -29,18 +30,22 @@ export function cat(i=0) {
     <path fill="${scarf}" d="M38 91Q62 103 98 91Q96 110 68 112Q39 111 38 91Z"/>
     <g fill="${milk}"><path d="M48 124Q63 124 63 137Q60 142 36 138Q32 125 48 124Z"/><path d="M89 124Q105 125 103 138Q77 143 74 137Q74 124 89 124Z"/></g>
     <path d="M42 99Q27 116 38 122Q49 128 53 110M95 99Q112 115 101 122Q91 127 84 110"/>
+    ${cut?'<path class="wound" fill="#9c0927" d="M38 93Q56 74 96 91Q100 101 84 100V114Q80 123 77 113V101L66 104Q65 119 59 112V102Q39 105 38 93Z"/>':''}
+    </g><g class="cat-head">
     <path fill="${fur}" d="M20 51Q16 23 22 15Q26 11 48 29Q70 22 91 28Q112 10 116 15Q121 24 118 52C133 79 117 101 70 103C19 105 4 78 20 51Z"/>
     <path fill="#ff9391" stroke-width="2" d="M26 43L25 23L43 36M97 35L112 23L112 43"/>
     <path fill="${stripe}" stroke="none" d="M17 62L34 63 16 70M19 78L31 75 23 84M119 60L104 64 121 69M118 77L106 74 115 83M51 43Q61 69 59 43M64 42Q69 72 75 42M81 42Q79 66 91 42"/>
     <path fill="${milk}" stroke="none" d="M27 89Q27 78 50 78C62 78 57 66 70 66S78 78 90 78Q111 76 110 89C99 104 43 105 27 89"/>
-    <g fill="${eye}" stroke-width="2"><ellipse cx="46" cy="68" rx="7" ry="9"/><ellipse cx="93" cy="68" rx="7" ry="9"/></g>
-    <g fill="white" stroke="none"><circle cx="43.5" cy="64.5" r="2.5"/><circle cx="90.5" cy="64.5" r="2.5"/></g>
+    <g class="eyes"><g fill="${eye}" stroke-width="2"><ellipse cx="46" cy="68" rx="7" ry="9"/><ellipse cx="93" cy="68" rx="7" ry="9"/></g>
+    <g fill="white" stroke="none"><circle cx="43.5" cy="64.5" r="2.5"/><circle cx="90.5" cy="64.5" r="2.5"/></g></g>
+    ${cut?'<path class="wound" stroke-width="6" d="M38 60l16 16m-16 0 16-16m31 0 16 16m-16 0 16-16"/>':''}
     <g fill="#fc8784" stroke="none"><ellipse cx="36" cy="80" rx="8" ry="4"/><ellipse cx="103" cy="80" rx="8" ry="4"/></g>
     <path fill="none" stroke-width="2.6" d="M9 71L25 74M10 85L25 82M115 74L131 71M116 81L130 84"/>
     <path stroke-width="2" fill="#ec6664" d="M65 75Q70 72 74 75L70 79Z"/>
-    <path fill="#fa727c" stroke-width="2.6" d="M63 83Q70 102 77 83Z"/><path d="M58 81Q64 88 70 78Q76 88 82 81" stroke-width="2.7" fill="${milk}"/>
+    ${cut?'<ellipse cx="70" cy="86" rx="6" ry="7" fill="#671f3c"/>':'<path fill="#fa727c" stroke-width="2.6" d="M63 83Q70 102 77 83Z"/><path d="M58 81Q64 88 70 78Q76 88 82 81" stroke-width="2.7" fill="'+milk+'"/>'}
     <path stroke="#754426" stroke-width="2.2" fill="#ffce3e" d="M114 82a6 7 0 1 0 5-2l-2 3a3 3 0 1 1-2 2Z"/>
     ${hat(i,scarf,shade)}
+    </g>
   </svg>`
 }
 

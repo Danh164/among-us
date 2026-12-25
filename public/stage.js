@@ -35,10 +35,18 @@ export function createStage(canvas,map,preview=false){
 
   const animate=scenery(scene,map,kit)
   const cats=new Map()
+  function kitten(id,skin){
+    if(!cats.has(id)){
+      const k=new Kitten(kit,skin)
+      cats.set(id,k)
+      scene.add(k.group)
+    }
+    return cats.get(id)
+  }
   let lastWidth=0,lastHeight=0,lastZoom=0
   const d=preview?1:depth
   const rise=Math.sqrt(1-d*d)
-  function draw(w,h,zoom,tx,ty,dt,time,actors){
+  function draw(w,h,zoom,tx,ty,dt,time,actors,falls){
     if(!w||!h)return
     if(w!==lastWidth||h!==lastHeight||zoom!==lastZoom) {
       if(lastWidth!==w||lastHeight!==h)renderer.setSize(w,h,false)
@@ -52,14 +60,8 @@ export function createStage(canvas,map,preview=false){
     camera.rotation.x=-Math.asin(d)
     animate(time)
     for(const [id,k] of cats) if(!actors.has(id)) k.group.visible=false
-    for(const [id,a] of actors){
-      if(!cats.has(id)){
-        const k=new Kitten(kit,a.skin)
-        cats.set(id,k)
-        scene.add(k.group)
-      }
-      cats.get(id).move(a,dt)
-    }
+    for(const [id,a] of actors) kitten(id,a.skin).move(a,dt)
+    if(falls) for(const [id,a] of falls) kitten(id,a.skin).fall(a)
     renderer.render(scene,camera)
   }
   function dispose(){

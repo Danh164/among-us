@@ -5,6 +5,7 @@ import {beginLoading,finishLoading,clearLoading,refreshLoading,trackAction,ackno
 import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
 import {MAX,MIN,maps} from './rules.js'
 import {showDeck,pauseDeck,leaveDeck,deckAction,preloadStage} from './deck.js'
+import {showStrike,closeStrike} from './strikes.js'
 
 const app=$('#app')
 const mapBadges={
@@ -200,6 +201,7 @@ function exit(rejoin=false) {
   sessionStorage.removeItem('session')
   history.replaceState(null,'',location.pathname)
   closeDialog()
+  closeStrike()
   leaveDeck()
   home()
 }
@@ -357,18 +359,30 @@ function update(next){
   const change=next.phase!==state?.phase
   const old=state
   state=next
+  const hits=old?.phase==='play'&&!document.hidden?next.strikes:null
+  if(hits?.length) {
+    sound('slash')
+    const hit=hits.find(h=>h.id===state.me)||(change&&hits.find(h=>h.mine))
+    if(hit) {
+      closeDialog()
+      showStrike(player(hit.id).skin,hit.mine)
+    }
+  }
   if(state.mapId!==old?.mapId) {
     $('#backdrop').style.setProperty('--map-image',`url("${maps[state.mapId].image}")`)
   }
   if(change) {
     clearLoading()
+    if(!hits?.length&&['lobby','reveal'].includes(state.phase)) closeStrike()
     if(old?.phase==='play') leaveDeck()
     closeDialog()
     document.body.className=state.phase
     if(state.phase==='lobby'||state.phase==='reveal') preloadStage()
     controls()
-    if(['reveal','meeting'].includes(state.phase)) sound(state.phase)
-    if(state.phase==='end') sound((state.winner==='spy')===me().spy?'win':'lose')
+    const cue=state.phase==='end'?((state.winner==='spy')===me().spy?'win':'lose'):
+      ['reveal','meeting'].includes(state.phase)?state.phase:null
+    if(cue&&hits?.length) setTimeout(()=>{if(state?.phase===next.phase) sound(cue)},720)
+    else if(cue) sound(cue)
   }
   if(state.phase==='play') {
     timer()
@@ -407,7 +421,7 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('[data-act]')
   if(!button||button.disabled) return
   const {act,id}=button.dataset
-  if(act!=='mute') sound()
+  if(act!=='mute'&&act!=='kill') sound()
   switch(act) {
     case 'prev':choose(-1);break
     case 'next':choose(1);break

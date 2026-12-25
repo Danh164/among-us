@@ -43,6 +43,7 @@ export class Room {
     this.players = []
     this.phase = 'lobby'
     this.messages = []
+    this.strikes = []
     this.host = null
     this.round = 0
     this.until = 0
@@ -113,6 +114,7 @@ export class Room {
     this.until = now+5500
     this.messages = []
     this.bodies = []
+    this.strikes = []
     const spies = shuffle(this.players).slice(0, this.players.length>=7?2:1)
     this.spyCount = spies.length
     for(const p of this.players) {
@@ -155,8 +157,14 @@ export class Room {
     this.until=0
     this.dirty=true
   }
+  inSight(viewer,point,now) {
+    return !viewer.alive||dist(viewer,point)<=(this.fogEnd>now&&!viewer.spy?FOG:SIGHT)
+  }
   attack(p,target,now) {
     if(!p.spy || !active(p) || now<p.ready || !target || target.spy || !active(target) || !this.close(p,target,KILL)) return
+    // Capture sight at impact, even if a meeting or victory follows in this tick.
+    const witnesses=this.players.filter(q=>!q.bot&&q.online&&this.inSight(q,target,now))
+    this.strikes.push({id:target.id,attacker:p,witnesses})
     target.alive=false
     target.motion=null
     target.puzzle=null
@@ -436,8 +444,7 @@ export class Room {
   }
 
   frame(viewer,now) {
-    const radius=viewer.alive ? (this.fogEnd>now&&!viewer.spy?FOG:SIGHT) : Infinity
-    const visible=q=>dist(viewer,q)<=radius
+    const visible=q=>this.inSight(viewer,q,now)
     return {
       type:'frame', now, seq:viewer.seq, moving:!!viewer.motion,
       inputAt:viewer.motion?.since,
@@ -449,6 +456,8 @@ export class Room {
   state(viewer,now) {
     const {phase,code,host,until,round}=this
     const state={type:'state',phase,code,host,now,until,round,mapId:this.mapId,taskCount:this.taskCount,me:viewer.id,players:this.players.map(roster)}
+    const seen=this.strikes.filter(hit=>hit.witnesses.includes(viewer))
+    if(seen.length) state.strikes=seen.map(hit=>({id:hit.id,mine:hit.attacker===viewer}))
     if(phase==='lobby'||phase==='meeting') state.messages=this.messages
     if(phase==='lobby') return state
     state.players.forEach((r,i)=>{

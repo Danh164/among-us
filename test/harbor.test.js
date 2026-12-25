@@ -111,7 +111,8 @@ test('Cả tám nhiệm vụ có lời giải, từ chối điểm giả và n�
     const {tiles}=p.puzzle
     const answer=solution(station.puzzle,tiles)
     assert.ok(!validSolution(station.puzzle,tiles,answer,100))
-    assert.ok(!validSolution(station.puzzle,tiles,[99,...answer.slice(1)],6000))
+    // 99 ms can be a valid first heat stop. Use a time beyond the submission.
+    assert.ok(!validSolution(station.puzzle,tiles,[9999,...answer.slice(1)],6000))
     assert.throws(()=>room.action(p,{type:'solve',answer:[]},t+24500))
     assert.equal(p.done.length,0)
     room.action(p,{type:'solve',answer},t+25000)

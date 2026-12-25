@@ -4,6 +4,7 @@ import {sound} from './audio.js'
 import {maps,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG,snap,nearPlace,clearLine,canPass,passageNames} from './rules.js'
 import {LocalMotion,RemoteMotion} from './motion.js'
 import {Puzzle} from './puzzles.js'
+import {startFall,remains} from './strikes.js'
 
 let s,self,send,now,raf,world,shade,controls,pos,destination,puzzle,near,target,gate
 let map,local,others,previousFrame,chart,stick,stickId,stickX,stickY,view
@@ -34,6 +35,7 @@ function attachStage(canvas){
 }
 let zoom=1,tx=0,ty=0,lastTime=0,lastMove=0,lastPrediction=0,selection=null
 const actors=new Map()
+const falls=new Map()
 const keys=new Set()
 const byId=id=>s.players.find(q=>q.id===id)
 const coords=p=>'left:'+p.x+'px;top:'+p.y+'px;'
@@ -273,6 +275,13 @@ export function showDeck(next,old,dispatch,clock) {
   map=maps[s.mapId]
   if(start) setup()
   if(!local) resumeMotion()
+  if(!start) for(const hit of s.strikes||[]) {
+    if(hit.id===s.me||falls.has(hit.id)) continue
+    const body=s.frame.bodies.find(b=>b.id===hit.id)
+    if(!body) continue
+    const fall=startFall(world,body,byId(hit.id).skin)
+    if(fall) falls.set(hit.id,fall)
+  }
   if(!start&&old.players.find(q=>q.id===s.me)?.alive&&!self.alive) {
     toast('Bạn đã thành mèo ma. Hãy làm nốt nhiệm vụ!')
     stop()
@@ -304,6 +313,8 @@ export function showDeck(next,old,dispatch,clock) {
 }
 export function pauseDeck() {
   cancelAnimationFrame(raf)
+  for(const fall of falls.values()) fall.el.remove()
+  falls.clear()
   keys.clear()
   resetStick()
   local=destination=selection=null
@@ -319,6 +330,12 @@ export function leaveDeck() {
   s=world=pos=puzzle=previousFrame=others=stick=view=null
 }
 function updateActors(at,t) {
+  for(const [id,fall] of falls) {
+    if(!fall.update(at)) {
+      fall.el.remove()
+      falls.delete(id)
+    }
+  }
   const player=predict(at,t)
   if(previousFrame!==s.frame) {
     others.push(s.frame,at)
@@ -329,6 +346,7 @@ function updateActors(at,t) {
   points.push(pos)
   const seen=new Set()
   for(const p of points) {
+    if(falls.has(p.id)) continue
     const q=byId(p.id)
     if(!q) continue
     seen.add(p.id)
@@ -355,10 +373,16 @@ function updateActors(at,t) {
     a.el.style.zIndex=Math.round(a.y)
   }
   for(const [id,a] of actors) if(!seen.has(id)) {a.el.remove();actors.delete(id)}
-  const bodies=s.frame.bodies.map(p=>p.id).join(',')
+  const traces=s.frame.bodies.filter(b=>!falls.has(b.id))
+  const bodies=traces.map(p=>p.id).join(',')
   if(view.evidence.dataset.ids!==bodies) {
     view.evidence.dataset.ids=bodies
-    view.evidence.innerHTML=s.frame.bodies.map(p=>`<div class="trace" style="${coords(p)}">${cat(byId(p.id).skin)}${icon('flag',30)}</div>`).join('')
+    view.evidence.replaceChildren(...traces.map(b=>{
+      const el=remains(byId(b.id).skin)
+      el.style.cssText=coords(b)
+      el.insertAdjacentHTML('beforeend',icon('flag',30))
+      return el
+    }))
   }
 }
 function camera(fog,dt,w,h){
@@ -450,7 +474,7 @@ function loop(time) {
   updateActors(performance.now(),t)
   camera(self.alive&&!self.spy&&s.fogEnd>t,dt,w,h)
   actions(t)
-  if(stage)stage.draw(w,h,zoom,tx,ty,dt,time/1000,actors)
+  if(stage)stage.draw(w,h,zoom,tx,ty,dt,time/1000,actors,falls)
   puzzle?.update()
   lastTime=time
 }

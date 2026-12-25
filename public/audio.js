@@ -69,6 +69,7 @@ function unlock(){
       musicBus.connect(ctx.destination)
       effectsBus.connect(ctx.destination)
       load('signals')
+      load('slash')
     } catch {return}
   }
   if(ctx.state!=='running') ctx.resume().catch(()=>{})
@@ -111,9 +112,10 @@ export function toggleSound(){
 export async function sound(name='tap'){
   if(!ctx||muted||!levels.effects||document.hidden) return
   const requested=performance.now()
-  const buffer=await load('signals')
-  if(!buffer||muted||document.hidden||performance.now()-requested>(name==='tap'?250:1300)) return
-  const [offset,length]=cues[name]
+  const slash=name==='slash'
+  const buffer=await load(slash?'slash':'signals')
+  if(!buffer||muted||document.hidden||!levels.effects||performance.now()-requested>(slash?120:name==='tap'?250:1300)) return
+  const [offset,length]=slash?[0,buffer.duration]:cues[name]
   const source=ctx.createBufferSource()
   source.buffer=buffer
   source.connect(effectsBus)

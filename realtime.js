@@ -113,6 +113,7 @@ export function attachGame(server,{lanUrl=null, local=false}={}) {
         }
         else if(ws.bufferedAmount<16384) send(ws,room.frame(p,now))
       }
+      room.strikes.length=0
       room.dirty=false
     }
   },50)

@@ -178,7 +178,25 @@ export class Kitten {
     this.phase=skin*1.47
     this.facing=0
   }
+  fall({x,y,pose}) {
+    const {fall,spin,lift}=pose
+    this.group.visible=true
+    this.group.position.set(x,0,y)
+    this.ring.visible=this.halo.visible=false
+    // Separate the head from the collapsing torso so it spins in world space.
+    if(this.head.parent===this.body) this.group.add(this.head)
+    this.body.rotation.set(0,0,fall*1.23)
+    this.body.position.set(-10*fall,17*fall,0)
+    this.head.position.set(pose.x*.56,60+lift,0)
+    this.head.rotation.set(-.7,0,-spin*PI/180,'ZXY')
+  }
   move(a,dt){
+    if(this.head.parent!==this.body) {
+      this.body.add(this.head)
+      this.body.position.x=0
+      this.head.position.set(0,60,0)
+      this.head.rotation.set(0,0,0,'XYZ')
+    }
     const {x,y,ghost,boosting,running,target,local}=a
     if(this.group.visible&&this.x!=null&&running){
       const dx=x-this.x,dz=y-this.y

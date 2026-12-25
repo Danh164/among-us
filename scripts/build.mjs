@@ -29,7 +29,7 @@ const config = JSON.parse(await readFile(resolve(root, 'vercel.json'), 'utf8'))
 const output = resolve(root, config.outputDirectory)
 const entry = config.rewrites.find(route => route.source === '/')?.destination ?? '/index.html'
 const html = await readFile(resolve(output, '.' + entry), 'utf8')
-const required = new Set(['stage.js','scenery.js','models.js','three.module.min.js','three.core.min.js','qr.mjs', 'deck.css', 'art/deck.png', 'art/harbor.png', 'audio.js', 'art/pursuit.mp3', 'art/signals.mp3'])
+const required = new Set(['stage.js','scenery.js','models.js','strikes.js','three.module.min.js','three.core.min.js','qr.mjs', 'deck.css', 'art/deck.png', 'art/harbor.png', 'audio.js', 'art/pursuit.mp3', 'art/signals.mp3','art/slash.mp3'])
 const { maps }=await import('../public/rules.js')
 for(const map of Object.values(maps)) required.add(map.image.slice(1))
 for (const [,url] of html.matchAll(/(?:href|src)="\/([^"]+)"/g)) required.add(url)
