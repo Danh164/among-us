@@ -156,6 +156,7 @@ test('Cả tám nhiệm vụ có lời giải, từ chối điểm giả và n�
     room.tick(room.until,0)
     const p=all.find(q=>!q.spy)
     p.assigned=[i]
+    p.variants=[]
     room.action(p,{type:'task',i},t+10000)
     assert.equal(p.puzzle,null)
     p.x=station.x;p.y=station.y

@@ -36,18 +36,18 @@ Nhấn **M** hoặc chạm bản đồ nhỏ, chọn **Lối tắt** và chạm 
 - Lỗ cống và hầm tím dành riêng cho nội gián, hồi sau 20 và 24 giây tương ứng.
 - Tất cả lối tắt dùng chung thời gian hồi của từng mèo. Cửa mở sau 6 giây đầu của mỗi lượt chơi. Mèo ma không dùng được lối tắt.
 
-Các ví dụ dưới đây dùng tên trạm ở Vịnh San Hô.
+Mỗi bản đồ có 16 trò ở 8 trạm. Máy chủ chọn mỗi trạm tối đa một lần cho từng mèo và giữ nguyên loại trò suốt ván. Khi chơi 4 nhiệm vụ, bạn nhận 2 trò ở mỗi cột dưới đây. Tên trạm trong bảng lấy từ Vịnh San Hô.
 
-| Trạm | Cách làm nhiệm vụ |
-| --- | --- |
-| Phòng hải đồ | Chạm các số theo thứ tự từ 1 đến 6. |
-| Pháo đài | Xoay cả bốn nòng pháo hướng lên. |
-| Hải đăng | Nhớ thứ tự đèn sáng rồi nhấn lại. |
-| Chợ cá | Lật thẻ và tìm bốn cặp giống nhau. |
-| Xưởng tàu | Ghép hai đầu dây có cùng ký hiệu. |
-| Nhà bếp | Chốt lửa khi kim đi qua vùng xanh 3 lần. |
-| Kho báu | Chọn 3 đồng vàng có tổng bằng số cần tìm. |
-| Bến neo | Nhấn nút trái hoặc phải đang sáng để kéo neo. |
+| Trạm | Trò thứ nhất | Trò thứ hai |
+| --- | --- | --- |
+| Phòng hải đồ | Chạm các số theo thứ tự từ 1 đến 6. | **Vượt đá ngầm** · Lái thuyền từng ô, nhặt hai sao rồi tới cờ. |
+| Pháo đài | Xoay cả bốn nòng pháo hướng lên. | **Bắn bia nổi** · Chạm trúng bia đỏ đang đổi chỗ 5 lần. |
+| Hải đăng | Nhớ thứ tự đèn sáng rồi nhấn lại. | **Dò sóng** · Chỉnh tần số và biên độ để hai sóng trùng nhau. |
+| Chợ cá | Lật thẻ và tìm bốn cặp giống nhau. | **Vớt cá theo mẫu** · Tìm đúng màu và hoa văn của cá qua 3 lượt. |
+| Xưởng tàu | Ghép hai đầu dây có cùng ký hiệu. | **Nối ống nước** · Xoay các đoạn ống để nước chảy từ trái sang phải. |
+| Nhà bếp | Chốt lửa khi kim đi qua vùng xanh 3 lần. | **Cọ chảo** · Vuốt qua vết cháy hoặc chạm từng vết để làm sạch chảo. |
+| Kho báu | Chọn 3 đồng vàng có tổng bằng số cần tìm. | **Mở két vàng** · Tăng hoặc giảm từng số theo gợi ý để mở cả ba chốt. |
+| Bến neo | Nhấn nút trái hoặc phải đang sáng để kéo neo. | **Gỡ xích neo** · Đổi chỗ các mỏ neo để xích không còn vắt chéo. |
 
 ## Luật và điều khiển
 

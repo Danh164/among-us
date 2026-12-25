@@ -1,4 +1,5 @@
 @import url('/deck.css');
+@import url('/activities.css');
 :root{
   --ink:#122143; --brown:#603518; --navy:#103960; --paper:#ffedc3;
   --ui:"Nunito Variable",sans-serif;

@@ -1,0 +1,89 @@
+/* Alternate challenges at each station. */
+.tiles:is(.reef,.shoal,.bullseye,.chains,.safe,.pipes,.radio){
+  border:3px solid var(--ink);border-radius:18px;box-shadow:inset 0 4px #00102855,0 3px #fff2b3;
+  color:white;background:linear-gradient(#0f3d60,#132649)
+}
+.tiles:is(.reef,.shoal,.bullseye){
+  background:radial-gradient(ellipse at top,#17bad4,transparent 75%),
+    repeating-radial-gradient(ellipse 8px 2px at 25px 9px,#ffffff3b 0 2px,transparent 3px 50px) 0 0/89px 39px,
+    linear-gradient(#036a97,#123e6e)
+}
+.tiles.reef{grid-template-columns:repeat(5,1fr);gap:4px;padding:7px}
+.reef button{border:1px solid #9dfdff33;background:#09366830;border-radius:11px;height:clamp(38px,10dvh,61px)}
+.reef button.reach{border:2px solid #affafd;background:#5cf9fb50;box-shadow:inset 0 0 12px #5cffe98a}
+.reef button svg{width:90%;height:90%;filter:drop-shadow(0 2px 1px #16295066)}
+.reef .port svg{width:58%;fill:#fa5b52;stroke:#fff7c9}
+.reef button i{width:8px;height:8px;border-radius:50%;background:#a6f2ec}
+.tiles.bullseye,.tiles.shoal{grid-template-columns:repeat(3,1fr);padding:10px;gap:8px}
+.bullseye button,.shoal button{border-radius:14px;background:#08325d55;border:2px solid #78e0ff55;height:clamp(48px,12dvh,92px)}
+.bullseye button{position:relative}
+.bullseye button:before{content:"";position:absolute;width:67%;bottom:10%;height:15%;border-radius:50%;border:2px solid #73f9ffd9;background:#2ba6bb82;box-shadow:0 0 0 4px #7dedfa30}
+.bullseye button svg{display:none;position:relative;max-width:94%;height:86%;filter:drop-shadow(0 3px 1px #0005)}
+.bullseye .marked svg{display:block;animation:buoy-in .14s ease-out}
+@keyframes buoy-in{from{transform:scale(.55) translateY(15%)}}
+.shoal .sample{display:flex;gap:12px;align-items:center;justify-content:center;grid-column:1/-1;width:52%;margin:auto;
+  background:linear-gradient(#123b6b,#0c234d);border-radius:40px;border:2px solid #ffe27a;color:#ffe27a;font:800 17px var(--title)}
+.shoal svg{width:94%;height:94%;filter:drop-shadow(1px 3px 1px #09243966)}
+.shoal .sample svg{width:47%;height:clamp(40px,9dvh,62px)}
+.shoal button{height:clamp(45px,10dvh,68px)}
+.tiles.radio{grid-template-columns:1fr;padding:12px 16px;gap:4px}
+.radio>svg{width:100%;height:clamp(55px,17dvh,135px);border:1px solid #60ffee87;border-radius:9px;
+  background:linear-gradient(#24a8b532 1px,transparent 1px) center/100% 20%,linear-gradient(90deg,#24a8b532 1px,transparent 1px) center/10% 100%,#062444}
+.radio polyline{stroke:#52fbea;stroke-width:5px;stroke-dasharray:4 3;fill:none}
+.radio polyline+polyline{stroke:#ffcf4a;stroke-width:2.8px;stroke-dasharray:none}
+.radio label{display:grid;align-items:center;grid-template-columns:auto 1fr 24px;gap:10px;min-height:42px;font-size:14px}
+.radio label span{width:56px;text-align:left}
+.radio input{width:100%;min-width:0;height:38px;margin:0;accent-color:#ffd147;cursor:grab;touch-action:none}
+.radio output{font-size:16px;color:#ffdb5c}
+.radio .tuned :is(span,output){color:#56ffdb}
+.radio .tuned input{accent-color:#56ffdb}
+.tiles.pipes{position:relative;grid-template-columns:repeat(3,1fr);margin:auto;gap:0;width:min(100% - 52px,46dvh,245px);border-radius:12px}
+.pipes button{aspect-ratio:1;background:linear-gradient(135deg,#344c68,#12203b);box-shadow:inset 0 0 0 1px #06142c;border-radius:9px;color:#314560}
+.pipes button:enabled:is(:hover,:active){transform:none;background:#325c75}
+.pipes button.wet,.pipes:before,.pipes.flowing:after{color:#33f6fa}
+.pipes svg{width:100%;height:100%}
+.pipes:before,.pipes:after{content:"➜";position:absolute;top:50%;transform:translateY(-50%);font-size:23px;text-shadow:1px 2px var(--ink),-1px -1px var(--ink)}
+.pipes:before{right:calc(100% + 5px)}
+.pipes:after{left:calc(100% + 5px);color:#fff5d3}
+.tiles.scrub{display:block;padding-right:22%}
+.pan{position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin:auto;aspect-ratio:1;width:min(100%,52dvh,265px);border-radius:50%;touch-action:none;
+  background:radial-gradient(circle at 37% 30%,#638394,#25415c 63%,#17233e 70%);border:7px solid #a1bacc;
+  box-shadow:0 0 0 3px var(--ink),0 6px var(--ink),inset 0 4px 8px #111c35}
+.pan:after{content:"";position:absolute;left:100%;top:42%;height:14%;width:28%;background:linear-gradient(#fb9c49,#ca4931);border:3px solid var(--ink);border-radius:0 20px 20px 0;box-shadow:inset 10px 0 #64869c,0 3px var(--ink)}
+.pan>svg{position:absolute;top:30%;left:30%;width:40%;height:40%;pointer-events:none;color:#b2e9ff66}
+.pan button{position:relative;touch-action:none;border-radius:50%}
+.pan button svg{pointer-events:none;width:100%;height:100%;filter:drop-shadow(0 1px 2px #0006)}
+.pan button:disabled svg{animation:polished .4s ease-out forwards}
+@keyframes polished{to{opacity:0;transform:translateY(-40%) scale(.3) rotate(50deg)}}
+.tiles.safe{grid-template-columns:repeat(3,1fr);gap:10px;padding:14px;background:linear-gradient(#41728d,#1c3460);border-color:#182343}
+.lock{display:grid;grid-template-columns:1fr;gap:4px;border-radius:12px;background:#0e1c38;border:2px solid #0e1c38;overflow:hidden}
+.lock button,.chains button{background:linear-gradient(#ffef8d,#fcae25);color:#142548;box-shadow:inset 0 -4px #c37621;height:clamp(38px,9dvh,51px)}
+.lock button.up svg{transform:rotate(-90deg)}
+.lock button.down svg{transform:rotate(90deg)}
+.lock strong{font:800 clamp(32px,7dvh,54px)/1 var(--title);padding-top:4px}
+.lock span{color:#ffe994;font-size:14px;display:grid;place-items:center;min-height:19px;padding-bottom:4px}
+.lock.open span,.lock.open strong{color:#62fbe7}
+.lock.open button,.chains button.straight{background:linear-gradient(#68ffe7,#1bb9b4);box-shadow:inset 0 -4px #10688b}
+.tiles.chains{grid-template-columns:repeat(5,1fr);gap:0;padding:10px 6px 13px}
+.chains b{margin:auto;border-radius:50%;width:30px;height:30px;line-height:25px;background:#113052;color:#edfbff;border:2px solid #a7c3da}
+.chains>svg{grid-column:1/-1;width:100%;height:min(19dvh,135px);overflow:visible}
+.chains>svg path{fill:none;stroke:#ffe599;stroke-width:2.4;stroke-dasharray:3 1}
+.chains>svg path.straight{stroke:#55efe6}
+.chains button{position:relative;margin:0 2px;border-radius:9px;gap:0;height:clamp(42px,10dvh,59px)}
+.chains button.picked{outline:3px solid white;transform:translateY(-5px);filter:drop-shadow(0 -2px 7px #ffb32a)}
+.chains button small{position:absolute;right:-2px;bottom:0;color:white;border-radius:50%;background:var(--ink);margin:0;width:17px;line-height:17px;font-size:12px}
+@media(max-height:460px){
+  #puzzle .paper.challenge{padding:18px 25px 21px}
+  #puzzle .challenge h2{font-size:19px}
+  #puzzle .circle{top:14px;right:15px;height:31px;width:31px}
+  .tiles.reef{padding:4px;gap:2px}
+  .tiles.reef button{height:clamp(34px,10dvh,44px)}
+  .tiles.radio,.tiles.shoal,.tiles.safe{padding:6px;gap:4px}
+  .radio label{min-height:36px}
+  .lock span{padding:0}
+  .chains>svg{height:19dvh}
+}
+@media(prefers-reduced-motion:reduce){
+  .bullseye .marked svg{animation:none}
+  .pan button:disabled svg{animation:none;opacity:0}
+}

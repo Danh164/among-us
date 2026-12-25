@@ -4,6 +4,7 @@ import {sound} from './audio.js'
 import {maps,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG,snap,nearPlace,clearLine,canPass,passageNames} from './rules.js'
 import {LocalMotion,RemoteMotion} from './motion.js'
 import {Puzzle} from './puzzles.js'
+import {taskAt} from './tasks.js'
 import {startFall,remains} from './strikes.js'
 
 let s,self,send,now,raf,world,shade,controls,pos,destination,puzzle,near,target,gate
@@ -38,6 +39,7 @@ const actors=new Map()
 const falls=new Map()
 const keys=new Set()
 const byId=id=>s.players.find(q=>q.id===id)
+const task=i=>taskAt(map,i,s.variants)
 const coords=p=>'left:'+p.x+'px;top:'+p.y+'px;'
 const pct=p=>'left:'+100*p.x/map.width+'%;top:'+100*p.y/map.height+'%;'
 const canMove=()=>local&&!s.puzzle&&!$('#modal').open&&chart.hidden
@@ -251,7 +253,10 @@ function refreshObjectives(){
   const tasks=self.spy?`<p>${self.alive?'Hạ thủy thủ khi không ai thấy.':'Theo dõi diễn biến trên tàu.'}</p>
     ${self.alive?'<p>Mở bản đồ để tìm lối tắt.</p>':''}
     ${s.players.filter(q=>q.id!==s.me&&q.spy).map(q=>`<p>Đồng đội · ${esc(q.name)}</p>`).join('')}`:
-    s.assigned.map(i=>`<button data-act="locate" data-i="${i}" title="${map.stations[i].place}" ${s.done.includes(i)?'disabled':''}>${icon(s.done.includes(i)?'check':map.stations[i].icon,17)}${map.stations[i].name}${s.done.includes(i)?'':icon('right',14)}</button>`).join('')
+    s.assigned.map(i=>{
+      const p=task(i),done=s.done.includes(i)
+      return `<button data-act="locate" data-i="${i}" title="${p.place}" ${done?'disabled':''}>${icon(done?'check':p.icon,17)}${p.name}${done?'':icon('right',14)}</button>`
+    }).join('')
   view.sea.classList.toggle('afterlife',!self.alive)
   view.panel.innerHTML=`<button data-act="collapse" class="role ${self.spy?'spy':''}">${icon(self.alive?'paw':'ghost',18)}${role}<small>${progress.done} / ${progress.total}</small>${icon('left',15)}</button>
     <div class="meter" title="Tiến độ chung"><div style="width:${progress.done*100/Math.max(1,progress.total)}%"></div></div>
@@ -260,7 +265,7 @@ function refreshObjectives(){
   const portals=map.passages.map((p,i)=>canPass(self,p)?
     `<button data-tunnel="${i}" class="gate ${p.kind}" style="${coords(p)}" aria-label="${passageNames[p.kind]}" title="${passageNames[p.kind]} (V)">V</button>`:'').join('')
   $('#markers').innerHTML=(s.assigned||[]).filter(i=>!s.done.includes(i)).map(i=>{
-    const p=map.stations[i]
+    const p=task(i)
     return `<button class="marker" data-station="${i}" aria-label="${p.name}" style="${coords({...p,y:p.y+p.offset})}">!</button>`
   }).join('')+portals+
     (self.alive&&s.bell?`<button style="${coords(map.center)}" class="bell-mark" title="Đi tới chuông" aria-label="Đi tới chuông">${icon('bell',24)}</button>`:'')
@@ -309,7 +314,7 @@ export function showDeck(next,old,dispatch,clock) {
     stop()
     chart.hidden=true
     local.halt()
-    puzzle=new Puzzle(s.puzzle,map.stations[s.puzzle.i],send)
+    puzzle=new Puzzle(s.puzzle,task(s.puzzle.i),send)
   }
 }
 export function pauseDeck() {
@@ -492,7 +497,7 @@ function actions(t) {
   const bell=alive&&s.bell&&inRange(map.center,REACH)
   const bellTime=showTime(s.bellReady-t)
   actionButton('report',alive&&found,'Báo dấu vết')
-  actionButton('use',(!alive||!found)&&(near!=null||bell),near!=null?map.stations[near].name:bellTime?'Chuông · '+bellTime+'s':'Gọi họp',near==null&&bellTime>0,near!=null?'paw':'bell')
+  actionButton('use',(!alive||!found)&&(near!=null||bell),near!=null?task(near).name:bellTime?'Chuông · '+bellTime+'s':'Gọi họp',near==null&&bellTime>0,near!=null?'paw':'bell')
   const fogTime=showTime(s.fogReady-t),killTime=showTime(s.ready-t)
   if(self.spy) for(const actor of actors.values()){
     actor.target=!killTime&&target?.id===actor.id

@@ -156,6 +156,7 @@ test('Kiểm tra câu trả lời của cả 3 trò, mèo ma vẫn góp tiến �
   room.taskCount=3
   for(const p of crew) {
     p.assigned=[0,1,2]
+    p.variants=[]
     p.x=1490
     room.action(p,{type:'task',i:0},time)
     assert.equal(p.puzzle,null)

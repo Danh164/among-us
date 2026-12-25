@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { maps, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, SPEED, nearest,
   dist, nearPlace, route, advance, remaining, movement, step, snap, travelDistance, clearLine } from './public/rules.js'
-import {validSolution} from './public/tasks.js'
+import {taskAt,turnPipe,validSolution} from './public/tasks.js'
 
 const pick = a => a[randomInt(a.length)]
 function shuffle(values) {
@@ -32,6 +32,38 @@ function challenge(kind) {
     }
     case 'heat':return [randomInt(24,43),randomInt(61,81),randomInt(31,56)]
     case 'pump':return Array.from({length:10},()=>randomInt(2))
+    case 'reef': {
+      // Reserve a clear course through both stars before scattering rocks.
+      const path=pick([[15,10,11,12,7,2,3,4],[15,16,17,12,13,8,9,4],
+        [15,10,5,6,7,8,3,4],[15,16,11,6,7,12,13,14,9,4],[15,10,11,6,1,2,7,8,9,4]])
+      const rocks=shuffle(Array.from({length:20},(_,i)=>i).filter(i=>!path.includes(i))).slice(0,6)
+      const flipX=randomInt(2),flipY=randomInt(2)
+      return [15,4,path[randomInt(1,4)],path.at(-randomInt(2,5)),...rocks].map(i=>
+        (flipY?3-Math.floor(i/5):Math.floor(i/5))*5+(flipX?4-i%5:i%5))
+    }
+    case 'bullseye':return shuffle([0,1,2,3,4,5])
+    case 'shoal':return shuffle([0,1,2,3,4,5]).slice(0,3).map(fish=>[...shuffle([0,1,2,3,4,5]),fish])
+    case 'radio':return [randomInt(2,6),randomInt(2,6)]
+    case 'pipes': {
+      // Scramble a solved course. Zeroes are spare pipe fittings.
+      const layout=pick([[6,10,12,9,0,3,0,0,0],[0,0,0,12,0,6,3,10,9],
+        [6,12,0,9,3,10,0,0,0],[0,6,12,10,9,3,0,0,0],[6,12,0,9,5,6,0,3,9]])
+      return layout.map((mask,i)=>{
+        if(i===3) return mask===10?5:pick([3,6])
+        return turnPipe(mask||pick([3,5]),randomInt(1,mask===10||mask===5?2:4))
+      })
+    }
+    case 'scrub':return shuffle([1,2,4,5,6,7,8,9,10,11,13,14]).slice(0,9)
+    case 'safe':return Array.from({length:3},()=>pick([0,1,2,3,4,6,7,8,9]))
+    case 'chains': {
+      // One shuffle cycle leaves all five anchors out of place.
+      const anchors=[0,1,2,3,4]
+      for(let i=anchors.length-1;i>0;i--){
+        const j=randomInt(i)
+        ;[anchors[i],anchors[j]]=[anchors[j],anchors[i]]
+      }
+      return anchors
+    }
   }
 }
 
@@ -118,8 +150,9 @@ export class Room {
     const spies = shuffle(this.players).slice(0, this.players.length>=7?2:1)
     this.spyCount = spies.length
     for(const p of this.players) {
+      const assigned=shuffle(this.map.stations.map((_,i)=>i)).slice(0,this.taskCount)
       Object.assign(p,{spy:spies.includes(p),alive:true,bell:1,vote:null,suspect:null,
-        assigned:shuffle(this.map.stations.map((_,i)=>i)).slice(0,this.taskCount),done:[]})
+        assigned,variants:shuffle(assigned).slice(0,Math.ceil(this.taskCount/2)),done:[]})
     }
     this.spawn(this.until)
     this.dirty = true
@@ -210,7 +243,7 @@ export class Room {
   }
   beginPuzzle(p,i,now) {
     if (p.spy || p.puzzle || !p.assigned.includes(i) || p.done.includes(i)) return
-    const station=this.map.stations[i]
+    const station=taskAt(this.map,i,p.variants)
     if(!this.close(p,station,REACH)) return
     p.motion=null
     p.puzzle={i,tiles:challenge(station.puzzle),since:now}
@@ -219,7 +252,7 @@ export class Room {
   solve(p,answer,now) {
     if(!p.puzzle) return
     const {i,tiles,since}=p.puzzle
-    const station=this.map.stations[i]
+    const station=taskAt(this.map,i,p.variants)
     if(!this.close(p,station,REACH)||p.done.includes(i)) return
     if(!validSolution(station.puzzle,tiles,answer,now-since)) fail('Thử lại nhiệm vụ nhé!')
     p.puzzle=null
@@ -472,7 +505,7 @@ export class Room {
     if(phase==='play') {
       Object.assign(state,{frame:this.frame(viewer,now),boostReady:viewer.boostReady,boostEnd:viewer.boostEnd,fogEnd:this.fogEnd,bellReady:this.bellReady,bell:viewer.bell,passageReady:viewer.passageReady})
       if(viewer.spy) Object.assign(state,{ready:viewer.ready,fogReady:this.fogReady})
-      else Object.assign(state,{assigned:viewer.assigned,done:viewer.done,puzzle:viewer.puzzle})
+      else Object.assign(state,{assigned:viewer.assigned,variants:viewer.variants,done:viewer.done,puzzle:viewer.puzzle})
     }
     if(phase==='meeting') Object.assign(state,{caller:this.caller,reported:this.reported,place:this.place,vote:viewer.vote})
     if(phase==='tally') Object.assign(state,{out:this.out,counts:this.counts})

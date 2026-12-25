@@ -3,6 +3,7 @@ import {$,circle,toast} from './ui.js'
 import {isLoading} from './loading.js'
 import {sound} from './audio.js'
 import {instructions,heatPosition} from './tasks.js'
+import {activities} from './activities.js'
 
 const symbols=['fish','anchor','coin','paw']
 const tile=(i,face,style='gold',done=false,label='')=>
@@ -41,7 +42,17 @@ export class Puzzle {
         <div class="challenge-foot" aria-live="polite"></div></section>`
       root.hidden=false
     }
+    const board=$('.game-board')
+    board.className='game-board tiles '+kind
     const {tiles}=this.data, a=this.answer
+    if(activities[kind]){
+      this.activity=activities[kind](board,tiles,(count,total,answer)=>{
+        if(this.busy)return
+        if(count===total)this.answer=[...answer]
+        this.progress(count,total)
+      })
+      return
+    }
     let html='',progress='',count=a.length,total=tiles.length
     if(kind==='route'||kind==='dial'||kind==='pairs'){
       html=tiles.map((val,k)=>{
@@ -84,10 +95,11 @@ export class Puzzle {
       html=`<svg class="cables" viewBox="0 0 100 100" preserveAspectRatio="none">${a.map((k,j)=>k==null?'':`<path class="t${j}" d="M0 ${12.5+j*25} C45 ${12.5+j*25} 55 ${12.5+k*25} 100 ${12.5+k*25}"/>`).join('')}</svg>`+
         tiles.map((_,i)=>plug(true,i)+plug(false,i)).join('')
     }
-    const board=$('.game-board')
-    board.className='game-board tiles '+kind
     board.innerHTML=html
     if(kind==='heat') this.needle=board.querySelector('.gauge b')
+    this.progress(count,total,progress)
+  }
+  progress(count,total,progress){
     $('.challenge-foot').innerHTML=progress||`<span class="pips">${Array.from({length:total},(_,i)=>`<i class="${i<count?'lit':''}"></i>`).join('')}</span>${count} / ${total}`
     if(count===total) this.finish()
   }
@@ -98,9 +110,11 @@ export class Puzzle {
       this.start()
     }
     if(this.needle) this.needle.style.left=heatPosition(performance.now()-this.started)+'%'
+    if(!this.busy) this.activity?.update?.()
   }
   finish(){
     this.busy=true
+    $('.game-board').inert=true
     const foot=$('.challenge-foot')
     foot.textContent='Đang kiểm tra…'
     foot.setAttribute('aria-busy','true')
@@ -132,6 +146,7 @@ export class Puzzle {
   }
   select(i){
     if(this.busy) return
+    if(this.activity) return this.activity.select(i)
     const {kind,flips,answer:a}=this
     const {tiles}=this.data
     if(kind==='dial') a[i]++

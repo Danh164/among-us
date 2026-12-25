@@ -30,6 +30,7 @@ const output = resolve(root, config.outputDirectory)
 const entry = config.rewrites.find(route => route.source === '/')?.destination ?? '/index.html'
 const html = await readFile(resolve(output, '.' + entry), 'utf8')
 const required = new Set([
+  'puzzles.js','tasks.js','activities.js','activities.css',
   'stage.js','scenery.js','tide.js','models.js','strikes.js','three.module.min.js','three.core.min.js','qr.mjs','deck.css',
   'art/deck.png','art/harbor.png','art/helm.svg','art/horizon.svg','art/bubbles.svg','art/voyages.svg',
   'audio.js','art/pursuit.mp3','art/signals.mp3','art/slash.mp3'
