@@ -6,7 +6,6 @@
   "fluid": true,
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
-    { "source": "/admin", "destination": "/admin.html" },
     { "source": "/play", "destination": "/api/play" }
   ]
 }

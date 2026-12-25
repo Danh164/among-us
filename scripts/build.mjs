@@ -1,11 +1,13 @@
 // Build a standalone static site. The WebSocket function is deployed separately.
-import {copyFile, cp, mkdir, readFile, stat} from 'node:fs/promises'
+import {copyFile, cp, mkdir, readFile, rm, stat} from 'node:fs/promises'
 import {resolve} from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 const assets = resolve(root, 'dist')
 const modules = resolve(root, 'node_modules')
 
+// Removed public pages must not survive a subsequent build.
+await rm(assets, {recursive:true, force:true})
 await cp(resolve(root, 'public'), assets, {
   recursive: true,
   filter: file => !file.endsWith('/.DS_Store')
@@ -30,7 +32,7 @@ const output = resolve(root, config.outputDirectory)
 const entry = config.rewrites.find(route => route.source === '/')?.destination ?? '/index.html'
 const html = await readFile(resolve(output, '.' + entry), 'utf8')
 const required = new Set([
-  'visits.js','admin.html','admin.js','admin.css','materials.js','breeze.js',
+  'materials.js','breeze.js',
   'puzzles.js','tasks.js','activities.js','activities.css',
   'stage.js','cinema.js','graphics.js','scenery.js','tide.js','models.js','strikes.js','three.module.min.js','three.core.min.js','qr.mjs','deck.css',
   'art/deck.png','art/harbor.png','art/helm.svg','art/horizon.svg','art/bubbles.svg','art/voyages.svg',

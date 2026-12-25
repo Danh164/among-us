@@ -6,7 +6,6 @@ import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
 import {MAX,MIN,maps} from './rules.js'
 import {showDeck,pauseDeck,leaveDeck,deckAction,preloadStage,prepareStage} from './deck.js'
 import {showStrike,closeStrike} from './strikes.js'
-import {visits} from './visits.js'
 import {graphics,modes,setGraphics} from './graphics.js'
 
 const app=$('#app')
@@ -29,7 +28,9 @@ const now=()=>Date.now()+offset
 const player=id=>state.players.find(p=>p.id===id)
 const me=()=>player(state.me)
 const amHost=()=>state.me===state.host
-const stats=visits(send)
+// Remove obsolete analytics keys on the first visit after upgrading.
+localStorage.removeItem('meoVisitor')
+localStorage.removeItem('statsChoice')
 try {session=JSON.parse(sessionStorage.session)} catch {}
 if(invitation && invitation!==session?.code) session=null
 function controls(){
@@ -95,8 +96,7 @@ function home() {
           `${btn('create','Tạo phòng','plus')}${btn('showJoin','Vào phòng','enter','aqua')}`}
       </section>
       ${!joinScreen?btn('practice','Chơi thử với máy','bot','navy demo'):''}
-    </div>
-    <button id="stats-choice" data-act="stats-choice">Thống kê lượt chơi · ${stats.enabled?'Bật':'Tắt'}</button>`
+    </div>`
   const portrait=$('#avatar')
   preloadStage().then(m=>m?.previewKitten(portrait)).catch(()=>{})
   $('#sparkles').innerHTML=[[19.5,9.1],[49.1,9],[2.3,80],[14.5,95],[44.3,50.5],[38,24.4],[52,81]].map(([x,y],i)=>`<i style="left:${x}%;top:${y}%;animation-delay:-${i*.508}s"></i>`).join('')
@@ -124,13 +124,6 @@ function help(){
 function send(m){
   if(ws?.readyState===1) ws.send(JSON.stringify(m))
   else if(!session) toast('Chưa kết nối được máy chủ.')
-}
-function statsChoice(){
-  dialog(`<h2>Thống kê lượt chơi</h2>
-    <p>Để cải thiện game, quản trị viên xem tên mèo khi bạn vào phòng, thời điểm truy cập, số lần vào phòng, số ván, bản đồ và thời gian chơi.</p>
-    <p>Game dùng mã ngẫu nhiên trên trình duyệt này để nhận biết lần quay lại. Thống kê bỏ qua thời gian ẩn thẻ và không lưu tin nhắn hay địa chỉ IP.</p>
-    <p>${stats.enabled?'Tắt để ngừng gửi và xóa mã trên máy. Các lượt đã ghi vẫn được giữ.':'Bạn đang tắt thống kê trên máy này.'}</p>
-    ${btn('toggle-stats',stats.enabled?'Tắt thống kê':'Bật thống kê','',stats.enabled?'navy':'gold')}`,'stats-choice')
 }
 function sendAction(m,act=m.type,id) {
   if(ws?.readyState!==1||app.inert) return false
@@ -167,15 +160,13 @@ function connect(initial) {
   },requestTimeout)
   sock.onopen=()=>{
     if(sock!==ws) return
-    const hello=session?{type:'resume',...session}:initial
-    send({...hello,visitor:stats.identity()})
+    send(session?{type:'resume',...session}:initial)
   }
   sock.onmessage=e=>{
     if(sock!==ws) return
     const m=JSON.parse(e.data)
     acknowledge(m.acks)
     if(m.type==='session') {
-      stats.room(true)
       session={code:m.code,token:m.token,lan:m.lan}
       sessionStorage.session=JSON.stringify(session)
       if(initial?.practice) send({type:'start',fill:true})
@@ -217,7 +208,6 @@ function connect(initial) {
   }
 }
 function exit(rejoin=false) {
-  stats.room(false)
   clearTimeout(retry)
   clearTimeout(connectTimer)
   clearLoading()
@@ -465,12 +455,6 @@ document.addEventListener('click',e=>{
     case 'back':joinScreen=false;home();break
     case 'create':case 'join':case 'practice':enter(act);break
     case 'help':help();break
-    case 'stats-choice':statsChoice();break
-    case 'toggle-stats':
-      stats.toggle()
-      $('#stats-choice').textContent='Thống kê lượt chơi · '+(stats.enabled?'Bật':'Tắt')
-      closeDialog()
-      break
     case 'close':closeDialog();break
     case 'leave':dialog(`<h2>Rời phòng?</h2><p>${state.phase==='lobby'?'Bạn có thể tham gia lại trước khi tàu khởi hành.':'Bạn sẽ không thể quay lại ván này.'}</p>${btn('exit','Rời phòng','exit','red')}${btn('close','Ở lại','','plain')}`);break
     case 'cancelReconnect':case 'exit':exit();break

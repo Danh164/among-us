@@ -1,9 +1,8 @@
 import { randomInt } from 'node:crypto'
 import { WebSocketServer, WebSocket } from 'ws'
 import { Room } from './engine.js'
-import { observePlayer } from './stats.js'
 
-export function attachGame(server,{lanUrl=null, local=false,stats=null}={}) {
+export function attachGame(server,{lanUrl=null, local=false}={}) {
   const wss=new WebSocketServer({server, maxPayload:4096, perMessageDeflate:false})
   // Accept the original LAN endpoint as well as the Vercel Function path.
   if(local) wss.shouldHandle=req=>['/play','/api/play'].includes(req.url.split('?')[0])
@@ -45,7 +44,6 @@ export function attachGame(server,{lanUrl=null, local=false,stats=null}={}) {
             if(!p) throw Error('Phiên chơi đã hết hạn.')
             const old=sockets.get(p)
             if(old) {
-              old.observer?.close()
               send(old,{type:'exit',message:'Mèo này đã vào phòng ở thẻ khác.'})
               old.close()
             }
@@ -55,15 +53,11 @@ export function attachGame(server,{lanUrl=null, local=false,stats=null}={}) {
           } else player=room.join(m)
           rooms.set(code,room)
           sockets.set(player,ws)
-          ws.observer=observePlayer(stats,m.visitor,player,room)
           room.dirty=true
           const localHost=/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host)
           send(ws,{type:'session',code,token:player.token,lan:localHost?lanUrl:null})
         } else if(sockets.get(player)===ws&&!player.left) {
-          if(m.type==='visibility'){
-            if(typeof m.visible==='boolean')ws.observer?.visibility(m.visible)
-          } else if(m.type==='leave') {
-            ws.observer?.close()
+          if(m.type==='leave') {
             room.remove(player,now)
             sockets.delete(player)
             player=null
@@ -83,7 +77,6 @@ export function attachGame(server,{lanUrl=null, local=false,stats=null}={}) {
       }
     })
     ws.on('close',()=>{
-      ws.observer?.close()
       if(player&&sockets.get(player)===ws) {
         sockets.delete(player)
         if(!player.left) room.disconnect(player,Date.now())
@@ -97,7 +90,6 @@ export function attachGame(server,{lanUrl=null, local=false,stats=null}={}) {
     prev=now
     for(const [p,ws] of sockets) {
       if(p.left) {
-        ws.observer?.close()
         sockets.delete(p)
         send(ws,{type:'exit',message:'Bạn đã rời phòng.'})
         ws.close()
@@ -114,7 +106,6 @@ export function attachGame(server,{lanUrl=null, local=false,stats=null}={}) {
         const ws=sockets.get(p)
         if(!ws) continue
         if(room.dirty) {
-          ws.observer?.refresh()
           const state=room.state(p,now)
           state.acks=ws.acks
           ws.acks=undefined
@@ -129,7 +120,7 @@ export function attachGame(server,{lanUrl=null, local=false,stats=null}={}) {
   const ping=setInterval(()=>{
     for(const ws of wss.clients) {
       if(!ws.live) ws.terminate()
-      else {ws.observer?.refresh(true);ws.live=false; ws.ping()}
+      else {ws.live=false; ws.ping()}
     }
   },15000)
 
