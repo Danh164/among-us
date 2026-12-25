@@ -27,7 +27,7 @@ export const stations = [
   station(1264,840,'Kéo neo','Bến neo','anchor','pump')
 ]
 // The drawing is 1536 × 1024. Each unit here is two game pixels.
-// Rectangles are the safe area for a cat's feet, including bridge mouths.
+// Rectangles are the safe area for a animal's feet, including bridge mouths.
 const docks = [
   [132,158,445,250],[400,148,466,210],
   [565,158,967,220],[603,139,921,258],[729,240,802,286],

@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { maps, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, LIGHT_TIME, SPEED, nearest,
   dist, nearPlace, route, advance, remaining, movement, step, snap, travelDistance, clearLine, killTarget } from './public/rules.js'
 import {taskAt,turnPipe,validSolution} from './public/tasks.js'
+import {animals,skins,species} from './public/animals.js'
 
 const pick = a => a[randomInt(a.length)]
 function shuffle(values) {
@@ -87,9 +88,9 @@ export class Room {
   close(p,q,range) {return dist(p,q)<=range && clearLine(p,q,this.map)}
   join(data, bot=false) {
     if (this.phase !== 'lobby') fail('Tàu đã khởi hành. Hãy chờ ván tiếp theo.')
-    if (this.players.length >= MAX) fail('Phòng đã đủ 10 mèo.')
+    if (this.players.length >= MAX) fail('Phòng đã đủ 10 người.')
     let name = clean(data.name, 16)
-    if (!name) fail('Nhập tên mèo của bạn nhé!')
+    if (!name) fail('Nhập tên của bạn nhé!')
     const taken = s => this.players.some(p=>p.name.toLowerCase()===s.toLowerCase())
     if(taken(name)) {
       const base = Array.from(name).slice(0,13).join('')
@@ -97,8 +98,10 @@ export class Room {
       while(taken(base+' '+i)) i++
       name = base+' '+i
     }
-    const available = Array.from({length:MAX},(_,i)=>i).filter(i=>!this.players.some(p=>p.skin===i))
-    const skin = available.includes(data.skin) ? data.skin : pick(available)
+    const available=skins.filter(i=>!this.players.some(p=>p.skin===i))
+    // Give bots different silhouettes, independent of the number of cat coats.
+    const unused=species.filter(i=>!this.players.some(p=>animals[p.skin].kind===animals[i].kind))
+    const skin=available.includes(data.skin)?data.skin:pick(unused.length?unused:available)
     const p = {id:randomUUID().slice(0,8), token:randomUUID(), name, skin, bot, online:true, left:false, lastText:0}
     this.players.push(p)
     if (!this.host) this.host = p.id
@@ -141,8 +144,8 @@ export class Room {
     this.dirty = true
   }
   start(now) {
-    if (this.players.length<MIN) fail('Cần ít nhất 4 mèo để ra khơi.')
-    if (this.players.some(p=>!p.online)) fail('Một mèo đang kết nối lại. Hãy chờ hoặc mời mèo đó rời phòng.')
+    if (this.players.length<MIN) fail('Cần ít nhất 4 người để ra khơi.')
+    if (this.players.some(p=>!p.online)) fail('Một người đang kết nối lại. Hãy chờ hoặc mời người đó rời phòng.')
     this.round++
     this.phase = 'reveal'
     this.until = now+5500
@@ -288,6 +291,13 @@ export class Room {
         p.lastText=now
         this.say(p,msg)
       }
+      return
+    }
+    if(this.phase==='lobby'&&type==='skin') {
+      if(!skins.includes(m.skin)) return
+      if(this.players.some(q=>q!==p&&q.skin===m.skin)) fail('Nhân vật này đã có người chọn.')
+      p.skin=m.skin
+      this.dirty=true
       return
     }
     if (this.phase==='lobby' && host) {

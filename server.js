@@ -31,6 +31,6 @@ const server=createServer(async(req,res)=>{
 })
 attachGame(server,{local:true, lanUrl:ip?'http://'+ip+':'+port:null})
 server.listen(port,process.env.HOST||'0.0.0.0',()=>{
-  console.log('Mèo Nội Gián • http://localhost:'+port)
+  console.log('Thế Giới Động Vật • http://localhost:'+port)
   if(ip) console.log('Cùng Wi-Fi • http://'+ip+':'+port)
 })

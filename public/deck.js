@@ -1,4 +1,4 @@
-import {cat,ghostCat,icon} from './art.js'
+import {animal,ghostAnimal,icon} from './art.js'
 import {$,btn,circle,esc,toast,showTime} from './ui.js'
 import {sound} from './audio.js'
 import {maps,killTarget,dist,clamp,REACH,REPORT,SIGHT,FOG,LIGHT_TIME,snap,nearPlace,clearLine,canPass,passageNames} from './rules.js'
@@ -288,7 +288,7 @@ function resumeMotion(){
   raf=requestAnimationFrame(loop)
 }
 function refreshObjectives(){
-  const role=self.alive?(self.spy?'Nội gián':'Thủy thủ'):'Mèo ma'
+  const role=self.alive?(self.spy?'Nội gián':'Thủy thủ'):'Hồn ma'
   const progress=s.progress
   const tasks=self.spy?`<p>${self.alive?'Áp sát thủy thủ. Khi tên sáng đỏ, nhấn Q hoặc chạm Ra tay.':'Theo dõi diễn biến trên tàu.'}</p>
     ${self.alive?'<p>Mở bản đồ để tìm lối tắt.</p>':''}
@@ -329,7 +329,7 @@ export function showDeck(next,old,dispatch,clock) {
     if(fall) falls.set(hit.id,fall)
   }
   if(!start&&old.players.find(q=>q.id===s.me)?.alive&&!self.alive) {
-    toast('Bạn đã thành mèo ma. Hãy làm nốt nhiệm vụ!')
+    toast('Bạn đã thành hồn ma. Hãy làm nốt nhiệm vụ!')
     stop()
     chart.hidden=true
   }
@@ -398,7 +398,7 @@ export function leaveDeck() {
   s=world=pos=puzzle=previousFrame=others=stick=view=null
 }
 // Place labels in projected map units. Check the two sides as well when
-// a crowd would put both vertical positions over another cat's face.
+// a crowd would put both vertical positions over another animal's face.
 const tagSlots=['above','below','right','left']
 function placeTags(){
   const placed=[]
@@ -476,7 +476,7 @@ function updateActors(at,t) {
     if(a.ghost!==ghost){
       a.ghost=ghost
       a.el.classList.toggle('ghost',ghost)
-      a.el.querySelector('.sprite').innerHTML=ghost?ghostCat(q.skin):cat(q.skin)
+      a.el.querySelector('.sprite').innerHTML=ghost?ghostAnimal(q.skin):animal(q.skin)
     }
     a.boosting=isMe&&!ghost&&s.boostEnd>t
     const moved=dist(p,a)
@@ -530,7 +530,7 @@ function camera(fog,dt,w,h){
   tx+=(cx-tx)*f
   ty+=(cy-ty)*f
   world.style.transform='translate3d('+tx+'px,'+ty+'px,0) scale('+zoom+','+zoom*depth+')'
-  // Anchor the light on the cat's body above its ground position.
+  // Anchor the light on the animal's body above its ground position.
   const x=tx+pos.x*zoom,y=ty+(pos.y*depth-36)*zoom
   if(view.shadeZoom!==zoom||view.depth!==depth) {
     view.depth=depth

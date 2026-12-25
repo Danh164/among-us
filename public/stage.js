@@ -1,5 +1,5 @@
 import * as T from '/three.module.min.js'
-import {Kit,Kitten} from './models.js'
+import {Kit,AnimalModel} from './models.js'
 import {scenery} from './scenery.js'
 import {cinema} from './cinema.js'
 import {graphics,budget} from './graphics.js'
@@ -48,14 +48,14 @@ export function createStage(canvas,map,preview=false){
   const world=scenery(scene,map,kit)
   let effects
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const cats=new Map()
-  function kitten(id,skin){
-    if(!cats.has(id)){
-      const k=new Kitten(kit,skin)
-      cats.set(id,k)
+  const models=new Map()
+  function model(id,skin){
+    if(!models.has(id)){
+      const k=new AnimalModel(kit,skin)
+      models.set(id,k)
       scene.add(k.group)
     }
-    return cats.get(id)
+    return models.get(id)
   }
   let lastWidth=0,lastHeight=0,lastZoom=0,lastLevel=-1,lastMode
   const d=preview?1:depth
@@ -82,9 +82,9 @@ export function createStage(canvas,map,preview=false){
     camera.rotation.x=-Math.asin(d)
     const clock=reduced.matches?0:time
     world.update(clock,actors)
-    for(const [id,k] of cats) if(!actors.has(id)) k.group.visible=false
-    for(const [id,a] of actors) kitten(id,a.skin).move(a,dt,clock,camera.rotation.x)
-    if(falls) for(const [id,a] of falls) kitten(id,a.skin).fall(a)
+    for(const [id,k] of models) if(!actors.has(id)) k.group.visible=false
+    for(const [id,a] of actors) model(id,a.skin).move(a,dt,clock,camera.rotation.x)
+    if(falls) for(const [id,a] of falls) model(id,a.skin).fall(a)
     if(level===2){
       effects??=cinema(renderer,camera,world.atmosphere)
       effects.draw(scene,cx,cz,d)
@@ -115,8 +115,8 @@ export function createStage(canvas,map,preview=false){
 }
 
 
-// Keep a single small portrait renderer while switching between all ten cats.
-export function previewKitten(container){
+// Keep a single small portrait renderer while switching species.
+export function previewAnimal(container){
   if(!container.isConnected)return
   const canvas=document.createElement('canvas')
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
@@ -124,9 +124,9 @@ export function previewKitten(container){
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
   renderer.setSize(320,320,false)
   const kit=new Kit(),scene=new T.Scene()
-  const camera=new T.OrthographicCamera(-54,54,54,-54,1,1000)
+  const camera=new T.OrthographicCamera(-57,57,57,-57,1,1000)
   camera.position.set(0,184,275)
-  camera.lookAt(0,48,0)
+  camera.lookAt(0,51,0)
   const key=new T.DirectionalLight(0xfff2d7,2.25)
   key.position.set(-1,2,1)
   const rim=new T.DirectionalLight(0x9aefff,1.35)
@@ -134,10 +134,10 @@ export function previewKitten(container){
   scene.add(key,rim,new T.HemisphereLight(0xfffbff,0xe6c0ee,1.85))
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const variants=new Map()
-  let prev=-1,cat,last=0
+  let prev=-1,animal,last=0
   function frame(time){
     if(!container.isConnected||gl.isContextLost()){
-      for(const kitten of variants.values()) kitten.group.traverse(m=>{
+      for(const model of variants.values()) model.group.traverse(m=>{
         m.geometry?.dispose()
         if(m.material&&m.material!==kit.material)m.material.dispose()
       })
@@ -151,17 +151,17 @@ export function previewKitten(container){
     const skin=Number(container.dataset.skin)
     if(skin===prev&&(reduced.matches||time-last<32))return
     if(prev!==skin){
-      if(cat)scene.remove(cat.group)
-      if(!variants.has(skin))variants.set(skin,new Kitten(kit,skin))
-      cat=variants.get(skin)
-      scene.add(cat.group)
+      if(animal)scene.remove(animal.group)
+      if(!variants.has(skin))variants.set(skin,new AnimalModel(kit,skin))
+      animal=variants.get(skin)
+      scene.add(animal.group)
       prev=skin
     }
     const dt=Math.min(.06,(time-last)/1000)
     last=time
-    cat.move({x:0,y:0,ghost:false},dt)
-    cat.shadow.visible=false
-    cat.body.rotation.y=reduced.matches?0:Math.sin(time/1150)*.43
+    animal.move({x:0,y:0,ghost:false},dt)
+    animal.shadow.visible=false
+    animal.body.rotation.y=reduced.matches?0:Math.sin(time/1150)*.43
     renderer.render(scene,camera)
   }
   frame(performance.now())

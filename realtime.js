@@ -44,7 +44,7 @@ export function attachGame(server,{lanUrl=null, local=false}={}) {
             if(!p) throw Error('Phiên chơi đã hết hạn.')
             const old=sockets.get(p)
             if(old) {
-              send(old,{type:'exit',message:'Mèo này đã vào phòng ở thẻ khác.'})
+              send(old,{type:'exit',message:'Bạn đã vào phòng ở thẻ khác.'})
               old.close()
             }
             player=p

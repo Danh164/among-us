@@ -1,14 +1,14 @@
-# Mèo Nội Gián
+# Thế Giới Động Vật
 
-Game suy luận ẩn vai bằng tiếng Việt cho 4–10 người trên trình duyệt. Mỗi người dùng một máy tính hoặc điện thoại. Phòng có thể thêm mèo máy để đủ người.
+Game suy luận ẩn vai bằng tiếng Việt cho 4–10 người trên trình duyệt. Mỗi người dùng một máy tính hoặc điện thoại. Phòng có thể thêm bot để đủ người.
 
 ## Chơi trên Mac
 
 Nhấp đúp **Choi Meo Noi Gian.command** trong thư mục game. Nếu máy chủ đã chạy, tệp này mở game trong trình duyệt. Nếu mở máy chủ mới, hãy giữ cửa sổ Terminal đó trong khi chơi. Nhấn Control + C để dừng máy chủ.
 
-1. Chọn mèo, nhập tên rồi bấm **Tạo phòng**. Muốn thử một mình, chọn **Chơi thử với máy**.
+1. Chọn một trong 12 loài bằng mũi tên hoặc chạm chân dung để mở bảng chọn, nhập tên rồi bấm **Tạo phòng**. Muốn thử một mình, chọn **Chơi thử với máy**.
 2. Kết nối bạn bè vào cùng Wi-Fi. Dùng **Sao chép liên kết** hoặc cho bạn quét QR trong phòng chờ. Nếu đã mở trang game trên cùng máy chủ, chọn **Vào phòng** và nhập mã 5 ký tự.
-3. Chủ phòng chọn bản đồ và số nhiệm vụ mỗi thủy thủ, rồi bấm **Bắt đầu**. Khi chưa đủ 4 mèo, **Bắt đầu với bot** sẽ bổ sung mèo máy cho đủ 5. Chủ phòng cũng có thể thêm hoặc mời từng mèo rời phòng trước khi chơi.
+3. Chủ phòng chọn bản đồ và số nhiệm vụ mỗi thủy thủ, rồi bấm **Bắt đầu**. Khi chưa đủ 4 người, **Bắt đầu với bot** sẽ bổ sung bot cho đủ 5. Chủ phòng cũng có thể thêm hoặc mời từng người rời phòng trước khi chơi.
 4. Khi ván kết thúc, chủ phòng có thể chọn **Chơi tiếp** để quay lại phòng chờ.
 
 Nếu điện thoại không kết nối được, hãy kiểm tra các máy có cùng mạng nội bộ và có thể thấy nhau. Một số mạng Wi-Fi khách chặn kết nối giữa các thiết bị. Địa chỉ localhost chỉ dùng trên máy chạy game. Với máy nhiều card mạng, dùng địa chỉ IP của máy chủ trên mạng Wi-Fi đang chia sẻ, kèm cổng 3000. Cho phép kết nối đến Node.js trên mạng tin cậy nếu macOS hỏi.
@@ -17,7 +17,7 @@ Nếu điện thoại không kết nối được, hãy kiểm tra các máy có
 
 Mặc định mỗi thủy thủ nhận 4 nhiệm vụ ngẫu nhiên ở **Vịnh San Hô**. Chủ phòng có thể đổi thành 3 hoặc 5 nhiệm vụ trong phòng chờ.
 
-Trình duyệt hỗ trợ WebGL 2 sẽ hiển thị mèo và địa hình 3D. Các máy khác dùng bản đồ nhìn từ trên xuống với cùng tọa độ và luật chơi nên vẫn có thể vào cùng phòng.
+Trình duyệt hỗ trợ WebGL 2 sẽ hiển thị nhân vật và địa hình 3D. Các máy khác dùng bản đồ nhìn từ trên xuống với cùng tọa độ và luật chơi nên vẫn có thể vào cùng phòng.
 
 Mở **Cài đặt** ở góc trên bên phải để đổi **Đồ họa 3D** ngay cả khi đang chơi. Trình duyệt ghi nhớ lựa chọn.
 
@@ -42,9 +42,9 @@ Nhấn **M** hoặc chạm bản đồ nhỏ, chọn **Lối tắt** và chạm 
 
 - Cổng xanh dành cho cả hai phe, hồi sau 16 giây.
 - Lỗ cống và hầm tím dành riêng cho nội gián, hồi sau 20 và 24 giây tương ứng.
-- Tất cả lối tắt dùng chung thời gian hồi của từng mèo. Cửa mở sau 6 giây đầu của mỗi lượt chơi. Mèo ma không dùng được lối tắt.
+- Tất cả lối tắt dùng chung thời gian hồi của từng người. Cửa mở sau 6 giây đầu của mỗi lượt chơi. Hồn ma không dùng được lối tắt.
 
-Mỗi bản đồ có 16 trò ở 8 trạm. Máy chủ chọn mỗi trạm tối đa một lần cho từng mèo và giữ nguyên loại trò suốt ván. Khi chơi 4 nhiệm vụ, bạn nhận 2 trò ở mỗi cột dưới đây. Tên trạm trong bảng lấy từ Vịnh San Hô.
+Mỗi bản đồ có 16 trò ở 8 trạm. Máy chủ chọn mỗi trạm tối đa một lần cho từng người và giữ nguyên loại trò suốt ván. Khi chơi 4 nhiệm vụ, bạn nhận 2 trò ở mỗi cột dưới đây. Tên trạm trong bảng lấy từ Vịnh San Hô.
 
 | Trạm | Trò thứ nhất | Trò thứ hai |
 | --- | --- | --- |
@@ -59,9 +59,9 @@ Mỗi bản đồ có 16 trò ở 8 trạm. Máy chủ chọn mỗi trạm tối
 
 ## Luật và điều khiển
 
-- **Thủy thủ** thắng khi cả đội hoàn tất nhiệm vụ hoặc loại hết nội gián. Mèo ma vẫn có thể hoàn thành nhiệm vụ.
-- **Nội gián** có thể tạo sương mù trong 10 giây và ra tay khi đến gần thủy thủ. Viền đỏ cho biết mục tiêu. Phe này thắng khi số nội gián còn sống bằng hoặc nhiều hơn số thủy thủ còn sống. Từ 7 mèo có 2 nội gián.
-- **Họp tàu** bằng cách báo dấu vết hoặc đến la bàn ở trung tâm bản đồ để gọi họp. Mỗi mèo có một lần rung chuông mỗi ván. Người sống có tối đa 45 giây để nhắn tin và bỏ một phiếu. Mèo có nhiều phiếu nhất bị loại nếu không hòa và vượt số phiếu bỏ qua. Mèo ma chỉ theo dõi.
+- **Thủy thủ** thắng khi cả đội hoàn tất nhiệm vụ hoặc loại hết nội gián. Hồn ma vẫn có thể hoàn thành nhiệm vụ.
+- **Nội gián** có thể tạo sương mù trong 10 giây và ra tay khi đến gần thủy thủ. Viền đỏ cho biết mục tiêu. Phe này thắng khi số nội gián còn sống bằng hoặc nhiều hơn số thủy thủ còn sống. Từ 7 người có 2 nội gián.
+- **Họp tàu** bằng cách báo dấu vết hoặc đến la bàn ở trung tâm bản đồ để gọi họp. Mỗi người có một lần rung chuông mỗi ván. Người sống có tối đa 45 giây để nhắn tin và bỏ một phiếu. Người có nhiều phiếu nhất bị loại nếu không hòa và vượt số phiếu bỏ qua. Hồn ma chỉ theo dõi.
 
 | Thao tác | Bàn phím |
 | --- | --- |
@@ -86,7 +86,7 @@ Nhạc nhỏ dần khi giải nhiệm vụ và khi cả đội thảo luận. Nh
 
 Vùng ngoài tầm nhìn tối dần theo khoảng cách. Khi có sương, vùng sáng của thủy thủ thu hẹp, nhưng bạn vẫn xem được bản đồ nhỏ và các nút hành động.
 
-Trên cả sáu bản đồ, khi còn hơn 2 giây sương, thủy thủ còn sống có thể nhấn **G** hoặc chọn **Tới đèn** để tự đi tới chuông ở trung tâm. Nếu đã ở gần, chọn **Thắp đèn**. Đứng yên 2 giây để khôi phục tầm nhìn cho cả đội. Di chuyển, bị hạ, mất kết nối hoặc có cuộc họp sẽ ngắt thao tác. Thắp đèn không tiêu hao lượt gọi họp. Một mèo máy đi ngang chuông cũng có thể giúp sau 3 giây đầu.
+Trên cả sáu bản đồ, khi còn hơn 2 giây sương, thủy thủ còn sống có thể nhấn **G** hoặc chọn **Tới đèn** để tự đi tới chuông ở trung tâm. Nếu đã ở gần, chọn **Thắp đèn**. Đứng yên 2 giây để khôi phục tầm nhìn cho cả đội. Di chuyển, bị hạ, mất kết nối hoặc có cuộc họp sẽ ngắt thao tác. Thắp đèn không tiêu hao lượt gọi họp. Một bot đi ngang chuông cũng có thể giúp sau 3 giây đầu.
 
 ## Chạy bằng Terminal
 
@@ -109,4 +109,4 @@ Dữ liệu phòng hiện nằm trong bộ nhớ của một tiến trình. Nế
 
 ## Tài nguyên
 
-Tranh tiêu đề, boong tàu và Vịnh San Hô được tạo bằng ImageGen. [Mô tả tạo tranh](ART.md). Nhạc nền *Truy đuổi trên vịnh* và các hiệu ứng sử dụng âm thanh tạo bằng Sound. Bản nhạc đã được cắt và nối để phát lặp trong 68 giây. Tiếng bấm và tiếng thưởng được cắt từ `public/art/sounds.wav` và ghép cùng bốn đoạn nhạc báo mới trong `public/art/signals.mp3`. Mô hình 3D dùng Three.js. Giao diện và chế độ dự phòng dùng hình mèo và biểu tượng SVG.
+Tranh tiêu đề, boong tàu và Vịnh San Hô được tạo bằng ImageGen. [Mô tả tạo tranh](ART.md). Nhạc nền *Truy đuổi trên vịnh* và các hiệu ứng sử dụng âm thanh tạo bằng Sound. Bản nhạc đã được cắt và nối để phát lặp trong 68 giây. Tiếng bấm và tiếng thưởng được cắt từ `public/art/sounds.wav` và ghép cùng bốn đoạn nhạc báo mới trong `public/art/signals.mp3`. Mô hình 3D dùng Three.js. Giao diện và chế độ dự phòng dùng hình nhân vật và biểu tượng SVG.

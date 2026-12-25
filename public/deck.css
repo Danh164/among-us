@@ -16,14 +16,14 @@ body.play{overflow:hidden;overscroll-behavior:none}
 #shade.fog:after{opacity:1}
 .actor,.remains,.falling{position:absolute;top:0;left:0;pointer-events:none}
 .actor .sprite{position:absolute;bottom:-1px;width:68px;left:-34px;transform-origin:50% 95%}
-.flipped .sprite .cat{transform:scaleX(-1)}
+.flipped .sprite .animal{transform:scaleX(-1)}
 .actor i,#destination{position:absolute;top:-11px;left:-30px;width:60px;height:17px;background:#591e1666;border-radius:50%}
 .actor.local i{background:#03dddfc4;border:2px solid #fff;box-shadow:0 0 5px #128aad}
 .actor strong{position:absolute;white-space:nowrap;left:var(--offset,0px);transform:translateX(-50%);bottom:72px;color:#fff;background:#101f40ed;font-size:12px;padding:2px 7px;border-radius:9px;font-weight:1000;box-shadow:0 2px 2px #14113552;border:1px solid #ffffff55}
 .actor.local strong{background:linear-gradient(#236088,#112d57);color:#ffeba1;border-color:#ffda6a;box-shadow:0 0 0 1.5px #291e38,0 3px 5px #25133944}
 .actor.local strong:after{content:"";position:absolute;bottom:-6px;left:calc(50% - 5px - var(--offset,0px));border:5px solid transparent;border-top-color:#ffdb60;border-bottom:none}
 .actor.bad strong{background:#991d3a}
-.actor.target .cat{filter:drop-shadow(2px 0 #ff2037) drop-shadow(-2px 0 #ff2037) drop-shadow(0 2px #ff2037) drop-shadow(0 -2px #ff2037)}
+.actor.target .animal{filter:drop-shadow(2px 0 #ff2037) drop-shadow(-2px 0 #ff2037) drop-shadow(0 2px #ff2037) drop-shadow(0 -2px #ff2037)}
 .actor.target strong{background:#ce1032;outline:2px solid white;box-shadow:0 0 0 4px #a30a32,0 0 15px 5px #ff254eaa}
 .actor.ghost .sprite{bottom:10px;left:-40px;width:80px;animation:floaty 2.7s ease-in-out infinite}
 .actor.ghost .spirit{width:100%;height:auto;opacity:.91}
@@ -334,14 +334,14 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 }
 
 /* The origin is at the victim's paws, both on the map and in close-up. */
-.impact,.impact .cat{overflow:visible}
-.impact .cat{width:142px;height:144px}
+.impact,.impact .animal{overflow:visible}
+.impact .animal{width:142px;height:144px}
 .impact .wound,.severed .impact .eyes{display:none}
 .severed .impact .wound{display:block}
 .falling,.remains{width:0;height:0;z-index:2050}
 :is(.remains,.falling) .impact{position:absolute;left:-105px;top:-125px;width:210px;height:160px}
 .in-3d :is(.remains,.falling){scale:1 1.36}
-.in-3d .falling .cat{display:none}
+.in-3d .falling .animal{display:none}
 .remains>svg:last-child{position:absolute;top:-79px;left:-15px;filter:drop-shadow(0 2px 2px #250420);color:white;fill:#ec153e}
 .afterlife .remains>svg:last-child{display:none}
 .afterlife .remains{z-index:0;transition:opacity .2s}

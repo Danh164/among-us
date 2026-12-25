@@ -1,4 +1,4 @@
-import {cat,ghostCat} from './art.js'
+import {animal,ghostAnimal} from './art.js'
 import {clamp} from './rules.js'
 
 const unit=t=>clamp(t,0,1)
@@ -28,8 +28,8 @@ const blade=`<g class="blade" transform="translate(0 -45) rotate(-13)">
 function illustration(skin,animated,soul=false) {
   return `<svg class="impact" viewBox="-210 -250 420 320" aria-hidden="true">
     ${pool}
-    <g transform="translate(-71 -142)">${cat(skin,true)}</g>
-    ${soul?`<g class="soul" opacity="0">${ghostCat(skin)}</g>`:''}
+    <g transform="translate(-71 -142)">${animal(skin,true)}</g>
+    ${soul?`<g class="soul" opacity="0">${ghostAnimal(skin)}</g>`:''}
     ${animated?`<g class="spray">${Array.from({length:30},(_,i)=>
       `<path fill="${i%7===0?'#ffdf75':i%3?'#e30831':'#880926'}" d="M-16 0Q6 -6 6 0T-16 0"/>`).join('')}</g>${blade}`:''}
   </svg>`
@@ -37,7 +37,7 @@ function illustration(skin,animated,soul=false) {
 
 function rig(el) {
   return {
-    el,head:el.querySelector('.cat-head'),body:el.querySelector('.cat-body'),
+    el,head:el.querySelector('.animal-head'),body:el.querySelector('.animal-body'),
     pool:el.querySelector('.pool'),blade:el.querySelector('.blade'),
     spray:el.querySelector('.spray'),soul:el.querySelector('.soul'),
     drops:[...el.querySelectorAll('.spray path')].map((drop,i)=>({

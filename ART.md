@@ -1,6 +1,10 @@
-# Mèo Nội Gián
+# Thế Giới Động Vật
 
-Ba ảnh nền được tạo bằng công cụ ImageGen tích hợp. Các mô tả gốc được giữ dưới đây để tiện chỉnh sửa sau này.
+Các ảnh nền được tạo bằng công cụ ImageGen tích hợp. Các mô tả gốc được giữ dưới đây để tiện chỉnh sửa sau này.
+
+## public/art/animals.png
+
+Tranh trang chủ Thế Giới Động Vật được tạo bằng ImageGen từ bản gốc title.png, với thuyền trưởng mèo, hoa tiêu thỏ và hải tặc gấu trúc.
 
 ## public/art/title.png
 

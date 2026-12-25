@@ -24,10 +24,10 @@ test('Giới hạn phòng, tên trùng và quyền chủ phòng',()=>{
   room.action(friend,{type:'start',fill:true},start)
   assert.equal(room.players.length,2)
   assert.equal(room.phase,'lobby')
-  assert.throws(()=>room.start(start),/4 mèo/)
+  assert.throws(()=>room.start(start),/4 người/)
   for(let i=2;i<MAX;i++) room.addBot()
   assert.equal(new Set(room.players.map(p=>p.skin)).size,MAX)
-  assert.throws(()=>room.join({name:'Khác'}),/10 mèo/)
+  assert.throws(()=>room.join({name:'Khác'}),/10 người/)
   room.disconnect(host,start)
   room.tick(start+6500,0)
   assert.equal(room.host,friend.id)
@@ -49,7 +49,7 @@ test('Chia vai và không gửi bí mật của mèo khác',()=>{
     assert.equal(view.progress.total,crew.length*TASKS)
   }
 })
-test('Tầm nhìn, sương mù, khoảng cách, hồi chiêu, dấu vết và mèo ma',()=>{
+test('Tầm nhìn, sương mù, khoảng cách, hồi chiêu, dấu vết và hồn ma',()=>{
   const {room,spy,crew:[a,b,c],time}=play()
   Object.assign(spy,center)
   Object.assign(a,center)
@@ -121,7 +121,7 @@ test('Q ưu tiên người đang được đánh dấu nếu vẫn ở trong t�
   room.action(spy,{type:'kill',auto:true,id:crew[2].id},time)
   assert.deepEqual(room.bodies.map(b=>b.id),[crew[2].id])
 })
-test('Q tự chọn lại thủy thủ gần nhất, bỏ qua đồng đội, mèo ma và người đã rời phòng',()=>{
+test('Q tự chọn lại thủy thủ gần nhất, bỏ qua đồng đội, hồn ma và người đã rời phòng',()=>{
   const {room,spy,crew,all,time}=play(9)
   const [far,ghost,left,near,other]=crew
   for(const p of all) Object.assign(p,center)
@@ -199,7 +199,7 @@ test('Nhân chứng thấy cú chém của bot nhưng không nhận danh tính k
   assert.equal(view.players.find(p=>p.id===spy.id).spy,undefined)
   assert.equal(room.frame(witness,time).strikes,undefined)
 })
-test('Kiểm tra câu trả lời của cả 3 trò, mèo ma vẫn góp tiến độ',()=>{
+test('Kiểm tra câu trả lời của cả 3 trò, hồn ma vẫn góp tiến độ',()=>{
   const {room,crew,spy,time}=play(4)
   Object.assign(crew[0],center)
   Object.assign(spy,center)

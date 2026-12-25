@@ -33,7 +33,7 @@ const composite=`
     air+=texture2D(glow,uv0+vec2(r.x,-r.y)).rgb+texture2D(glow,uv0+vec2(-r.x,r.y)).rgb;
     col+=air*.055;
     // Bright gaps in drifting clouds. Project into map space so the shafts
-    // stay above the scenery while the camera follows the cat.
+    // stay above the scenery while the camera follows the animal.
     vec2 world=origin+(uv0-.5)/(scale*pixel);
     float u=dot(world,vec2(.00081,.00054))-.008*elapsed;
     float sky=texture2D(weather,vec2(u,.14)).r;

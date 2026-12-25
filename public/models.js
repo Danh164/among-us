@@ -1,5 +1,5 @@
 import * as T from '/three.module.min.js'
-import {colors} from './art.js'
+import {animals} from './animals.js'
 
 const PI=Math.PI
 const ink='#231c38',gold='#ffbf31',ivory='#fff4d8'
@@ -50,7 +50,7 @@ export class Kit {
 }
 
 // Build rigid pieces in local coordinates. The scenery is instanced by shape,
-// moving parts of the kittens use a single vertex-colored mesh per joint.
+// moving parts of the animals use a single vertex-colored mesh per joint.
 class Parts {
   constructor(kit){this.kit=kit;this.items=[]}
   add(kind,c,x,y,z,w,h=w,d=w,rx=0,ry=0,rz=0){
@@ -116,10 +116,103 @@ class Parts {
     return new T.Mesh(g,this.kit.material)
   }
 }
-function kittenHead(kit,skin){
-  const [fur,stripe,milk]=colors[skin]
+// Ears and markings share the same head coordinates on the living and
+// floating models. Preserve the silhouette even after the coat turns blue.
+function features(h,skin,ghost=false){
+  const {kind,colors:[coat,stripe,milk]}=animals[skin]
+  const fur=ghost?'#b2eeff':coat
+  const pink=ghost?'#a5a7ff':'#ff96aa'
+  for(const s of [-1,1]){
+    switch(kind){
+      case 'rabbit':
+        h.ball(fur,s*26,25,0,8,23,7,0,0,-s*.36)
+        h.ball(pink,s*27,27,5,4.8,16,2.8,0,0,-s*.36)
+        break
+      case 'panda':case 'bear':
+        h.ball(kind==='panda'?stripe:fur,s*25,19,-2,12,12,9)
+        h.ball(stripe,s*26,19,5,7,7,3)
+        if(kind==='panda')h.ball(stripe,s*14,0,19.9,10.8,12,3.8,0,s*.41,s*.48)
+        break
+      case 'dog':
+        h.ball(stripe,s*32,1,0,9.5,20,11,0,0,s*.24)
+        if(s===-1)h.ball(stripe,-14,2,19,12,14,5,0,-.4,-.4)
+        break
+      case 'fox':
+        h.add('cone',stripe,s*27,23,0,15,40,14,0,0,-s*.37)
+        h.add('cone',milk,s*27,21,6,10,26,10,0,0,-s*.37)
+        h.ball(milk,s*18,-10,14,16,6,7,0,s*.57,s*.28)
+        break
+      case 'pig':
+        h.add('cone',fur,s*28,18,-1,13,30,11,0,0,-s*.55)
+        h.ball(pink,s*30,20,5,7,10,4,0,0,-s*.57)
+        break
+      case 'monkey':
+        h.ball(fur,s*32,0,1,11,12,8)
+        h.ball(milk,s*34,0,7,7.5,8,3)
+        break
+      case 'koala':
+        h.ball(fur,s*31,12,-4,15,16,10)
+        h.ball(milk,s*32,12,3,10,11,5)
+        for(const j of [-1,0,1])h.ball(fur,s*(43-Math.abs(j)*2),13+7*j,-2,5)
+        break
+      case 'elephant':
+        h.ball(fur,s*32,1,-5,16,23,10,0,0,-s*.14)
+        h.ball(pink,s*33,1,2,11,17,5)
+        h.add('cone',ivory,s*11,-14,23,3,13,3,PI*.81,0,s*.4)
+        break
+    }
+    if(kind==='penguin'||kind==='monkey')h.ball(milk,s*11,-3,17.6,14,16,7,0,s*.4)
+    if(!ghost){
+      h.ball('#ff8895',s*21,-7,18,4.7,2.4,2.5)
+      h.ball('#ffc4bd',s*21-1,-6.5,20.6,1,.55,.5)
+    }
+  }
+  switch(kind){
+    case 'pig':
+      h.ball('#ff76a5',0,-8,25,10,7,4)
+      for(const s of [-1,1])h.ball('#962e59',s*4,-8,28.8,1.4,2.8,1)
+      return
+    case 'duck':case 'penguin':{
+      const width=kind==='duck'?13:8
+      h.ball('#e35a1d',0,-11,25,width-1,3.3,7)
+      h.ball('#ffab13',0,-7.5,26,width,3.6,8.5)
+      return
+    }
+    case 'elephant':{
+      let prev=[0,-4,22]
+      for(let i=0;i<=8;i++){
+        const p=[i*.14*i,-5-2.2*i,24+.22*i*i], r=6-i*.26
+        h.rod(fur,prev,p,r)
+        h.ball(fur,...p,r)
+        prev=p
+      }
+      h.ball(stripe,9,-22,41,2.5,2,1)
+      return
+    }
+    case 'koala':
+      h.ball(stripe,0,-5,24,6,9,4.5)
+      h.ball('#847e93',-1.5,-2,28,1.7,2,.6)
+      return
+  }
+  if(ghost)return
+  h.ball(milk,0,-10,21,13,8,6)
+  if(kind==='monkey'){
+    for(const s of [-1,1])h.ball(ink,s*2,-6,26.6,.75,1,.65)
+  }else{
+    h.ball(kind==='rabbit'?'#f45c80':ink,0,-6.5,26.6,4.4,3,2.4)
+    h.ball('#ffbfac',-1.3,-5.6,28.8,1,.6,.5)
+  }
+  for(const s of [-1,1])h.rod(ink,[0,-13,26.9],[s*5,-11,26.4],.78)
+}
+function animalHead(kit,skin){
+  const {kind,colors:[fur,stripe,milk]}=animals[skin]
   const h=kit.parts()
   h.ball(fur,0,0,0,33,25,25)
+  if(kind!=='cat'){
+    features(h,skin)
+    hat(h,skin)
+    return h.mesh()
+  }
   for(const sign of [-1,1]){
     const x=sign*24
     h.add('cone',fur,x,24,4,14,38,13,0,0,-sign*.26)
@@ -146,8 +239,8 @@ function kittenHead(kit,skin){
   return h.mesh()
 }
 function hat(h,skin){
-  const [,,,scarf,dark]=colors[skin]
-  const sailor=[1,4,8].includes(skin), captain=[5,6,9].includes(skin)
+  const {hat:style,colors:[,,,scarf,dark]}=animals[skin]
+  const sailor=style==='sailor', captain=style==='captain'
   if(sailor) {
     h.ball(ivory,0,23,-1,24,10,21)
     h.drum(scarf,0,19,0,23,6)
@@ -191,7 +284,7 @@ function hat(h,skin){
 }
 
 // A single translucent shell keeps the face clear, with a tapered lower
-// half that can drift behind the cat independently of its heading.
+// half that can drift behind the animal independently of its heading.
 function spirit(kit,skin){
   const group=new T.Group()
   const profile=[[0,-54],[4,-53],[8,-51],[11,-48],[14,-44],[16,-38],[18,-31],
@@ -226,16 +319,20 @@ function spirit(kit,skin){
       }`
   }))
   const details=kit.parts()
+  const {kind,colors}=animals[skin]
+  if(kind!=='cat')features(details,skin,true)
   for(const sign of [-1,1]){
-    details.add('cone','#bbffff',sign*23,20,0,12,32,11,0,0,-sign*.32)
-    details.add('cone','#8998ff',sign*24,21,5,8,19,7,0,0,-sign*.32)
-    details.ball('#211c54',sign*13,-2,21,5.9,7.9,2.8)
-    details.ball('#75ffff',sign*13-1.25,.1,23.6,2)
-    details.ball(colors[skin][0],sign*21,-8,17,4.1,1.9,1.2)
-    for(const y of [-8,-4])details.rod('#eeffff',[sign*25,y,16],[sign*37,y+(y===-8?-4:3),18],.95)
+    if(kind==='cat'){
+      details.add('cone','#bbffff',sign*23,20,0,12,32,11,0,0,-sign*.32)
+      details.add('cone','#8998ff',sign*24,21,5,8,19,7,0,0,-sign*.32)
+      for(const y of [-8,-4])details.rod('#eeffff',[sign*25,y,16],[sign*37,y+(y===-8?-4:3),18],.95)
+    }
+    details.ball('#211c54',sign*13,-2,24,5.9,7.9,2.8)
+    details.ball('#75ffff',sign*13-1.25,.1,26.6,2)
+    details.ball(colors[0],sign*21,-8,17,4.1,1.9,1.2)
     details.ball('#ceffff',sign*22,-22,12,5.9,9,6,0,0,sign*.6)
   }
-  details.ball('#28215d',0,-11,21,3.3,4.2,2)
+  if(!['pig','duck','penguin','elephant','koala'].includes(kind))details.ball('#28215d',0,-11,23,3.3,4.2,2)
   hat(details,skin)
   const face=details.mesh()
   face.material=new T.MeshPhongMaterial({vertexColors:true,emissive:0x111436,transparent:true,opacity:.93})
@@ -246,7 +343,7 @@ function spirit(kit,skin){
   glow.renderOrder=-1
   group.add(glow,face,shell)
   const flecks=kit.parts()
-  flecks.add('rim','#fff4a0',0,41,0,18,18,21,1.34)
+  flecks.add('rim','#fff4a0',0,kind==='rabbit'?48:41,0,18,18,21,1.34)
   for(const [x,y] of [[-36,21],[34,-19],[-23,-41],[24,32]]){
     flecks.ball('#ffffff',x,y,5,1.2,5.4,1)
     flecks.ball('#afffff',x,y,5,4.1,1.1,1)
@@ -305,9 +402,38 @@ function footRing(){
   return mesh
 }
 
-export class Kitten {
+function makeTail(kit,{kind,colors:[fur,stripe,milk]}){
+  const tail=kit.parts()
+  if(kind==='cat'||kind==='monkey'||kind==='pig'){
+    let last=[0,0,0]
+    const count=kind==='cat'?9:15
+    const radius=kind==='cat'?5.2:kind==='monkey'?3.3:1.9
+    for(let i=1;i<=count;i++){
+      const a=i*(kind==='cat'?.29:.37)
+      const p=kind==='cat'?[16*(1-Math.cos(a)),19*(1-Math.cos(a))-9*Math.sin(a),-i*2]:
+        [i*1.2+11*(1-Math.cos(a)),12*(1-Math.cos(a))-8*Math.sin(a),-10-i*.7]
+      const c=kind==='cat'?(i>=8?milk:i%3===0?stripe:fur):stripe
+      tail.rod(c,last,p,radius)
+      tail.ball(c,...p,radius+.1)
+      last=p
+    }
+  }else if(kind==='fox'||kind==='dog'){
+    const size=kind==='fox'?11:6
+    tail.ball(fur,14,7,-12,23,size,size,0,.57,.49)
+    tail.ball(milk,29,17,-22,10,size*.73,size*.73,0,.58,.65)
+  }else if(kind==='elephant'){
+    tail.rod(fur,[0,3,-5],[9,-6,-17],1.5)
+    tail.ball(stripe,10,-7,-18,3,4,3)
+  }else{
+    tail.ball(kind==='rabbit'?milk:fur,-4,0,-9,7,7,8)
+  }
+  return tail.mesh()
+}
+export class AnimalModel {
   constructor(kit,skin){
-    const [fur,stripe,milk,scarf]=colors[skin]
+    const {kind,colors:[fur,stripe,milk,scarf]}=animals[skin]
+    this.bird=kind==='duck'||kind==='penguin'
+    this.hops=kind==='rabbit'
     this.kit=kit
     this.skin=skin
     this.group=new T.Group()
@@ -334,7 +460,7 @@ export class Kitten {
     this.ribbon=ribbon.mesh()
     this.ribbon.position.set(-14,36,-11)
     this.body.add(this.ribbon)
-    this.head=kittenHead(kit,skin)
+    this.head=animalHead(kit,skin)
     const eyes=kit.parts()
     for(const side of [-1,1]){
       const x=side*13
@@ -353,21 +479,18 @@ export class Kitten {
     this.paws=[]
     for(const side of [-1,1]){
       const pair=kit.parts()
-      pair.ball(milk,side*11,7,4,10,7.5,12)
-      pair.ball(fur,side*19,25,6,7,10,7,0,0,side*.38)
-      pair.ball(milk,side*21,19,8,6,5,6)
+      const paw=kind==='panda'?stripe:milk
+      pair.ball(this.bird?'#ff9420':paw,side*11,7,4,10,this.bird?5:7.5,this.bird?15:12)
+      if(this.bird)pair.ball(fur,side*19,24,3,6,14,8,0,0,side*.42)
+      else {
+        pair.ball(kind==='panda'?stripe:fur,side*19,25,6,7,10,7,0,0,side*.38)
+        pair.ball(paw,side*21,19,8,6,5,6)
+      }
       const joint=pair.mesh()
       this.paws.push(joint)
       this.body.add(joint)
     }
-    const tail=kit.parts()
-    let last=[0,0,0]
-    for(let i=1;i<=9;i++){
-      const a=i*.29,p=[16*(1-Math.cos(a)),19*(1-Math.cos(a)) - 9*Math.sin(a),-i*2]
-      const c=i>=8?milk:i%3===0?stripe:fur
-      tail.rod(c,last,p,5.2);tail.ball(c,...p,5.3);last=p
-    }
-    this.tail=tail.mesh()
+    this.tail=makeTail(kit,animals[skin])
     this.tail.position.set(4,17,-9)
     this.body.add(this.tail)
     this.shadow=new T.Mesh(new T.PlaneGeometry(99,99),new T.MeshBasicMaterial({color:0x160d2e,map:kit.shadow,transparent:true,opacity:.54,depthWrite:false}))
@@ -434,8 +557,8 @@ export class Kitten {
     const run=running?1:0
     this.body.rotation.x+=(.115*run-this.body.rotation.x)*(1-Math.exp(-dt*12))
     this.body.scale.y=1+run*(lift-.5)*.038
-    this.body.position.y=running?Math.abs(s)*4:s*1.2
-    this.body.rotation.z=running?s*.053:0
+    this.body.position.y=running?lift*(this.hops?8:4):s*1.2
+    this.body.rotation.z=running?s*(this.bird?.11:.053):0
     this.head.rotation.x=-.56+Math.cos(this.phase)*.024
     this.head.rotation.z=running?-.04*s:.03*Math.sin(this.phase*.52)
     this.ribbon.rotation.z=.23-run*.37+Math.sin(this.phase-.6)*.17
@@ -443,7 +566,7 @@ export class Kitten {
     this.shadow.material.opacity=.61-lift*.12
     this.tail.rotation.y=-.35+.30*s
     this.paws.forEach((p,i)=>{
-      const stride=running?(i?1:-1)*s:0
+      const stride=running?(i||this.hops?1:-1)*s:0
       p.position.z=stride*8
       p.position.y=Math.max(0,stride*6)
     })
