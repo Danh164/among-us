@@ -2,6 +2,10 @@
 
 Các ảnh nền được tạo bằng công cụ ImageGen tích hợp. Các mô tả gốc được giữ dưới đây để tiện chỉnh sửa sau này.
 
+## public/art/ai-la-noi-gian.png
+
+ImageGen đã thay chữ trên tranh animals.png thành “AI LÀ NỘI GIÁN?” và giữ bố cục cho màn hình ngang và dọc. Biểu tượng trình duyệt trong public/favicon.svg được vẽ theo gấu trúc hải tặc trên tranh. Hai tệp favicon.ico và apple-touch-icon.png được kết xuất từ hình SVG này.
+
 ## public/art/animals.png
 
 Tranh trang chủ Thế Giới Động Vật được tạo bằng ImageGen từ bản gốc title.png, với thuyền trưởng mèo, hoa tiêu thỏ và hải tặc gấu trúc.
