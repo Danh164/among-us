@@ -6,6 +6,7 @@ import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
 import {MAX,MIN,maps} from './rules.js'
 import {showDeck,pauseDeck,leaveDeck,deckAction,preloadStage} from './deck.js'
 import {showStrike,closeStrike} from './strikes.js'
+import {visits} from './visits.js'
 
 const app=$('#app')
 const mapBadges={
@@ -27,6 +28,7 @@ const now=()=>Date.now()+offset
 const player=id=>state.players.find(p=>p.id===id)
 const me=()=>player(state.me)
 const amHost=()=>state.me===state.host
+const stats=visits(send)
 try {session=JSON.parse(sessionStorage.session)} catch {}
 if(invitation && invitation!==session?.code) session=null
 function controls(){
@@ -76,7 +78,8 @@ function home() {
           `${btn('create','Tạo phòng','plus')}${btn('showJoin','Vào phòng','enter','aqua')}`}
       </section>
       ${!joinScreen?btn('practice','Chơi thử với máy','bot','navy demo'):''}
-    </div>`
+    </div>
+    <button id="stats-choice" data-act="stats-choice">Thống kê lượt chơi · ${stats.enabled?'Bật':'Tắt'}</button>`
   const portrait=$('#avatar')
   preloadStage().then(m=>m?.previewKitten(portrait)).catch(()=>{})
   $('#sparkles').innerHTML=[[19.5,9.1],[49.1,9],[2.3,80],[14.5,95],[44.3,50.5],[38,24.4],[52,81]].map(([x,y],i)=>`<i style="left:${x}%;top:${y}%;animation-delay:-${i*.508}s"></i>`).join('')
@@ -96,6 +99,7 @@ function help(){
   <div class="tip">${cat(1)}<div><h3>Thủy thủ</h3>Làm nhiệm vụ tại các dấu <b>!</b> màu vàng. Mỗi trạm có hai trò. Mỗi ván, bạn nhận 3 đến 5 nhiệm vụ theo lựa chọn của chủ phòng. Cả đội làm xong hoặc loại hết nội gián là thắng. Khi thành ma, bạn vẫn làm được nhiệm vụ.</div></div>
   <div class="tip">${cat(2)}<div><h3>Nội gián</h3>Gây sương mù để che mắt, áp sát và hạ thủy thủ. Bạn thắng khi số nội gián còn sống bằng hoặc nhiều hơn thủy thủ. Từ 7 mèo sẽ có 2 nội gián. Chỉ nội gián có thể chui lỗ cống và dùng đường ngầm tím.</div></div>
   <p><b>Di chuyển</b> bằng WASD, phím mũi tên hoặc chạm điểm đến. Dùng cần điều khiển trên điện thoại. Chạm tên nhiệm vụ để tự tới trạm hoặc nhấn E khi đứng gần. Phím M mở bản đồ, phím cách giúp tăng tốc. Dùng Q để ra tay, F để tạo sương.</p>
+  <p><b>Phá sương</b> · Thủy thủ nhấn G hoặc chạm Tới đèn để tự chạy về chuông. Đứng yên 2 giây để thắp đèn và xua sương cho cả đội. Di chuyển sẽ ngắt thao tác.</p>
   <p><b>Lối tắt</b> · Mở bản đồ (M), chọn Lối tắt rồi chạm một cửa để đi tới. Bấm V hoặc nút hành động để sang cửa cùng chữ. Cả hai phe đều có thể dùng cổng xanh trên Trạm Tinh Vân, Đảo Băng và Miệng Núi Lửa.</p>
   <p><b>Họp tàu</b> bằng cách báo dấu vết (R) hoặc rung chuông ở la bàn giữa tàu một lần mỗi ván. Chat và bỏ phiếu trong 45 giây. Nếu hòa hoặc đa số bỏ qua, không ai bị loại.</p>
   ${btn('close','Đã hiểu','check')}`,'help')
@@ -103,6 +107,13 @@ function help(){
 function send(m){
   if(ws?.readyState===1) ws.send(JSON.stringify(m))
   else if(!session) toast('Chưa kết nối được máy chủ.')
+}
+function statsChoice(){
+  dialog(`<h2>Thống kê lượt chơi</h2>
+    <p>Để cải thiện game, quản trị viên xem tên mèo khi bạn vào phòng, thời điểm truy cập, số lần vào phòng, số ván, bản đồ và thời gian chơi.</p>
+    <p>Game dùng mã ngẫu nhiên trên trình duyệt này để nhận biết lần quay lại. Thống kê bỏ qua thời gian ẩn thẻ và không lưu tin nhắn hay địa chỉ IP.</p>
+    <p>${stats.enabled?'Tắt để ngừng gửi và xóa mã trên máy. Các lượt đã ghi vẫn được giữ.':'Bạn đang tắt thống kê trên máy này.'}</p>
+    ${btn('toggle-stats',stats.enabled?'Tắt thống kê':'Bật thống kê','',stats.enabled?'navy':'gold')}`,'stats-choice')
 }
 function sendAction(m,act=m.type,id) {
   if(ws?.readyState!==1||app.inert) return false
@@ -139,14 +150,15 @@ function connect(initial) {
   },requestTimeout)
   sock.onopen=()=>{
     if(sock!==ws) return
-    if(session) send({type:'resume',...session})
-    else send(initial)
+    const hello=session?{type:'resume',...session}:initial
+    send({...hello,visitor:stats.identity()})
   }
   sock.onmessage=e=>{
     if(sock!==ws) return
     const m=JSON.parse(e.data)
     acknowledge(m.acks)
     if(m.type==='session') {
+      stats.room(true)
       session={code:m.code,token:m.token,lan:m.lan}
       sessionStorage.session=JSON.stringify(session)
       if(initial?.practice) send({type:'start',fill:true})
@@ -188,6 +200,7 @@ function connect(initial) {
   }
 }
 function exit(rejoin=false) {
+  stats.room(false)
   clearTimeout(retry)
   clearTimeout(connectTimer)
   clearLoading()
@@ -434,6 +447,12 @@ document.addEventListener('click',e=>{
     case 'back':joinScreen=false;home();break
     case 'create':case 'join':case 'practice':enter(act);break
     case 'help':help();break
+    case 'stats-choice':statsChoice();break
+    case 'toggle-stats':
+      stats.toggle()
+      $('#stats-choice').textContent='Thống kê lượt chơi · '+(stats.enabled?'Bật':'Tắt')
+      closeDialog()
+      break
     case 'close':closeDialog();break
     case 'leave':dialog(`<h2>Rời phòng?</h2><p>${state.phase==='lobby'?'Bạn có thể tham gia lại trước khi tàu khởi hành.':'Bạn sẽ không thể quay lại ván này.'}</p>${btn('exit','Rời phòng','exit','red')}${btn('close','Ở lại','','plain')}`);break
     case 'cancelReconnect':case 'exit':exit();break

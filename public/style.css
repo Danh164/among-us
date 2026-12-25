@@ -448,3 +448,10 @@ body:is(.reveal,.end,.tally) #app{animation:arrival .38s ease-out}
  #sparkles i,.dot.me:before{display:none}
  #walk-tip{animation:fade 7s step-end forwards!important}
 }
+
+#stats-choice{position:absolute;left:18px;bottom:max(14px,env(safe-area-inset-bottom));padding:7px 12px;border-radius:18px;
+  color:#edfcff;background:#0b234dd9;border:1px solid #8bcddd88;font-size:13px;font-weight:800}
+.stats-choice p{text-align:left}
+@media(orientation:portrait){
+ #stats-choice{position:relative;left:auto;bottom:auto;margin:17px auto 0}
+}

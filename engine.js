@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { maps, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, SPEED, nearest,
+import { maps, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, LIGHT_TIME, SPEED, nearest,
   dist, nearPlace, route, advance, remaining, movement, step, snap, travelDistance, clearLine } from './public/rules.js'
 import {taskAt,turnPipe,validSolution} from './public/tasks.js'
 
@@ -124,6 +124,7 @@ export class Room {
     p.online=false
     p.offlineSince=now
     p.motion=null
+    p.lightUntil=0
     this.dirty=true
   }
   say(p, message) {
@@ -166,7 +167,7 @@ export class Room {
       const angle = 2*Math.PI*i/this.players.length
       Object.assign(p,{x:center.x+135*Math.cos(angle),y:center.y+88*Math.sin(angle),
         motion:null, seq:0, puzzle:null, ready:now+12500, goal:null, botPath:[], wait:0, reportAt:0, suspect:null,
-        boostEnd:0,boostReady:now,passageReady:now+6000,chase:null,repath:0,
+        boostEnd:0,boostReady:now,passageReady:now+6000,lightUntil:0,chase:null,repath:0,
         vote:null, think:now+randomInt(500,2100)})
     })
   }
@@ -199,6 +200,7 @@ export class Room {
     const witnesses=this.players.filter(q=>!q.bot&&q.online&&this.inSight(q,target,now))
     this.strikes.push({id:target.id,attacker:p,witnesses})
     target.alive=false
+    target.lightUntil=0
     target.motion=null
     target.puzzle=null
     p.ready=now+cooldown
@@ -221,6 +223,7 @@ export class Room {
       q.vote=null
       q.motion=null
       q.puzzle=null
+      q.lightUntil=0
       q.speakAt=now+randomInt(1000,4000)
       q.voteAt=now+randomInt(6500,13000)
     })
@@ -319,6 +322,10 @@ export class Room {
       }
       this.moveUntil(p,now)
       p.motion=movement(p,m,this.map,now)
+      if(p.motion&&p.lightUntil){
+        p.lightUntil=0
+        this.dirty=true
+      }
     }
     if(type==='task') this.beginPuzzle(p,m.i,now)
     if(type==='cancel') {p.puzzle=null;this.dirty=true}
@@ -347,6 +354,14 @@ export class Room {
       this.fogEnd=now+10000
       this.fogReady=now+37000
       this.dirty=true
+    }
+    if(type==='light'&&!p.spy&&!p.puzzle&&!p.lightUntil&&this.fogEnd>now+LIGHT_TIME) {
+      this.moveUntil(p,now)
+      if(this.close(p,this.map.center,REACH)){
+        p.motion=null
+        p.lightUntil=now+LIGHT_TIME
+        this.dirty=true
+      }
     }
     if(type==='report') {
       const body=nearest(p,this.bodies.filter(b=>this.close(p,b,REPORT)),REPORT)
@@ -391,6 +406,12 @@ export class Room {
         return
       }
       p.reportAt=0
+      // A nearby crewmate can help after giving human players a head start.
+      if(this.fogEnd-now<7000&&this.fogEnd-now>LIGHT_TIME&&this.close(p,this.map.center,REACH)
+        &&!this.players.some(q=>q.lightUntil)){
+        this.action(p,{type:'light'},now)
+        return
+      }
     }
     if(p.spy&&now>p.ready+1800) {
       const targets=this.players.filter(q=>active(q)&&!q.spy)
@@ -467,8 +488,20 @@ export class Room {
         this.dirty=true
       }
     } else if(this.phase==='play') {
+      for(const p of this.players){
+        if(!p.lightUntil)continue
+        if(!active(p)||!p.online||p.puzzle||p.motion||!this.close(p,this.map.center,REACH)||now>=this.fogEnd){
+          p.lightUntil=0
+          this.dirty=true
+        } else if(now>=p.lightUntil){
+          this.fogEnd=0
+          for(const q of this.players)q.lightUntil=0
+          this.dirty=true
+          break
+        }
+      }
       for(const p of this.players) {
-        if (!p.online) continue
+        if (!p.online||p.lightUntil) continue
         if(p.bot) this.botPlay(p,now,dt)
         else this.moveUntil(p,now)
         if(this.phase!=='play') break
@@ -505,7 +538,7 @@ export class Room {
     if(phase==='play') {
       Object.assign(state,{frame:this.frame(viewer,now),boostReady:viewer.boostReady,boostEnd:viewer.boostEnd,fogEnd:this.fogEnd,bellReady:this.bellReady,bell:viewer.bell,passageReady:viewer.passageReady})
       if(viewer.spy) Object.assign(state,{ready:viewer.ready,fogReady:this.fogReady})
-      else Object.assign(state,{assigned:viewer.assigned,variants:viewer.variants,done:viewer.done,puzzle:viewer.puzzle})
+      else Object.assign(state,{assigned:viewer.assigned,variants:viewer.variants,done:viewer.done,puzzle:viewer.puzzle,lightUntil:viewer.lightUntil})
     }
     if(phase==='meeting') Object.assign(state,{caller:this.caller,reported:this.reported,place:this.place,vote:viewer.vote})
     if(phase==='tally') Object.assign(state,{out:this.out,counts:this.counts})

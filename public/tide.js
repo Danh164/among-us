@@ -51,6 +51,58 @@ function coast(map,reefs){
   return t
 }
 
+// The fish share a single mesh just above the sea plane. Depth testing
+// hides them under docks and rocks as each school crosses the map.
+function shoals(scene,map,rand,clock){
+  const xyz=[],schools=[],indices=[]
+  const profile=[[-22,9],[-17,0],[-22,-9],[-10,0],[-2,-6],[5,-7],[14,-4],[19,0],[14,4],[5,7],[-2,6],
+    [4,-11],[4,11]]
+  const triangles=[0,1,3,1,2,3,3,4,10,4,5,9,4,9,10,5,6,8,5,8,9,6,7,8,4,11,5,10,9,12]
+  for(let j=0;j<map.height/200;j++){
+    const x=rand()*(map.width+1600),z=j*200+rand()*120
+    const speed=(j%2?1:-1)*(28+rand()*21)
+    for(let i=0;i<4;i++){
+      const start=xyz.length/3,scale=.6+rand()*.57
+      const u=x+i*42,v=z+(i%2?1:-1)*rand()*62
+      for(const [a,b] of profile){
+        xyz.push(a*scale,0,b*scale)
+        schools.push(u,v,speed,i)
+      }
+      for(const n of triangles)indices.push(start+n)
+    }
+  }
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  geometry.setAttribute('school',new T.Float32BufferAttribute(schools,4))
+  geometry.setIndex(indices)
+  const material=new T.ShaderMaterial({
+    uniforms:{clock,span:{value:map.width+1600}},transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`
+      uniform float clock,span;
+      attribute vec4 school;
+      varying float shade;
+      void main(){
+        float v=school.z;
+        float cycle=clock*.42+v;
+        float x=mod(school.x+v*clock,span)-800.;
+        float z=school.y+65.*sin(cycle)+11.*sin(2.*cycle+school.w);
+        vec2 heading=normalize(vec2(v,27.3*cos(cycle)+9.24*cos(2.*cycle+school.w)));
+        float swing=sin(clock*5.2+position.x*.12+school.w);
+        float tail=position.z+swing*5.*smoothstep(0.,23.,-position.x);
+        vec2 p=vec2(x,z)+position.x*heading+tail*vec2(-heading.y,heading.x);
+        shade=.37+.12*sin(cycle*1.6+school.w);
+        gl_Position=projectionMatrix*viewMatrix*vec4(p.x,-92.,p.y,1.);
+      }`,
+    fragmentShader:`
+      varying float shade;
+      void main(){gl_FragColor=vec4(.012,.11,.22,shade);}`
+  })
+  material.forceSinglePass=true
+  const fish=new T.Mesh(geometry,material)
+  fish.frustumCulled=false
+  scene.add(fish)
+}
+
 export function tide(scene,map,p,reefs,rand){
   const uniforms={
     field:{value:ripples(rand)},shore:{value:coast(map,reefs)},
@@ -113,5 +165,6 @@ export function tide(scene,map,p,reefs,rand){
   const sea=new T.Mesh(new T.PlaneGeometry(9000,9000),material)
   sea.rotation.x=-Math.PI/2;sea.position.set(map.width/2,-96,map.height/2)
   scene.add(sea)
+  if(map.theme==='harbor'||map.theme==='deck'||map.theme==='canal')shoals(scene,map,rand,uniforms.clock)
   return t=>{uniforms.clock.value=t}
 }

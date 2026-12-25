@@ -1,7 +1,7 @@
 import {cat,ghostCat,icon} from './art.js'
 import {$,btn,circle,esc,toast,showTime} from './ui.js'
 import {sound} from './audio.js'
-import {maps,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG,snap,nearPlace,clearLine,canPass,passageNames} from './rules.js'
+import {maps,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG,LIGHT_TIME,snap,nearPlace,clearLine,canPass,passageNames} from './rules.js'
 import {LocalMotion,RemoteMotion} from './motion.js'
 import {Puzzle} from './puzzles.js'
 import {taskAt} from './tasks.js'
@@ -38,6 +38,7 @@ let zoom=1,tx=0,ty=0,lastTime=0,lastMove=0,lastPrediction=0,selection=null
 const actors=new Map()
 const falls=new Map()
 const keys=new Set()
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const byId=id=>s.players.find(q=>q.id===id)
 const task=i=>taskAt(map,i,s.variants)
 const coords=p=>'left:'+p.x+'px;top:'+p.y+'px;'
@@ -46,6 +47,7 @@ const canMove=()=>local&&!s.puzzle&&!$('#modal').open&&chart.hidden
 const navKeys=['a','w','s','d','arrowdown','arrowup','arrowright','arrowleft']
 const actionKeys=[
   {act:'report',key:'R',symbol:'flag',style:'red'},
+  {act:'light',key:'G',symbol:'lantern',style:'aqua'},
   {act:'use',key:'E',symbol:'bell',style:'gold'},
   {act:'passage',key:'V',symbol:'enter',style:'navy'},
   {act:'boost',key:'Space',symbol:'bolt',style:'gold'},
@@ -199,9 +201,10 @@ function setup(){
     <canvas id="playfield" aria-hidden="true"></canvas>
     <div id="world" style="${background};width:${map.width}px;height:${map.height}px">
       ${ramps}<svg id="trail" width="${map.width}" height="${map.height}"><polyline/></svg>
+      <div id="beacon" aria-hidden="true" style="${coords(map.center)}">${icon('lantern',30)}</div>
       <div id="markers"></div><div id="evidence"></div><i id="destination" hidden></i>
     </div>
-    <div id="shade"></div>
+    <div id="shade"></div><div id="sea-mist" aria-hidden="true"></div>
     <section id="objectives"></section>
     <button id="mini" data-act="chart" aria-label="Bản đồ (M)" aria-keyshortcuts="M"><span style="${background}"></span>
       <b>${icon('map',16)}<span id="place"></span><kbd>M</kbd></b></button>
@@ -293,7 +296,28 @@ export function showDeck(next,old,dispatch,clock) {
     stop()
     chart.hidden=true
   }
-  if(!start&&old.done?.length<s.done?.length) {toast('Hoàn thành nhiệm vụ!');sound('reward')}
+  if(!start&&old.done?.length<s.done?.length) {
+    toast('Hoàn thành nhiệm vụ!')
+    sound('reward')
+    if(!reducedMotion.matches){
+      const station=task(s.done.at(-1))
+      for(let i=0;i<10;i++){
+        const angle=i*Math.PI/5
+        const el=document.createElement('i')
+        el.className='reward-star'
+        el.style.cssText=coords(station)+`--dx:${Math.cos(angle)*98}px;--dy:${Math.sin(angle)*72-52}px;animation-delay:${i%3*55}ms`
+        el.onanimationend=()=>el.remove()
+        world.append(el)
+      }
+    }
+  }
+  if(!start&&old.fogEnd>s.now&&s.fogEnd===0){
+    view.litUntil=s.now+2100
+    sound('reward')
+    const el=view.sea
+    el.classList.add('relit')
+    setTimeout(()=>el.classList.remove('relit'),1050)
+  }
   if(!start&&old.passageReady<s.passageReady) {
     stop()
     // Only the server can confirm a teleport. A large delay is not a portal.
@@ -416,10 +440,22 @@ function updateActors(at,t) {
       a.el.classList.toggle('ghost',ghost)
       a.el.querySelector('.sprite').innerHTML=ghost?ghostCat(q.skin):cat(q.skin)
     }
-    a.boosting=isMe&&s.boostEnd>t
+    a.boosting=isMe&&!ghost&&s.boostEnd>t
+    const moved=dist(p,a)
+    if(a.boosting&&!reducedMotion.matches&&at>(a.nextPrint||0)&&moved>.25&&moved<65){
+      const print=document.createElement('span')
+      const angle=Math.atan2(p.x-a.x,a.y-p.y)
+      a.foot=a.foot===1?-1:1
+      print.className='boost-paw'
+      print.style.cssText=coords(a)+`--turn:${angle}rad;--step:${a.foot*9}px`
+      print.innerHTML=icon('paw',20)
+      print.onanimationend=()=>print.remove()
+      world.append(print)
+      a.nextPrint=at+80
+    }
     a.el.classList.toggle('boosting',a.boosting)
     if(Math.abs(p.x-a.x)>.25) a.el.classList.toggle('flipped',p.x<a.x)
-    if(dist(p,a)>.6) a.movingUntil=at+95
+    if(moved>.6) a.movingUntil=at+95
     a.running=at<a.movingUntil
     a.el.classList.toggle('running',a.running)
     a.x=p.x;a.y=p.y
@@ -444,6 +480,9 @@ function updateActors(at,t) {
     view.evidence.children[i].classList.toggle('under-ghost',covered)
   })
 }
+function setHidden(el,hidden){
+  if(el.hidden!==hidden)el.hidden=hidden
+}
 function camera(fog,dt,w,h){
   zoom=Math.max(w/map.width,h/map.height,Math.min(w/1080,h/710),Math.min(1,w/470,h/535))
   if(stage) zoom=clamp(Math.min(w/1060,h/660),Math.min(.9,w/430,h/435),1.7)
@@ -462,21 +501,25 @@ function camera(fog,dt,w,h){
     view.shadeZoom=zoom
   }
   shade.classList.toggle('fog',fog)
-  shade.hidden=!self.alive
+  setHidden(shade,!self.alive)
   shade.style.transform=`translate3d(${x}px,${y}px,0)`
   const dotPosition=pct(pos)
   if(view.dotPosition!==dotPosition) {
     for(const dot of view.dots) dot.style.cssText=dotPosition
     view.dotPosition=dotPosition
   }
-  const place=nearPlace(pos,map)
-  if(view.place.textContent!==place) view.place.textContent=place
+  if(view.placeX!==pos.x||view.placeY!==pos.y){
+    const place=nearPlace(pos,map)
+    if(view.place.textContent!==place) view.place.textContent=place
+    view.placeX=pos.x;view.placeY=pos.y
+  }
 }
 function actionButton(act,show,label,disabled=false,symbol){
   const b=controls[act]
-  b.hidden=!show
+  setHidden(b,!show)
   if(!show) return
-  b.disabled=disabled||b.hasAttribute('data-pending')
+  const blocked=disabled||b.hasAttribute('data-pending')
+  if(b.disabled!==blocked)b.disabled=blocked
   if(b.dataset.label!==label) {
     b.dataset.label=label
     b.querySelector('span').textContent=label
@@ -510,16 +553,28 @@ function actions(t) {
   gate=map.passages.find(p=>canPass(self,p)&&inRange(p,REACH))
   const passage=showTime(s.passageReady-t)
   actionButton('passage',gate,passage?'Chờ '+passage+'s':gate?.kind==='portal'?'Qua cổng':gate?.kind==='drain'?'Chui cống':'Qua hầm',passage>0)
-  const text=t<s.fogEnd?'Sương mù · '+showTime(s.fogEnd-t)+'s':''
+  const mist=s.fogEnd-t,lighting=s.lightUntil>t
+  const canLight=alive&&!self.spy&&mist>LIGHT_TIME
+  const atLight=canLight&&inRange(map.center,REACH)
+  const text=lighting?'Đứng yên · '+((s.lightUntil-t)/1000).toFixed(1)+'s':
+    mist>0?'Sương mù · '+showTime(mist)+'s':view.litUntil>t?'Đèn đã sáng! Sương tan rồi.':''
   if(view.mist.textContent!==text) view.mist.textContent=text
+  view.sea.classList.toggle('misty',mist>0)
+  view.sea.classList.toggle('lighting',lighting)
+  if(lighting)view.mist.style.setProperty('--lit',clamp(1-(s.lightUntil-t)/LIGHT_TIME,0,1)*360+'deg')
+  actionButton('light',canLight||lighting,lighting?'Đang thắp…':atLight?'Thắp đèn':selection==='light'?'Đang tới…':'Tới đèn',lighting||selection==='light')
+  if(selection==='light'&&!canLight)stop()
   if(destination) {
     if(selection!==null&&inRange(destination,REACH-8)) {
-      send({type:'task',i:selection})
+      if(selection==='light'){
+        stop()
+        send({type:'light'})
+      }else send({type:'task',i:selection})
       selection=null
     }
-    if(dist(current,destination)<5&&selection===null) destination=null
+    if(destination&&dist(current,destination)<5&&selection===null) destination=null
   }
-  view.mark.hidden=!destination
+  setHidden(view.mark,!destination)
   const points=local.motion?.path?[pos,...local.motion.path].map(p=>p.x+','+p.y).join(' '):''
   if(view.trail.getAttribute('points')!==points) view.trail.setAttribute('points',points)
 }
@@ -533,7 +588,13 @@ function loop(time) {
   updateActors(performance.now(),t)
   camera(self.alive&&!self.spy&&s.fogEnd>t,dt,w,h)
   actions(t)
-  if(stage)stage.draw(w,h,zoom,tx,ty,dt,time/1000,actors,falls)
+  // Only slow down the obscured 3D scene. Input and puzzles keep full speed.
+  const covered=puzzle||!chart.hidden||$('#modal').open
+  if(stage&&(!covered||falls.size||w!==view.w||h!==view.h||time-view.drawn>=80)){
+    const elapsed=view.drawn?Math.min(.12,(time-view.drawn)/1000):dt
+    stage.draw(w,h,zoom,tx,ty,elapsed,time/1000,actors,falls)
+    view.drawn=time;view.w=w;view.h=h
+  }
   puzzle?.update()
   lastTime=time
 }
@@ -555,6 +616,12 @@ export function deckAction(act,b) {
     return go(map.stations[i]||map.center,s.assigned?.includes(i)&&!s.done.includes(i)?i:null)
   }
   if(!canMove()) return
+  if(act==='light'){
+    const current=s.frame.positions.find(p=>p.id===s.me)||pos
+    if(dist(current,map.center)>REACH||!clearLine(current,map.center,map))return go(map.center,'light')
+    stop()
+    return send({type:'light'})
+  }
   if(act==='collapse') view.panel.classList.toggle('collapsed')
   if(act==='locate') {
     const i=Number(b.dataset.i)

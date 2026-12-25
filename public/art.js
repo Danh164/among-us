@@ -68,6 +68,7 @@ export function ghostCat(i=0){
 }
 
 const shapes={
+  lantern:'<path d="M9 5V4a3 3 0 0 1 6 0v1M8 5h8l3 4H5ZM6 19h12l1 3H5ZM7 9v10m10-10v10"/><path fill="currentColor" stroke="none" d="M12 10q6 7 0 8-6-1 0-8"/>',
   ghost:'<path d="M3 21V10a9 9 0 0 1 18 0v11l-5-3-4 3-4-3Z"/><path d="M9 9v2m6-2v2" stroke-width="3"/>',
   music:'<path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2.4" fill="currentColor"/><ellipse cx="17" cy="15" rx="3" ry="2.4" fill="currentColor"/>',
   bolt:'<path fill="currentColor" d="M14 2 4 14h7l-1 8L20 9h-7z"/>',

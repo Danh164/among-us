@@ -64,6 +64,7 @@ Mỗi bản đồ có 16 trò ở 8 trạm. Máy chủ chọn mỗi trạm tối
 | Báo dấu vết | R |
 | Ra tay | Q |
 | Tạo sương mù | F |
+| Chạy tới chuông và thắp đèn phá sương | G |
 | Đi qua cổng, lỗ cống hoặc đường ngầm ở gần | V |
 | Đóng bản đồ, dừng di chuyển hoặc hủy nhiệm vụ | Esc |
 
@@ -76,6 +77,8 @@ Chạm biểu tượng loa ở góc phải để chỉnh **Nhạc nền**, **Hi�
 Nhạc nhỏ dần khi giải nhiệm vụ và khi cả đội thảo luận. Nhạc nổi rõ hơn khi có sương hoặc cuộc họp chỉ còn 10 giây. Khi nhận vai, gọi họp hoặc kết thúc ván, mỗi bên sẽ nghe âm báo phù hợp.
 
 Vùng ngoài tầm nhìn tối dần theo khoảng cách. Khi có sương, vùng sáng của thủy thủ thu hẹp, nhưng bạn vẫn xem được bản đồ nhỏ và các nút hành động.
+
+Trên cả sáu bản đồ, khi còn hơn 2 giây sương, thủy thủ còn sống có thể nhấn **G** hoặc chọn **Tới đèn** để tự đi tới chuông ở trung tâm. Nếu đã ở gần, chọn **Thắp đèn**. Đứng yên 2 giây để khôi phục tầm nhìn cho cả đội. Di chuyển, bị hạ, mất kết nối hoặc có cuộc họp sẽ ngắt thao tác. Thắp đèn không tiêu hao lượt gọi họp. Một mèo máy đi ngang chuông cũng có thể giúp sau 3 giây đầu.
 
 ## Chạy bằng Terminal
 
@@ -95,5 +98,22 @@ Máy chủ Node.js phục vụ giao diện và WebSocket tại /api/play trên c
 Vercel chạy `npm run build` để tạo giao diện tĩnh trong `dist/`, gồm thư viện QR và phông chữ. Máy chủ WebSocket chạy riêng tại `/api/play` với Fluid compute. Từ trang game đã triển khai, gửi liên kết hoặc mã QR để bạn bè tham gia qua Internet.
 
 Dữ liệu phòng hiện nằm trong bộ nhớ của một tiến trình. Nếu Vercel chuyển người chơi sang tiến trình khác hoặc đóng tiến trình, người chơi có thể mất phòng. Với nhóm chơi lâu, dùng máy chủ LAN hoặc một tiến trình Node.js chạy liên tục.
+
+## Nhật ký người chơi
+
+Mở `/admin` trên máy chủ game và nhập khóa quản trị. Bấm **Làm mới** để xem số liệu mới nhất, tìm theo tên hoặc mã và chọn một mèo để xem từng lượt truy cập theo giờ Việt Nam. **Xuất CSV** tải danh sách theo bộ lọc. Trình duyệt giữ khóa trong bộ nhớ đến khi đăng xuất hoặc rời trang.
+
+- **Người chơi** được nhận diện bằng mã ngẫu nhiên trong trình duyệt. Người chưa vào phòng hiện là Khách. Đổi thiết bị hoặc xóa dữ liệu trình duyệt sẽ tạo mã mới. Nhiều người dùng chung một hồ sơ trình duyệt có thể được tính chung.
+- **Lượt truy cập** mới bắt đầu sau ít nhất 30 phút không hoạt động. Tải lại trang hay mở thêm thẻ không cộng trùng thời gian. Mất tín hiệu hơn 45 giây thì ngừng tính khoảng gián đoạn.
+- **Thời gian mở game** gồm cả trang chủ và phòng chờ. **Thời gian chơi** tính từ khi vào ván, bao gồm họp và kiểm phiếu. Cả hai chỉ tính khi thẻ hiển thị. Số ván là số lượt người tham gia, bỏ qua bot và kết nối lại cùng phiên.
+- Tại trang chủ, chọn **Thống kê lượt chơi** để bật hoặc tắt. Khi tắt, game xóa mã trên trình duyệt và giữ lịch sử đã ghi. Game mặc định tắt thống kê nếu trình duyệt báo Do Not Track hoặc Global Privacy Control. Cơ sở dữ liệu thống kê không lưu địa chỉ IP, tin nhắn, mã phòng hoặc khóa nối lại phiên.
+
+### Lưu dữ liệu và truy cập
+
+- **Chạy trên máy** dùng SQLite trong `.data/stats.db`. Chạy `npm run stats:key` để xem khóa cho [trang quản trị cục bộ](http://localhost:3000/admin). Có thể đổi thư mục bằng `STATS_DIR` hoặc tự đặt khóa qua `STATS_ADMIN_KEY`.
+- **Vercel** dùng chung cơ sở dữ liệu Turso cho `/api/play` và `/api/stats`. Khi tạo dự án mới, kết nối [Turso trên Vercel Marketplace](https://vercel.com/marketplace/tursocloud/database) và kiểm tra `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`. Đặt `STATS_ADMIN_KEY` là khóa ngẫu nhiên riêng trong biến môi trường nhạy cảm của Production, sau đó triển khai lại. Ứng dụng tự tạo bảng khi kết nối lần đầu. Khi thiếu kết nối, game vẫn chạy nhưng không ghi thống kê.
+- Bản production của dự án này dùng khóa riêng. Trên máy đã thiết lập, chạy `pbcopy < .data/stats-key-production` trong thư mục dự án để sao chép khóa vào bảng nhớ tạm. Giữ một bản an toàn trong trình quản lý mật khẩu. Không đưa khóa vào Git, mã giao diện hoặc đường dẫn.
+
+## Tài nguyên
 
 Tranh tiêu đề, boong tàu và Vịnh San Hô được tạo bằng ImageGen. [Mô tả tạo tranh](ART.md). Nhạc nền *Truy đuổi trên vịnh* và các hiệu ứng sử dụng âm thanh tạo bằng Sound. Bản nhạc đã được cắt và nối để phát lặp trong 68 giây. Tiếng bấm và tiếng thưởng được cắt từ `public/art/sounds.wav` và ghép cùng bốn đoạn nhạc báo mới trong `public/art/signals.mp3`. Mô hình 3D dùng Three.js. Giao diện và chế độ dự phòng dùng hình mèo và biểu tượng SVG.

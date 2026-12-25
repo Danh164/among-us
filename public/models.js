@@ -8,6 +8,7 @@ export class Kit {
   constructor(){
     this.shapes={
       box:new T.BoxGeometry(),ball:new T.SphereGeometry(1,16,12),
+      bead:new T.SphereGeometry(1,10,7),
       stone:new T.DodecahedronGeometry(1,0),
       drum:new T.CylinderGeometry(1,1,1,20),cone:new T.ConeGeometry(1,1,10),
       bar:new T.CylinderGeometry(1,1,1,8),
@@ -65,17 +66,30 @@ class Parts {
       const items=this.items.filter(o=>o.kind===kind)
       if(!items.length)continue
       // Most scenery spheres are petals, lamps and small details.
-      const geometry=kind==='ball'?new T.SphereGeometry(1,10,7):this.kit.shapes[kind]
-      const mesh=new T.InstancedMesh(geometry,mat,items.length)
-      items.forEach((o,i)=>{mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,o.color)})
-      mesh.castShadow=mesh.receiveShadow=!unlit
-      group.add(mesh)
+      const geometry=this.kit.shapes[kind==='ball'?'bead':kind]
+      // Spatial batches let the camera skip distant rails and islands.
+      // Keep cheap shapes together to avoid unnecessary draw calls.
+      const split=(geometry.index?.count??geometry.attributes.position.count)*items.length>36000
+      const regions=new Map()
+      for(const o of items){
+        const m=o.matrix.elements
+        const cell=split?Math.floor(m[12]/720)+','+Math.floor(m[14]/720):'all'
+        if(!regions.has(cell))regions.set(cell,[])
+        regions.get(cell).push(o)
+      }
+      for(const region of regions.values()){
+        const mesh=new T.InstancedMesh(geometry,mat,region.length)
+        region.forEach((o,i)=>{mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,o.color)})
+        mesh.castShadow=mesh.receiveShadow=!unlit
+        group.add(mesh)
+      }
     }
   }
   mesh(){
     const pos=[],norm=[],tint=[],idx=[],v=new T.Vector3(),m=new T.Matrix3()
     for(const {kind,color,matrix} of this.items){
-      const g=this.kit.shapes[kind], base=pos.length/3
+      const detail=kind==='ball'&&matrix.getMaxScaleOnAxis()<=6
+      const g=this.kit.shapes[detail?'bead':kind], base=pos.length/3
       m.getNormalMatrix(matrix)
       for(let i=0;i<g.attributes.position.count;i++){
         v.fromBufferAttribute(g.attributes.position,i).applyMatrix4(matrix)

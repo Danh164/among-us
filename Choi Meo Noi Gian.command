@@ -12,7 +12,7 @@ if ! command -v node >/dev/null || ! command -v npm >/dev/null; then
   echo "Cần cài Node.js 22 trở lên để mở máy chủ."
   exit 1
 fi
-if [[ ! -f node_modules/three/build/three.module.min.js || ! -d node_modules/ws || ! -d node_modules/qrcode-generator || ! -d node_modules/@fontsource-variable/baloo-2 || ! -d node_modules/@fontsource-variable/nunito ]]; then
+if [[ ! -d node_modules/@libsql/client || ! -f node_modules/three/build/three.module.min.js || ! -d node_modules/ws || ! -d node_modules/qrcode-generator || ! -d node_modules/@fontsource-variable/baloo-2 || ! -d node_modules/@fontsource-variable/nunito ]]; then
   npm ci --no-audit --no-fund
 fi
 echo "Giữ cửa sổ này mở trong khi chơi. Nhấn Control + C để tắt máy chủ."

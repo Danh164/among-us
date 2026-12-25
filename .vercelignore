@@ -2,3 +2,5 @@
 /Choi Meo Noi Gian.command
 /test/
 /node_modules/
+/.data/
+.env*
