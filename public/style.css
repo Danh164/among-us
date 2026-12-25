@@ -162,6 +162,12 @@ dialog .copy-path{width:100%;margin:18px 0 0}
 dialog.help{width:min(590px,94vw)}
 dialog.audio-settings{width:min(416px,94vw);padding:34px 30px 30px}
 .audio-settings h2{font-size:29px;margin:4px 0 20px}
+.quality{border:0;padding:0;margin:0 0 17px;min-width:0;text-align:left}
+.quality legend{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:1000;padding:0}
+.quality div{display:flex;padding:4px;gap:3px;border-radius:15px;background:#e9ca933d;box-shadow:inset 0 1px 3px #94541b42;margin:7px 0}
+.quality button{flex:1;font-size:15px;font-weight:1000;color:#673415;padding:9px 2px;border-radius:11px}
+.quality button[aria-pressed=true]{background:linear-gradient(#1575a7,#104477);color:#fff8dd;box-shadow:inset 0 2px 0 #41a5c9,0 2px 0 #132745}
+.quality small{display:block;color:#71442a;font-size:13px;line-height:1.35}
 .audio-settings label{display:block;text-align:left;margin:10px 0}
 .audio-settings label span{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:1000}
 .audio-settings output{margin-left:auto;font-size:15px;font-variant-numeric:tabular-nums;color:#0c4379}
@@ -170,6 +176,10 @@ dialog.audio-settings{width:min(416px,94vw);padding:34px 30px 30px}
 .audio-settings input:focus-visible{outline:3px solid #2583bc;outline-offset:2px;border-radius:8px}
 .audio-settings .btn{min-height:49px;font-size:20px;margin-top:9px}
 @media(max-height:500px){
+ .quality{margin-bottom:4px}
+ .quality legend{font-size:15px}
+ .quality button{padding:5px 2px}
+ .quality div{margin:3px 0}
  dialog.audio-settings{padding:14px 22px}
  .audio-settings h2{font-size:21px;margin:4px auto 8px}
  .audio-settings label{margin:0}

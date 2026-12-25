@@ -1,6 +1,8 @@
 import * as T from '/three.module.min.js'
 import {Kit,Kitten} from './models.js'
 import {scenery} from './scenery.js'
+import {cinema} from './cinema.js'
+import {graphics,budget} from './graphics.js'
 
 // Orthographic projection keeps the screen-to-floor inverse exact at every zoom.
 export const depth=.735
@@ -17,17 +19,17 @@ export function createStage(canvas,map,preview=false){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:preview})
   if(!gl)return null
   const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
-  renderer.setPixelRatio(preview?1:Math.min(1.6,window.devicePixelRatio))
+  const adapt=budget()
   const scene=new T.Scene()
   const kit=new Kit()
   const camera=new T.OrthographicCamera(-1,1,1,-1,10,10000)
   const [key,sky,bounce,rim]=lightColors[map.theme]
-  const sun=new T.DirectionalLight(key,2.18)
+  const sun=new T.DirectionalLight(key,2.38)
   const x=map.width/2,z=map.height/2
-  sun.position.set(x-1170,1900,z+675)
+  sun.position.set(x-1350,1690,z+795)
   sun.target.position.set(x,0,z)
-  scene.add(sun,sun.target,new T.HemisphereLight(sky,bounce,1.58))
-  const edge=new T.DirectionalLight(rim,1.34)
+  scene.add(sun,sun.target,new T.HemisphereLight(sky,bounce,1.21))
+  const edge=new T.DirectionalLight(rim,1.69)
   edge.position.set(.6,.33,-1)
   scene.add(edge)
   // Architectural shadows are baked by the GPU once. Character contact
@@ -43,7 +45,8 @@ export function createStage(canvas,map,preview=false){
   Object.assign(sun.shadow.camera,{left:-1900,right:1900,top:1900,bottom:-1900,near:70,far:4800})
   sun.shadow.camera.updateProjectionMatrix()
 
-  const animate=scenery(scene,map,kit)
+  const world=scenery(scene,map,kit)
+  let effects
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const cats=new Map()
   function kitten(id,skin){
@@ -54,13 +57,21 @@ export function createStage(canvas,map,preview=false){
     }
     return cats.get(id)
   }
-  let lastWidth=0,lastHeight=0,lastZoom=0
+  let lastWidth=0,lastHeight=0,lastZoom=0,lastLevel=-1,lastMode
   const d=preview?1:depth
   const rise=Math.sqrt(1-d*d)
-  function draw(w,h,zoom,tx,ty,dt,time,actors,falls){
+  function draw(w,h,zoom,tx,ty,dt,time,actors,falls,covered=false){
     if(!w||!h)return
-    if(w!==lastWidth||h!==lastHeight||zoom!==lastZoom) {
-      if(lastWidth!==w||lastHeight!==h)renderer.setSize(w,h,false)
+    const mode=preview?'low':graphics(),level=adapt(covered?0:dt,mode)
+    if(w!==lastWidth||h!==lastHeight||zoom!==lastZoom||level!==lastLevel||mode!==lastMode) {
+      const limit=mode==='high'?4400000:[1250000,2000000,2650000][level]
+      const ratio=preview?1:Math.min(window.devicePixelRatio,[1,1.35,2][level],Math.sqrt(limit/(w*h)))
+      renderer.setDrawingBufferSize(w,h,ratio)
+      if(level<2&&effects){effects.dispose();effects=null}
+      if(level>0)world.reflect(renderer)
+      else world.clearReflection()
+      lastMode=mode
+      lastLevel=level
       lastWidth=w;lastHeight=h;lastZoom=zoom
       camera.right=w/(2*zoom);camera.left=-camera.right
       camera.top=h/(2*zoom);camera.bottom=-camera.top
@@ -70,13 +81,18 @@ export function createStage(canvas,map,preview=false){
     camera.position.set(cx,3750*d,cz+3750*rise)
     camera.rotation.x=-Math.asin(d)
     const clock=reduced.matches?0:time
-    animate(clock)
+    world.update(clock,actors)
     for(const [id,k] of cats) if(!actors.has(id)) k.group.visible=false
     for(const [id,a] of actors) kitten(id,a.skin).move(a,dt,clock,camera.rotation.x)
     if(falls) for(const [id,a] of falls) kitten(id,a.skin).fall(a)
-    renderer.render(scene,camera)
+    if(level===2){
+      effects??=cinema(renderer,camera,world.atmosphere)
+      effects.draw(scene,cx,cz,d)
+    }else renderer.render(scene,camera)
   }
   function dispose(){
+    effects?.dispose()
+    world.clearReflection()
     const resources=new Set()
     scene.traverse(object=>{
       if(object.isInstancedMesh) object.dispose()

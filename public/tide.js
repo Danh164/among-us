@@ -103,8 +103,41 @@ function shoals(scene,map,rand,clock){
   scene.add(fish)
 }
 
-export function tide(scene,map,p,reefs,rand){
+// All cameras have the same pitch. One view from below the water plane
+// gives the reflection for every camera position. Only static scenery is
+// captured, so a reflection can never reveal another player.
+function capture(renderer,scene,area){
+  const w=area.x,h=area.y,d=.735,rise=Math.sqrt(1-d*d)
+  const camera=new T.OrthographicCamera(-w/2,w/2,h*d/2,-h*d/2,1,8000)
+  camera.position.set(w/2-300,-96-3800*d,h/2-300+3800*rise)
+  camera.rotation.x=Math.asin(d)
+  const mirror=new T.WebGLRenderTarget(Math.ceil(w*.42),Math.ceil(h*.42))
+  const simple=new T.MeshBasicMaterial({side:T.DoubleSide})
+  const hidden=scene.children.filter(o=>o.visible&&!o.isInstancedMesh)
+  const shadows=renderer.shadowMap.enabled
+  const saved=renderer.getRenderTarget()
+  const alpha=renderer.getClearAlpha()
+  try{
+    hidden.forEach(o=>o.visible=false)
+    scene.overrideMaterial=simple
+    renderer.shadowMap.enabled=false
+    renderer.setRenderTarget(mirror)
+    renderer.setClearAlpha(0)
+    renderer.render(scene,camera)
+  }finally{
+    renderer.setClearAlpha(alpha)
+    renderer.setRenderTarget(saved)
+    renderer.shadowMap.enabled=shadows
+    scene.overrideMaterial=null
+    hidden.forEach(o=>o.visible=true)
+    simple.dispose()
+  }
+  return mirror
+}
+
+export function tide(scene,map,p,reefs,rand,weather){
   const uniforms={
+    weather:{value:weather},mirror:{value:null},
     field:{value:ripples(rand)},shore:{value:coast(map,reefs)},
     area:{value:new T.Vector2(map.width+600,map.height+600)},
     deep:{value:new T.Color(p[4]).convertLinearToSRGB()},
@@ -122,7 +155,7 @@ export function tide(scene,map,p,reefs,rand){
       }`,
     fragmentShader:`
       varying vec2 point;
-      uniform sampler2D field,shore;
+      uniform sampler2D field,shore,weather,mirror;
       uniform vec2 area;
       uniform vec3 deep,shallow;
       uniform float clock;
@@ -136,35 +169,74 @@ export function tide(scene,map,p,reefs,rand){
         vec3 b=texture2D(field,p.yx*.58+vec2(-.009,.012)*t).rgb;
         float shelf=texture2D(shore,(point+300.+flow*3.)/area).a;
         vec3 color;
+        vec2 swell=texture2D(weather,uv*vec2(.61,.94)+vec2(.016,-.022)*t).ba-.5;
+        vec4 chop=texture2D(weather,p*vec2(1.2,2.7)+vec2(-.073,.084)*t+swell*.04);
+        float billow=texture2D(weather,uv*.39+swell*.023).r;
         #ifdef ORBIT
-          float nebula=texture2D(field,uv*.22+flow*.005).g;
-          color=mix(deep,shallow,smoothstep(.12,.95,nebula)*(.48+b.g*.5));
-          color+=vec3(.07,.18,.33)*pow(b.g,2.)+vec3(.24,.035,.25)*smoothstep(.3,.9,nebula+a.g*.3);
+          vec2 neb=uv*vec2(.14,.24)+.023*flow+.02*swell;
+          float cloud=texture2D(weather,neb+.002*t).r;
+          float dust=texture2D(weather,neb*2.+.1*cloud).r;
+          float nebula=smoothstep(.26,.85,.76*cloud+.33*dust+.13*a.g);
+          color=mix(deep,shallow,nebula*.98);
+          color+=vec3(.06,.43,.71)*pow(1.-cloud,2.)*smoothstep(.25,.78,billow);
+          color+=vec3(.38,.115,.41)*pow(nebula,4.)*dust;
           float star=texture2D(field,uv*.65+t*.0006).b;
-          color+=smoothstep(.91,1.,star)*(.75+.25*sin(t*3.+uv.x*53.));
+          color+=smoothstep(.88,.996,star)*(.65+.3*sin(t*3.+uv.x*53.));
+          color+=smoothstep(.857,1.,chop.g)*.43;
         #elif defined(CALDERA)
-          float crust=smoothstep(.02,.44,min(a.r,b.r*.95)+flow.x*.04);
-          color=mix(vec3(1.,.92,.36),shallow,smoothstep(.0,.09,min(a.r,b.r)));
-          color=mix(color,deep,crust);
-          color=mix(color,vec3(.28,.056,.12),smoothstep(.38,.9,a.g*.6+b.r*.7));
-          color+=shelf*vec3(.34,.1,.02);
+          float rim=min(a.r,b.r*.94)+.095*chop.r+.04*swell.x;
+          float crust=smoothstep(.08,.49,rim+flow.x*.043);
+          color=mix(vec3(1.,.99,.63),vec3(1.,.39,.012),smoothstep(.05,.17,rim));
+          color=mix(color,vec3(.39,.023,.09),crust);
+          color=mix(color,vec3(.12,.034,.106),smoothstep(.24,.65,rim+chop.r*.16));
+          color+=vec3(.78,.095,.0)*pow(1.-billow,3.)+.057*chop.g;
+          color+=shelf*vec3(.44,.117,.02);
         #else
-          float clearWater=.26+shelf*.7+.2*b.g-.17*a.g+.085*flow.y;
-          color=mix(deep,shallow,clamp(clearWater,0.,1.));
-          float caustic=(1.-smoothstep(.0,.088,a.r))*(.25+.75*b.g);
-          color+=vec3(.12,.31,.23)*caustic;
-          float crest=texture2D(field,vec2(p.x*1.35,p.y*4.2)+vec2(.03*t,.14*t)).r;
-          float glitter=smoothstep(.57,.89,crest)*smoothstep(.3,.85,b.g+.35*flow.y);
-          float breakers=smoothstep(.51,.81,shelf+(a.g-.5)*.34);
-          float foam=breakers*(.4+.6*a.b)+(1.-smoothstep(.01,.052,abs(shelf-.44-.085*flow.x)))*.62;
-          color=mix(color,vec3(.83,1.,1.),clamp(foam+glitter,0.,1.));
+          vec2 slope=.63*swell+.32*(chop.ba-.5)+.047*flow;
+          float depth=clamp(.48*shelf+.69*billow+.18*(b.g-a.g)+.12*flow.y-.09,0.,1.);
+          color=mix(deep*vec3(.38,.57,.83),shallow,depth);
+          color+=vec3(.014,.083,.107)*slope.y;
+          // Refraction through two wave scales projects moving caustics.
+          vec2 bed=uv*vec2(.84,1.06)+flow*.019+slope*.049;
+          float band=texture2D(field,bed+vec2(.014,-.011)*t).r;
+          float caustic=(1.-smoothstep(.005,.12,band))*(.17+.64*b.g)*(.2+.96*depth);
+          color+=vec3(.13,.39,.29)*caustic;
+          vec2 wave=vec2(16.,29.)*slope+vec2(1.7,4.)*flow;
+          vec4 reflected=texture2D(mirror,(point+300.+wave)/area);
+          vec3 sky=sRGBTransferOETF(reflected).rgb*vec3(.74,.86,.95);
+          color=mix(color,sky,.56*reflected.a);
+          vec3 n=normalize(vec3(slope.x,1.,slope.y));
+          float spec=max(dot(n,normalize(vec3(-.14,1.,.35))),0.);
+          float sun=pow(spec,92.)*.26+pow(spec,660.)*.86;
+          float flash=sun*smoothstep(.32,.8,billow+.14*flow.y);
+          color+=vec3(1.,.94,.74)*flash+vec3(.03,.17,.21)*max(.0,-slope.y);
+          float coast=texture2D(shore,(point+300.+slope*21.)/area).a;
+          float surge=coast+.058*sin(t*1.27+uv.y*17.+chop.r*5.)+.066*flow.x;
+          float foam=smoothstep(.53,.92,surge+.23*(chop.r-.5));
+          float lace=(1.-smoothstep(.004,.049,abs(surge-.44)))*smoothstep(.11,.68,chop.r);
+          float crest=smoothstep(.24,.71,slope.y)*smoothstep(.36,.73,depth+chop.r*.22);
+          color=mix(color,vec3(.83,1.,1.),clamp((.3+.55*chop.r+.15*a.b)*foam+lace*.88+crest*.54,0.,1.));
         #endif
-        gl_FragColor=vec4(color,1.);
+        gl_FragColor=sRGBTransferEOTF(vec4(clamp(color,0.,1.),1.));
+        #include <colorspace_fragment>
       }`
   })
   const sea=new T.Mesh(new T.PlaneGeometry(9000,9000),material)
   sea.rotation.x=-Math.PI/2;sea.position.set(map.width/2,-96,map.height/2)
   scene.add(sea)
   if(map.theme==='harbor'||map.theme==='deck'||map.theme==='canal')shoals(scene,map,rand,uniforms.clock)
-  return t=>{uniforms.clock.value=t}
+  let reflection
+  return {
+    update(t){uniforms.clock.value=t},
+    reflect(renderer){
+      if(reflection||['orbit','caldera'].includes(map.theme))return
+      reflection=capture(renderer,scene,uniforms.area.value)
+      uniforms.mirror.value=reflection.texture
+    },
+    dispose(){
+      reflection?.dispose()
+      reflection=null
+      uniforms.mirror.value=null
+    }
+  }
 }

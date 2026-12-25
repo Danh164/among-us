@@ -92,7 +92,7 @@ function outpost(theme,name,locations,links,shortcuts,places) {
       passages.push({kind,x:x+(slot%3===2?-164:164),y:y+65,to:slot===a?i+1:i})
     }
   }
-  return {theme,name,image:'/art/'+theme+'.webp',width:3000,height:2000,floors,ramps:[],passages,
+  return {theme,name,image:'/art/'+theme+'.webp?v=3',width:3000,height:2000,floors,ramps:[],passages,
     center:{x:locations[4][0],y:locations[4][1],place:places[4]},
     stations:[0,1,3,2,5,6,7,8].map((slot,i)=>({...stations[i],x:locations[slot][0],y:locations[slot][1],place:places[slot]}))}
 }
@@ -101,7 +101,7 @@ export const canPass=(p,gate)=>!!p.alive&&(gate.kind==='portal'||!!p.spy)
 export const passageDelay=gate=>gate.kind==='portal'?16000:gate.kind==='drain'?20000:24000
 export const maps = {
   harbor: {
-    theme:'harbor',name:'Vịnh San Hô', image:'/art/harbor.webp', width:3072,height:2048,
+    theme:'harbor',name:'Vịnh San Hô', image:'/art/harbor.webp?v=3', width:3072,height:2048,
     stations, center,
     floors:[...docks,...bridges].map(r=>r.map(v=>v*2)),
     // A short ramp over the shipyard and another over the treasure store.
@@ -109,7 +109,7 @@ export const maps = {
     passages:[[365,225],[1160,196],[362,871],[1164,875]].map(([x,y],i)=>({x:x*2,y:y*2,to:3-i,kind:'tunnel'}))
   },
   deck:{
-    theme:'deck',name:'Boong tàu',image:'/art/deck.webp?v=2',width:3200,height:1800,
+    theme:'deck',name:'Boong tàu',image:'/art/deck.webp?v=3',width:3200,height:1800,
     center:{x:1570,y:900,place:'Giữa tàu'},stations:deckStations,
     floors:deckFloors,hatches:deckHatches,ramps:[],
     passages:[

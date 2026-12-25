@@ -10,10 +10,37 @@ import {startFall,remains} from './strikes.js'
 let s,self,send,now,raf,world,shade,controls,pos,destination,puzzle,near,target,gate
 let map,local,others,previousFrame,chart,stick,stickId,stickX,stickY,view
 let stage,shortcuts=false,depth=1
-let module3D
+let module3D,prepared
 export function preloadStage(){
   module3D??=import('./stage.js').catch(()=>null)
   return module3D
+}
+// Compile the shaders and bake static lighting during the role reveal.
+// Never show the spare canvas until the server actually starts the round.
+export function prepareStage(mapId){
+  discardPrepared()
+  const nextMap=maps[mapId]
+  const job=prepared={map:nextMap}
+  preloadStage().then(module=>{
+    if(!module||prepared!==job)return
+    job.timer=setTimeout(()=>{
+      if(prepared!==job)return
+      try{
+        const canvas=job.canvas=document.createElement('canvas')
+        const ready=job.stage=module.createStage(canvas,nextMap)
+        if(!ready)return
+        const {x,y}=nextMap.center
+        ready.draw(320,200,1,160-x,100-y*ready.depth,0,0,new Map())
+      }catch{
+        discardPrepared()
+      }
+    },450)
+  })
+}
+function discardPrepared(){
+  clearTimeout(prepared?.timer)
+  prepared?.stage?.dispose()
+  prepared=null
 }
 function attachStage(canvas){
   preloadStage().then(module=>{
@@ -26,7 +53,17 @@ function attachStage(canvas){
       view.sea.classList.remove('in-3d')
     }
     try{
-      stage=module.createStage(canvas,map)
+      if(prepared?.stage&&prepared.map===map&&!prepared.canvas.getContext('webgl2')?.isContextLost()){
+        prepared.canvas.id=canvas.id
+        prepared.canvas.setAttribute('aria-hidden','true')
+        canvas.replaceWith(prepared.canvas)
+        canvas=prepared.canvas
+        stage=prepared.stage
+        prepared=null
+      }else{
+        discardPrepared()
+        stage=module.createStage(canvas,map)
+      }
       if(!stage)return
       depth=stage.depth
       view.sea.classList.add('in-3d')
@@ -350,6 +387,7 @@ export function pauseDeck() {
   local=destination=selection=null
 }
 export function leaveDeck() {
+  discardPrepared()
   pauseDeck()
   stage?.dispose()
   stage=null
@@ -592,7 +630,7 @@ function loop(time) {
   const covered=puzzle||!chart.hidden||$('#modal').open
   if(stage&&(!covered||falls.size||w!==view.w||h!==view.h||time-view.drawn>=80)){
     const elapsed=view.drawn?Math.min(.12,(time-view.drawn)/1000):dt
-    stage.draw(w,h,zoom,tx,ty,elapsed,time/1000,actors,falls)
+    stage.draw(w,h,zoom,tx,ty,elapsed,time/1000,actors,falls,covered)
     view.drawn=time;view.w=w;view.h=h
   }
   puzzle?.update()

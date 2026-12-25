@@ -19,6 +19,14 @@ Mặc định mỗi thủy thủ nhận 4 nhiệm vụ ngẫu nhiên ở **Vịn
 
 Trình duyệt hỗ trợ WebGL 2 sẽ hiển thị mèo và địa hình 3D. Các máy khác dùng bản đồ nhìn từ trên xuống với cùng tọa độ và luật chơi nên vẫn có thể vào cùng phòng.
 
+Mở **Cài đặt** ở góc trên bên phải để đổi **Đồ họa 3D** ngay cả khi đang chơi. Trình duyệt ghi nhớ lựa chọn.
+
+- **Tự động** là mặc định. Game giảm hiệu ứng và độ phân giải khi tốc độ khung hình xuống thấp trong vài giây, rồi tăng lại khi máy chạy ổn định.
+- **Cao** ưu tiên độ nét, bóng tiếp xúc, quầng sáng và phản chiếu cảnh vật trên mặt nước.
+- **Mượt** giảm độ phân giải, bỏ phản chiếu và các hiệu ứng xử lý toàn màn hình. Chọn chế độ này nếu máy nóng hoặc có hiện tượng giật hình.
+
+Game chuẩn bị cảnh khi hiện vai. Nếu trình duyệt mất kết nối với bộ xử lý đồ họa trong ván, game chuyển sang bản đồ 2D. Khi bật chế độ giảm chuyển động trên thiết bị, mặt nước, ánh sáng và cây cối sẽ đứng yên.
+
 | Bản đồ | Số trạm | Lối tắt |
 | --- | --- | --- |
 | Vịnh San Hô | 8 | 2 đường ngầm nối các góc đối diện |
@@ -72,7 +80,7 @@ Trên điện thoại, kéo cần ở góc trái hoặc chạm điểm đến. C
 
 ## Âm thanh và tầm nhìn
 
-Chạm biểu tượng loa ở góc phải để chỉnh **Nhạc nền**, **Hiệu ứng** hoặc tắt tất cả. Trình duyệt ghi nhớ lựa chọn trên máy. Nhạc bắt đầu sau lần tương tác đầu tiên và tạm dừng khi bạn chuyển sang thẻ khác.
+Mở **Cài đặt** ở góc phải để chỉnh **Nhạc nền**, **Hiệu ứng** hoặc tắt tất cả. Khi tắt âm thanh, biểu tượng loa tắt thay cho bánh răng. Trình duyệt ghi nhớ lựa chọn trên máy. Nhạc bắt đầu sau lần tương tác đầu tiên và tạm dừng khi bạn chuyển sang thẻ khác.
 
 Nhạc nhỏ dần khi giải nhiệm vụ và khi cả đội thảo luận. Nhạc nổi rõ hơn khi có sương hoặc cuộc họp chỉ còn 10 giây. Khi nhận vai, gọi họp hoặc kết thúc ván, mỗi bên sẽ nghe âm báo phù hợp.
 

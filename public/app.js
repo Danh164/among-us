@@ -4,9 +4,10 @@ import {$,btn,circle,esc,pins,toast,dialog,closeDialog,showTime} from './ui.js'
 import {beginLoading,finishLoading,clearLoading,refreshLoading,trackAction,acknowledge,requestTimeout} from './loading.js'
 import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
 import {MAX,MIN,maps} from './rules.js'
-import {showDeck,pauseDeck,leaveDeck,deckAction,preloadStage} from './deck.js'
+import {showDeck,pauseDeck,leaveDeck,deckAction,preloadStage,prepareStage} from './deck.js'
 import {showStrike,closeStrike} from './strikes.js'
 import {visits} from './visits.js'
+import {graphics,modes,setGraphics} from './graphics.js'
 
 const app=$('#app')
 const mapBadges={
@@ -35,20 +36,36 @@ function controls(){
   const full=document.fullscreenElement
   $('#controls').innerHTML=(state?circle('leave','Rời phòng','exit'):'')+
     btn('help','Cách chơi','help','navy')+
-    circle('sound',silent()?'Âm thanh đang tắt · Cài đặt':'Cài đặt âm thanh',silent()?'mute':'sound','navy','aria-haspopup="dialog"')+
+    circle('sound',silent()?'Âm thanh đang tắt · Cài đặt đồ họa và âm thanh':'Cài đặt đồ họa và âm thanh',silent()?'mute':'settings','navy','aria-haspopup="dialog"')+
     (document.fullscreenEnabled?circle('fullscreen',full?'Thu nhỏ':'Toàn màn hình',full?'shrink':'expand'):'')
 }
 document.addEventListener('fullscreenchange',controls)
-function audioSettings(){
+function showQuality(){
+  const mode=graphics()
+  for(const option of document.querySelectorAll('.quality button')){
+    option.setAttribute('aria-pressed',String(mode===option.dataset.id))
+  }
+  $('#quality-hint').textContent={
+    auto:'Tự điều chỉnh theo độ mượt của từng máy.',
+    high:'Ưu tiên độ nét, phản chiếu và bóng đổ.',
+    low:'Giảm hiệu ứng và độ phân giải để chơi mượt hơn.'
+  }[mode]
+}
+function settings(){
   const slider=(key,title,symbol)=>`<label>
     <span>${icon(symbol,20)}${title}<output for="${key}">${volume(key)}%</output></span>
     <input id="${key}" type="range" min="0" max="100" value="${volume(key)}" aria-label="${title}" ${silent()?'disabled':''}>
   </label>`
-  dialog(`<h2>${icon('sound',28)} Âm thanh</h2>
+  dialog(`<h2>${icon('settings',27)} Cài đặt</h2>
+    <fieldset class="quality"><legend>${icon('screen',20)} Đồ họa 3D</legend>
+      <div>${Object.entries(modes).map(([id,name])=>`<button data-act="graphics" data-id="${id}" aria-pressed="${graphics()===id}">${name}</button>`).join('')}</div>
+      <small id="quality-hint" aria-live="polite"></small>
+    </fieldset>
     ${slider('music','Nhạc nền','music')}
     ${slider('effects','Hiệu ứng','bolt')}
     ${btn('mute',silent()?'Bật âm thanh':'Tắt tất cả',silent()?'sound':'mute',silent()?'aqua':'navy')}
     ${btn('close','Xong','check')}`,'audio-settings')
+  showQuality()
   for(const input of document.querySelectorAll('.audio-settings input')){
     input.oninput=()=>{
       setVolume(input.id,input.valueAsNumber)
@@ -387,10 +404,11 @@ function update(next){
   if(change) {
     clearLoading()
     if(!hits?.length&&['lobby','reveal'].includes(state.phase)) closeStrike()
-    if(old?.phase==='play') leaveDeck()
+    if(old?.phase==='play'||(old?.phase==='reveal'&&state.phase!=='play'))leaveDeck()
     closeDialog()
     document.body.className=state.phase
-    if(state.phase==='lobby'||state.phase==='reveal') preloadStage()
+    if(state.phase==='lobby')preloadStage()
+    if(state.phase==='reveal')prepareStage(state.mapId)
     controls()
     const cue=state.phase==='end'?((state.winner==='spy')===me().spy?'win':'lose'):
       ['reveal','meeting'].includes(state.phase)?state.phase:null
@@ -456,8 +474,9 @@ document.addEventListener('click',e=>{
     case 'close':closeDialog();break
     case 'leave':dialog(`<h2>Rời phòng?</h2><p>${state.phase==='lobby'?'Bạn có thể tham gia lại trước khi tàu khởi hành.':'Bạn sẽ không thể quay lại ván này.'}</p>${btn('exit','Rời phòng','exit','red')}${btn('close','Ở lại','','plain')}`);break
     case 'cancelReconnect':case 'exit':exit();break
-    case 'sound':audioSettings();break
-    case 'mute':toggleSound();controls();audioSettings();$('#modal [data-act="mute"]').focus();break
+    case 'sound':settings();break
+    case 'graphics':setGraphics(id);showQuality();break
+    case 'mute':toggleSound();controls();settings();$('#modal [data-act="mute"]').focus();break
     case 'fullscreen':{
       const request=beginLoading(act)
       if(request) (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())

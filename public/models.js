@@ -4,23 +4,32 @@ import {colors} from './art.js'
 const PI=Math.PI
 const ink='#231c38',gold='#ffbf31',ivory='#fff4d8'
 const rot=new T.Euler(),quat=new T.Quaternion(),at=new T.Vector3(),scale=new T.Vector3()
+const turned=(points,n=20)=>new T.LatheGeometry(points.map(([r,y])=>new T.Vector2(r,y)),n)
 export class Kit {
   constructor(){
     this.shapes={
-      box:new T.BoxGeometry(),ball:new T.SphereGeometry(1,16,12),
+      box:new T.BoxGeometry(),ball:new T.SphereGeometry(1,24,16),
       bead:new T.SphereGeometry(1,10,7),
       stone:new T.DodecahedronGeometry(1,0),
       drum:new T.CylinderGeometry(1,1,1,20),cone:new T.ConeGeometry(1,1,10),
       bar:new T.CylinderGeometry(1,1,1,8),
       rim:new T.TorusGeometry(1,.085,6,32),tube:new T.TorusGeometry(1,.18,7,24),
+      bell:turned([[0,0],[1,0],[1,.075],[.94,.13],[.91,.155],[.93,.2],[.8,.26],[.7,.45],
+        [.65,.68],[.59,.81],[.44,.92],[.27,.96],[.26,1],[0,1]],40),
+      eaves:turned([[0,0],[1,0],[1,.12],[.9,.16],[.52,.39],[.34,.73],[.21,1],[0,1]],12),
+      stud:turned([[.98,-.5],[1,-.32],[1,.19],[.85,.45],[.63,.5],[0,.5]],12),
       tri:new T.ConeGeometry(1,1,3)
     }
     this.material=new T.MeshPhongMaterial({vertexColors:true,specular:0x241a24,shininess:27})
     // A soft rim keeps the fur readable against the dark metal floors.
     this.material.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        float edge=1.-max(dot(normal,normalize(vViewPosition)),0.);
-        outgoingLight+=vec3(.37,.49,.66)*edge*edge*max(.03,normal.y*.68+normal.x*.32+.23);
+        float edge=1.-clamp(normal.z,0.,1.);
+        float rim=edge*edge*smoothstep(-.55,.68,normal.y+.47*normal.x);
+        vec3 warmth=vec3(1.,.62,.26)*max(0.,normal.y-normal.x);
+        outgoingLight+=rim*(vec3(.26,.65,.94)+.75*warmth);
+        outgoingLight+=.058*warmth*diffuseColor.rgb;
+        outgoingLight+=vec3(.023,.04,.065)*max(0.,-normal.y);
         #include <opaque_fragment>
       `)
     }
@@ -60,8 +69,7 @@ class Parts {
     const matrix=new T.Matrix4().compose(v.lerp(w,.5),q,scale.set(r,len,r))
     this.items.push({kind:'bar',color:new T.Color(c),matrix})
   }
-  batch(group,unlit=false){
-    const mat=unlit?new T.MeshBasicMaterial():new T.MeshPhongMaterial({specular:0x161422,shininess:20})
+  batch(group,mat,unlit=false){
     for(const kind of Object.keys(this.kit.shapes)){
       const items=this.items.filter(o=>o.kind===kind)
       if(!items.length)continue
@@ -119,7 +127,9 @@ function kittenHead(kit,skin){
     h.ball(stripe,sign*28,0,11,5,1.8,3,0,-sign*.4)
     h.ball(stripe,sign*27,-6,11,5,1.6,3,0,-sign*.4)
     h.ball(milk,sign*6,-9,20,11,8,5.4)
-    h.ball('#ff7481',sign*20,-6,18,5,2.8,3.1)
+    h.ball('#ff7481',sign*20,-6,18,5.1,2.85,3.1)
+    h.ball('#ffbabb',sign*20-1,-5.6,21,1.2,.65,.5)
+    for(const [u,y] of [[9,-7],[12,-9],[8,-10]])h.ball('#915745',sign*u,y,25,.52)
     h.rod(stripe,[sign*16,9,20.4],[sign*11,10,22.3],1.15)
     h.rod(ink,[0,-8,26],[sign*4,-11,26],.85)
     h.rod(ink,[sign*4,-11,26],[sign*7,-9,25],.85)
@@ -130,7 +140,8 @@ function kittenHead(kit,skin){
   h.ball('#a13245',0,-6.8,25.8,3.1,2,1.6)
   h.ball('#ffb09e',-.6,-6.1,27.2,.9,.52,.4)
   h.ball('#872d41',0,-11.2,24.3,3.2,2.5,1.7)
-  h.add('tube',gold,30,-10,5,4.8,5.6,4.8)
+  h.add('tube',gold,30,-10,8,4.8,5.6,4.8)
+  h.add('stone','#2fffe9',30,-16,8,2.8,4.2,2.8)
   hat(h,skin)
   return h.mesh()
 }
@@ -140,6 +151,7 @@ function hat(h,skin){
   if(sailor) {
     h.ball(ivory,0,23,-1,24,10,21)
     h.drum(scarf,0,19,0,23,6)
+    h.drum(gold,0,22,0,23.3,1.5)
     h.ball(ivory,0,15,15,26,2,14)
     h.ball('#1c4267',0,22,21,5.8,5.8,1.5)
     h.rod(gold,[0,26,23],[0,18,23],.86)
@@ -157,6 +169,12 @@ function hat(h,skin){
         h.rod(gold,[i*12,20,22],[i*34,28,19],1.9)
       }
     } else {
+      for(const i of [-1,1]){
+        for(let j=0;j<4;j++){
+          const a=j*.21+.41
+          h.ball('#ffde8d',i*27*Math.sin(a),17.5,16+7.7*Math.cos(a),1.9,.56,.57,0,i*a*.5)
+        }
+      }
       h.ball(dark,29,14,-3,6)
       h.ball(scarf,36,16,-6,10,4,4,0,0,.5)
       h.ball(scarf,35,10,-5,11,4,4,0,0,-.45)
@@ -203,7 +221,8 @@ function spirit(kit,skin){
         vec3 color=mix(vec3(.8,1.,1.),vec3(.22,.83,1.),smoothstep(.0,.45,tail));
         color=mix(color,vec3(.55,.38,1.),smoothstep(.32,.98,tail));
         color=mix(color,vec3(.96,1.,1.),smoothstep(.16,.63,edge));
-        gl_FragColor=vec4(color,mix(.84-.42*tail,1.,edge));
+        gl_FragColor=sRGBTransferEOTF(vec4(color,mix(.84-.42*tail,1.,edge)));
+        #include <colorspace_fragment>
       }`
   }))
   const details=kit.parts()
@@ -251,6 +270,41 @@ function spirit(kit,skin){
   }}
 }
 
+function footRing(){
+  const uniforms={tint:{value:new T.Color()},clock:{value:0}}
+  const material=new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,
+    vertexShader:`
+      varying vec2 local;
+      void main(){
+        local=position.xy;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 local;
+      uniform vec3 tint;
+      uniform float clock;
+      void main(){
+        float r=length(local);
+        float line=abs(r-35.);
+        float aa=max(.55,fwidth(r));
+        float rim=1.-smoothstep(.92,1.1+aa,line);
+        float spin=atan(local.y,local.x)+clock*.83;
+        float dash=smoothstep(.48,.62,cos(4.*spin));
+        float arc=dash*(1.-smoothstep(.25,.52+aa,abs(r-39.)));
+        float glow=.49*exp(-.19*line);
+        vec3 color=tint+.58*pow(max(0.,cos(spin*2.)),12.)*rim;
+        gl_FragColor=vec4(color,min(1.,rim+arc+glow));
+        #include <colorspace_fragment>
+      }`
+  })
+  const mesh=new T.Mesh(new T.RingGeometry(20,49,64),material)
+  mesh.renderOrder=1
+  mesh.rotation.x=-PI/2
+  mesh.position.y=1.7
+  return mesh
+}
+
 export class Kitten {
   constructor(kit,skin){
     const [fur,stripe,milk,scarf]=colors[skin]
@@ -269,17 +323,27 @@ export class Kitten {
     core.drum('#5e3241',0,17,0,18.7,5)
     core.box(gold,0,17,18.8,9,6,2)
     core.box('#65333e',0,17,20,5,2.9,1)
-    core.ball(scarf,-20,31,-10,12,4,5,0,.3,.66)
+    core.ball(scarf,-14,36,-12,8,6,6)
+    core.add('tube',gold,0,32,21,5.6,5.6,3.5)
+    core.ball('#10a8b1',0,31,23,2.2,2.6,1.2)
     this.body.add(core.mesh())
+    const ribbon=kit.parts()
+    ribbon.ball(scarf,-12,-2,-4,16,4,6,0,-.32,.16)
+    ribbon.ball(scarf,-10,-6,-8,13,3,5,0,-.6,.45)
+    ribbon.rod('#ffda66',[-18,-6,-7],[-19,0,-5],.87)
+    this.ribbon=ribbon.mesh()
+    this.ribbon.position.set(-14,36,-11)
+    this.body.add(this.ribbon)
     this.head=kittenHead(kit,skin)
     const eyes=kit.parts()
     for(const side of [-1,1]){
       const x=side*13
-      eyes.ball(ink,x,0,22,5.1,6.9,4.2)
-      eyes.ball(skin===2?'#ffcc35':'#a75631',x,-1.8,24.1,4.1,4.2,2)
-      eyes.ball('#1e1429',x,.4,24.5,3.9,5.2,2.4)
-      eyes.ball('#fff',x-1.55,2.6,26.9,1.9)
-      eyes.ball('#fff4cb',x+1.5,-2.2,26.65,.82)
+      eyes.ball(ink,x,0,22,5.9,7.6,4.2)
+      eyes.ball(skin===2?'#ffcc35':'#bd6135',x,-1.45,24,4.85,5.5,2.25)
+      eyes.ball('#1e1429',x,.6,24.5,4.35,5.4,2.4)
+      eyes.ball('#fff',x-1.65,2.7,26.9,2.15)
+      eyes.ball('#fff4cb',x+1.8,-2.3,26.65,1.02)
+      eyes.ball('#ffbd58',x,-5.3,25.5,1.85,.57,.5)
     }
     this.eyes=eyes.mesh()
     this.eyes.position.y=1
@@ -310,9 +374,7 @@ export class Kitten {
     this.shadow.rotation.x=-PI/2
     this.shadow.position.set(4,.85,3)
     this.shadow.scale.y=.78
-    this.ring=new T.Mesh(new T.RingGeometry(33,37,48),new T.MeshBasicMaterial())
-    this.ring.rotation.x=-PI/2
-    this.ring.position.y=1.7
+    this.ring=footRing()
     this.group.add(this.shadow,this.ring)
     this.phase=skin*1.47
     this.facing=0
@@ -352,11 +414,13 @@ export class Kitten {
       this.group.add(this.spirit.group)
     }
     if(this.spirit)this.spirit.group.visible=ghost
-    this.ring.visible=target||boosting||local
+    this.ring.visible=!!(target||boosting||local)
+    const highlight=this.ring.material.uniforms
+    highlight.clock.value=time
+    highlight.tint.value.set(ghost?'#93fcff':target?'#ff174a':boosting?'#ffda33':'#17ffff')
     if(ghost){
       this.spirit.group.rotation.x=pitch
       this.spirit.update(time+this.skin*1.47,time?dx:0,dt)
-      this.ring.material.color.set('#93fcff')
       this.ring.scale.setScalar(.81)
       return
     }
@@ -366,16 +430,23 @@ export class Kitten {
     const blink=this.phase%(PI*4)
     this.eyes.scale.y=running?1:Math.min(1,.1+Math.abs(blink-6)*5.6)
     const s=Math.sin(this.phase)
+    const lift=running?Math.abs(s):0
+    const run=running?1:0
+    this.body.rotation.x+=(.115*run-this.body.rotation.x)*(1-Math.exp(-dt*12))
+    this.body.scale.y=1+run*(lift-.5)*.038
     this.body.position.y=running?Math.abs(s)*4:s*1.2
     this.body.rotation.z=running?s*.053:0
     this.head.rotation.x=-.56+Math.cos(this.phase)*.024
+    this.head.rotation.z=running?-.04*s:.03*Math.sin(this.phase*.52)
+    this.ribbon.rotation.z=.23-run*.37+Math.sin(this.phase-.6)*.17
+    this.ribbon.rotation.y=-.1-run*.8+.1*s
+    this.shadow.material.opacity=.61-lift*.12
     this.tail.rotation.y=-.35+.30*s
     this.paws.forEach((p,i)=>{
       const stride=running?(i?1:-1)*s:0
       p.position.z=stride*8
       p.position.y=Math.max(0,stride*6)
     })
-    this.ring.material.color.set(target?'#ff174a':boosting?'#ffda33':'#17ffff')
     this.ring.scale.setScalar(1+.028*s)
   }
 }
