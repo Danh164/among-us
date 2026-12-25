@@ -3,8 +3,16 @@ body.play{overflow:hidden;overscroll-behavior:none}
 .play #app,#sea{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #world{position:absolute;top:0;left:0;transform-origin:top left;background:center/100% 100%;cursor:crosshair;will-change:transform}
 /* Keep the vignette centered on the player, even when the camera reaches a map edge. */
-#shade{position:absolute;pointer-events:none;inset:-100% 0 0 -100%;will-change:transform;background:radial-gradient(ellipse var(--sight) calc(var(--sight) * var(--depth,1)),transparent 61%,#0a1c3914 79%,#0b204553 110%,#040d329e 154%)}
-#shade:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse var(--fog) calc(var(--fog) * var(--depth,1)),transparent 54%,#0a1b3436 75%,#030b21bc 102%,#010416fa 134%);opacity:0;transition:opacity .3s ease}
+#shade{
+  position:absolute;pointer-events:none;inset:-100% 0 0 -100%;will-change:transform;
+  background:radial-gradient(ellipse var(--sight) calc(var(--sight) * var(--depth,1)),
+    transparent 40%,#07183418 53%,#07163255 68%,#030f29a1 85%,#03091ed1 105%,#020619e5 130%);
+}
+#shade:after{
+  content:"";position:absolute;inset:0;opacity:0;transition:opacity .3s ease;
+  background:radial-gradient(ellipse var(--fog) calc(var(--fog) * var(--depth,1)),
+    transparent 45%,#07193133 62%,#040d26a8 85%,#020719ef 107%,#010416fc 121%);
+}
 #shade.fog:after{opacity:1}
 .actor,.remains,.falling{position:absolute;top:0;left:0;pointer-events:none}
 .actor .sprite{position:absolute;bottom:-1px;width:68px;left:-34px;transform-origin:50% 95%}
@@ -369,7 +377,7 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 #beacon,#sea-mist{pointer-events:none;position:absolute}
 #sea-mist{inset:0;overflow:hidden;opacity:0;transition:opacity .65s ease-out}
 #shade.fog+#sea-mist{opacity:1}
-#sea-mist:before,#sea-mist:after{content:"";position:absolute;inset:-12%;opacity:.74;
+#sea-mist:before,#sea-mist:after{content:"";position:absolute;inset:-12%;opacity:.46;
   background:radial-gradient(ellipse 42% 20% at 16% 27%,#a2e5f839,transparent),
     radial-gradient(ellipse 38% 19% at 86% 70%,#a1e8f850,transparent),
     radial-gradient(ellipse 38% 10% at 38% 85%,#c8edff34,transparent)}

@@ -530,7 +530,8 @@ function camera(fog,dt,w,h){
   tx+=(cx-tx)*f
   ty+=(cy-ty)*f
   world.style.transform='translate3d('+tx+'px,'+ty+'px,0) scale('+zoom+','+zoom*depth+')'
-  const x=tx+pos.x*zoom,y=ty+(pos.y*depth-21)*zoom
+  // Anchor the light on the cat's body above its ground position.
+  const x=tx+pos.x*zoom,y=ty+(pos.y*depth-36)*zoom
   if(view.shadeZoom!==zoom||view.depth!==depth) {
     view.depth=depth
     shade.style.setProperty('--depth',depth)
