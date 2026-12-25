@@ -56,6 +56,41 @@ test('Đi được giữa mọi trạm và cửa hầm, không cắt qua nước
   assert.ok(p.y<1220)
   assert.ok(!clearLine({x:700,y:440},{x:1350,y:470},maps.harbor))
 })
+test('Boong tàu có lối đi suốt từ đuôi đến mũi và phải vòng qua từng hầm hàng',()=>{
+  const map=maps.deck
+  const {x,y}=map.center
+  const stern=map.stations.find(s=>s.puzzle==='pairs')
+  const bow=map.stations.find(s=>s.puzzle==='signal')
+  assert.equal(new Set(map.stations.map(s=>s.puzzle)).size,8)
+  assert.ok(stern.x<x&&bow.x>x&&clearLine(stern,bow,map))
+  assert.equal(map.hatches.length,8)
+  for(const [left,top,right,bottom] of map.hatches){
+    const a={x:(left+right)/2,y}, b={x:a.x,y:bottom<y?top-60:bottom+60}
+    assert.ok(!inside({x:a.x,y:(top+bottom)/2},map))
+    assert.ok(!clearLine(a,b,map))
+    const path=route(a,b,map)
+    assert.ok(path.length>1)
+    advance(a,path,10000)
+    assert.equal(dist(a,b),0)
+  }
+})
+
+test('Mèo máy đi được tới Kho cá và Mũi tàu để hoàn thành cả hai nhiệm vụ',()=>{
+  const {room,all}=party()
+  room.action(all[0],{type:'settings',mapId:'deck'},t)
+  room.start(t)
+  const start=room.until
+  room.tick(start,0)
+  const bot=all.find(p=>!p.spy)
+  bot.bot=true
+  bot.assigned=['pairs','signal'].map(kind=>room.map.stations.findIndex(s=>s.puzzle===kind))
+  for(let i=1;i<=600&&bot.done.length<2;i++){
+    room.tick(start+100*i,.1)
+    assert.ok(inside(bot,room.map))
+  }
+  assert.deepEqual(bot.done,bot.assigned)
+})
+
 test('Tăng tốc, hết thời gian, hồi chiêu và quyền qua hầm',()=>{
   const {room,all}=party()
   room.start(t)

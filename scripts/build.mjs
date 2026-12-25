@@ -35,7 +35,7 @@ const required = new Set([
   'audio.js','art/pursuit.mp3','art/signals.mp3','art/slash.mp3'
 ])
 const { maps }=await import('../public/rules.js')
-for(const map of Object.values(maps)) required.add(map.image.slice(1))
+for(const map of Object.values(maps)) required.add(map.image.slice(1).split('?')[0])
 for (const [,url] of html.matchAll(/(?:href|src)="\/([^"]+)"/g)) required.add(url)
 for (const file of required) {
   const info = await stat(resolve(output, file))

@@ -22,11 +22,13 @@ Trình duyệt hỗ trợ WebGL 2 sẽ hiển thị mèo và địa hình 3D. C�
 | Bản đồ | Số trạm | Lối tắt |
 | --- | --- | --- |
 | Vịnh San Hô | 8 | 2 đường ngầm nối các góc đối diện |
-| Boong tàu | 6 | 1 cặp lỗ cống nối hai đầu tàu |
+| Boong tàu | 8 | 2 cặp lỗ cống nối hai đầu tàu và hai mạn đối diện |
 | Trạm Tinh Vân | 8 | 2 cặp cổng không gian và 1 cặp lỗ cống |
 | Kênh Ngầm | 8 | 3 cặp lỗ cống |
 | Đảo Băng | 8 | 2 cặp cổng không gian và 1 cặp lỗ cống |
 | Miệng Núi Lửa | 8 | 1 cặp cổng không gian và 2 cặp lỗ cống |
+
+Trên **Boong tàu**, lối giữa nối Kho cá ở đuôi tàu với trạm phát tín hiệu ở mũi tàu. Năm lối ngang cho phép bạn đổi mạn và đi vòng qua các hầm hàng. Chuông gọi họp nằm ở la bàn giữa tàu.
 
 Nhấn **M** hoặc chạm bản đồ nhỏ, chọn **Lối tắt** và chạm một cửa để tự đi đến. Bấm **V** hoặc nút hành động cạnh cửa để đến cửa có cùng chữ cái. Chỉ những cửa bạn được dùng mới có nút và xuất hiện trong danh sách lối tắt.
 

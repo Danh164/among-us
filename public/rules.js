@@ -45,10 +45,24 @@ const bridges = [
   [250,213,294,439],[749,220,788,443],[1245,202,1282,506],
   [251,548,294,850],[748,544,788,870],[1245,543,1282,856]
 ]
+// Three lengthwise lanes and five crossings enclose the cargo hatches.
+// Use the same edges for the walkable floor and the recessed hatch covers.
+const deckCrossings=[[245,680],[950,1100],[1340,1800],[2040,2190],[2460,2650]]
+const deckLanes=[[270,540],[744,1056],[1260,1530]]
+const deckHatches=deckCrossings.slice(1).flatMap(([right],i)=>
+  deckLanes.slice(1).map(([bottom],j)=>[deckCrossings[i][1],deckLanes[j][1],right,bottom]))
+const deckFloors=[
+  ...deckLanes.map(([top,bottom],i)=>i===1?[145,top,3040,bottom]:[460,top,2480,bottom]),
+  ...deckCrossings.map(([left,right])=>[left,460,right,1340]),
+  // Broad square stern and a bow tapering towards the bowsprit.
+  [180,610,320,1190],[320,355,510,1445],[245,420,420,1380],
+  [2460,350,2570,1450],[2480,470,2710,1330],[2650,585,2850,1215],[2780,695,2960,1105]
+]
 const deckStations = [
-  [440,265,0],[836,265,1],[1262,265,7],
-  [415,626,5],[825,626,6],[1244,626,4]
-].map(([x,y,index])=>({...stations[index],x,y,offset:y<400?-36:38}))
+  [610,385,0,'Hải đồ'],[1570,385,1,'Ụ pháo'],[2370,405,7,'Tời neo'],
+  [610,1400,5,'Bếp tàu'],[1570,1400,6,'Kho báu'],[2370,1390,4,'Kho buồm'],
+  [410,860,2,'Kho cá',-112],[2710,860,3,'Mũi tàu',-150]
+].map(([x,y,index,place,offset=-44])=>({...stations[index],x,y,place,offset}))
 // Room coordinates, walkway edges and shortcuts are shared by both the
 // authoritative game and the 3D renderer. The middle hub is room 4.
 function outpost(theme,name,locations,links,shortcuts,places) {
@@ -92,11 +106,13 @@ export const maps = {
     passages:[[365,225],[1160,196],[362,871],[1164,875]].map(([x,y],i)=>({x:x*2,y:y*2,to:3-i,kind:'tunnel'}))
   },
   deck:{
-    theme:'deck',name:'Boong tàu', image:'/art/deck.webp',width:1672,height:941,
-    center:{x:822,y:429,place:'Giữa tàu'},stations:deckStations,
-    floors:[[174,302,1492,590],[296,259,590,330],[743,259,935,330],[1073,259,1338,330],
-      [283,560,596,640],[735,560,928,640],[1062,560,1380,640]],
-    ramps:[],passages:[{x:268,y:424,kind:'drain',to:1},{x:1395,y:424,kind:'drain',to:0}]
+    theme:'deck',name:'Boong tàu',image:'/art/deck.webp?v=2',width:3200,height:1800,
+    center:{x:1570,y:900,place:'Giữa tàu'},stations:deckStations,
+    floors:deckFloors,hatches:deckHatches,ramps:[],
+    passages:[
+      {x:300,y:1090,kind:'drain',to:1},{x:2710,y:1090,kind:'drain',to:0},
+      {x:1025,y:405,kind:'drain',to:3},{x:2115,y:1395,kind:'drain',to:2}
+    ]
   },
   orbit:outpost('orbit','Trạm Tinh Vân',
     [[500,385],[1500,285,650],[2500,385],[640,1000,560,390],[1500,1000,640,500],[2360,1000,560,390],[500,1615],[1500,1715,650],[2500,1615]],

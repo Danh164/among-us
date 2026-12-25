@@ -26,6 +26,50 @@ function texture(size,draw){
   t.anisotropy=4
   return t
 }
+function deckInlays(c,map){
+  const {x:cx,y:cz}=map.center
+  const red='#a72b39',teal='#127b83',navy='#184572'
+  // A brass guide on the main promenade leads to the bell from either end.
+  c.save()
+  c.translate(cx,cz)
+  for(const side of [-1,1]){
+    for(const d of [-1,1]){
+      const x=side===1?90:-970
+      c.fillStyle='#884a2b';c.fillRect(x,d*112-5,880,10)
+      c.fillStyle='#f8c66d';c.fillRect(x,d*112-3,880,5)
+    }
+    for(let i=0;i<4;i++){
+      c.save()
+      c.translate((260+214*i)*side,0)
+      c.rotate(pi/4)
+      c.fillStyle='#74372760';c.fillRect(-16,-16,32,32)
+      c.fillStyle='#ffe49b98';c.fillRect(-11,-11,22,22)
+      c.restore()
+    }
+  }
+  c.restore()
+  for(const {x,y,puzzle} of map.stations){
+    const color=({route:red,heat:red,pairs:teal,rope:teal,signal:red,sum:'#863962'})[puzzle]||navy
+    c.save()
+    c.translate(x,y-9)
+    c.fillStyle='#572b2c73';c.fillRect(-115,-78,236,173)
+    c.fillStyle=color;c.fillRect(-118,-85,236,170)
+    c.strokeStyle='#ffcf76'
+    for(const k of [6,13]){
+      c.lineWidth=k===6?4:2
+      c.strokeRect(-118+k,-85+k,236-2*k,170-2*k)
+    }
+    c.fillStyle='#ffd67c'
+    for(const side of [-1,1]){
+      for(let j=-75;j<=75;j+=10)c.fillRect(side*121-4,j,8,4)
+      for(const end of [-1,1]){
+        c.save();c.translate(side*100,end*67);c.rotate(pi/4)
+        c.fillRect(-9,-9,18,18);c.restore()
+      }
+    }
+    c.restore()
+  }
+}
 // Paint the planks, inlays, and soft shadows once in floor coordinates.
 function surface(wood,p,rand,map,edges,lamps){
   const canvas=document.createElement('canvas')
@@ -74,6 +118,7 @@ function surface(wood,p,rand,map,edges,lamps){
     }
     c.restore()
   }
+  if(map.theme==='deck')deckInlays(c,map)
   // Keep the light and trim inside exposed edges. Internal seams stay clear.
   for(const [key,row] of edges) for(const [from,to] of row){
     const side=key[0],v=Number(key.slice(1)),length=to-from
@@ -101,7 +146,7 @@ function surface(wood,p,rand,map,edges,lamps){
   for(const {x,z} of lamps) spot(x,z,109,109,(wood?'#ffdb59':p[6])+'99')
   for(const {x,y} of map.stations) spot(x+8,y-12,103,88,'#2c102d9f')
   for(const {x,y} of map.passages) spot(x,y,67,65,'#1a103ed1')
-  const radius=map.theme==='deck'?112:153
+  const radius=153
   spot(map.center.x,map.center.y+4,radius*1.17,radius*1.17,'#2f133cd6')
   for(let i=0;i<55;i++)spot(rand()*w,rand()*h,272,169,i%3?'#32204b12':'#fff4bc29')
   const t=new T.CanvasTexture(canvas)
@@ -159,7 +204,7 @@ function platform(scene,map,p,wood,rand,b,glow,lamps){
           b.drum(p[6],...pt(u,30),14,5)
           b.drum(p[2],...pt(u,34),11,4)
         }
-        if(i===0&&len>145){
+        if(len>145&&(i===0||map.theme==='deck'&&i%3===0&&i<n)){
           b.drum(p[1],...pt(u,52),7,36)
           const [x,,z]=pt(u,73)
           lamps.push({x,z})
@@ -221,7 +266,7 @@ function compass(scene,map,p,wood){
     }
     disk(105,p[1]);disk(92,p[6]);disk(74,'#293654')
   })
-  const r=map.theme==='deck'?112:153
+  const r=153
   const medallion=new T.Mesh(new T.CircleGeometry(r,80),new T.MeshLambertMaterial({map:tex}))
   medallion.rotation.x=-pi/2
   medallion.position.set(map.center.x,.42,map.center.y)
@@ -430,7 +475,7 @@ function islands(map,b,g,p,rand,reefs,lights){
       crystals(b,g,lights,theme,x,18,z,r/105)
     }
   }
-  for(let x=60;x<width;x+=224) for(let z=60;z<height;z+=222){
+  if(theme!=='deck')for(let x=60;x<width;x+=224) for(let z=60;z<height;z+=222){
     if(rand()<.42)continue
     const a=x+rand()*75,d=z+rand()*75
     if(map.floors.some(([l,t,r,b])=>a>l-137&&a<r+137&&d>t-140&&d<b+188))continue
@@ -450,6 +495,84 @@ function islands(map,b,g,p,rand,reefs,lights){
     }
   }
 }
+function shipFittings(map,b,glow){
+  const oak='#98522b',dark='#492737',ink='#1a2644',gold='#ffb837',ivory='#fff0ce',red='#e53d42'
+  const {y:mid}=map.center
+  for(const [left,top,right,bottom] of map.hatches){
+    const x=(left+right)/2,z=(top+bottom)/2,w=right-left-60,d=bottom-top-60
+    // Low grates fill the gaps below the rails. They stay outside the walkable floor.
+    b.box('#201935',x,-21,z,w,28,d)
+    for(let v=-w/2+12;v<w/2;v+=19)b.box(oak,x+v,-5,z,8,7,d)
+    for(let v=-d/2+10;v<d/2;v+=19)b.box(dark,x,-2,z+v,w,7,8)
+    for(const side of [-1,1]){
+      b.box(ink,x+side*(w/2-14),1,z,14,10,d)
+      b.box(ink,x,1,z+side*(d/2-14),w,10,14)
+      for(const j of [-1,1])b.drum(gold,x+side*(w/2-14),8,z+j*(d/2-14),5,5)
+    }
+    if(Math.abs(x-map.center.x)<500)continue
+    // Keep the tall fittings towards the near edge so they don't hide the lane behind.
+    const v=z+29
+    if(z<mid){
+      b.drum(dark,x,18,v,35,38)
+      b.drum(oak,x,72,v,14,142)
+      for(const h of [24,36,80,134])b.drum(gold,x,h,v,18,7)
+      b.ball(gold,x,149,v,11)
+      for(const side of [-1,1]){
+        b.rod('#ffe4a1',[x,80,v],[x+side*84,10,z+42],3)
+        b.rod('#ffe4a1',[x,80,v],[x+side*84,10,z-42],3)
+      }
+      b.box(red,x+58,107,v,90,58,6)
+      b.box(gold,x+58,81,v,90,5,7)
+      b.ball(ivory,x+56,109,v+4,18,14,3)
+      b.box(ivory,x+56,98,v+5,19,12,3)
+      for(const side of [-1,1]){
+        b.ball(ink,x+56+side*7,108,v+8,4)
+        b.add('cone',ivory,x+56+side*13,121,v+4,6,14,3,0,0,-side*.48)
+      }
+    }else{
+      for(const [i,j] of [[-1,0],[1,0],[0,1]]){
+        const a=x+i*34,h=32+j*61
+        b.box(oak,a,h,v,60,60,60)
+        for(const side of [-1,1]){
+          b.box(gold,a+side*24,h,v,6,62,62)
+          b.box('#e2a25b',a,h,v+31,64,7,4,0,0,side*.75)
+          b.box('#e2a25b',a,h+31,v,64,4,7,0,side*.75)
+        }
+      }
+    }
+  }
+  // Steering wheel at the stern, a brass-capped bowsprit at the opposite end.
+  b.box(dark,153,43,mid,25,90,28)
+  b.add('tube',oak,153,111,mid,56,56,56,-.6)
+  b.add('rim',gold,153,111,mid+8,56,56,56,-.6)
+  for(let i=0;i<8;i++){
+    const a=i*pi/4,tip=[153+79*Math.cos(a),111+65*Math.sin(a),mid-45*Math.sin(a)]
+    b.rod(oak,[153,111,mid],tip,6)
+    b.ball(gold,...tip,8)
+  }
+  b.ball(gold,153,111,mid+8,17)
+  b.rod(oak,[3050,13,mid],[3170,80,mid],16)
+  b.ball(gold,3170,80,mid,18)
+  for(const side of [-1,1]){
+    b.rod('#ffe4a1',[3170,80,mid],[2990,30,mid+side*210],3)
+    // Emergency boats slung alongside the outer rails leave both lanes clear.
+    for(const x of [820,2325]){
+      const z=mid+side*754
+      b.ball(ink,x,-32,z,163,37,63)
+      b.ball(gold,x,-18,z,160,32,61)
+      b.ball(oak,x,-13,z,150,31,52)
+      for(const j of [-1,0,1])b.box('#ffcc7e',x+66*j,21,z,20,10,88)
+      for(const j of [-1,1]){
+        b.rod(dark,[x+j*100,7,z],[x+j*100,52,mid+side*660],5)
+        b.rod(ivory,[x+j*74,31,z-26],[x+j*118,34,z-8],4)
+        b.ball(red,x+j*118,34,z-8,21,4,8,0,-j*.38)
+      }
+      b.ring(red,x,34,z,27,true)
+      for(let i=0;i<4;i++)glow.box(ivory,x+27*Math.sin(i*pi/2),36,z+27*Math.cos(i*pi/2),11,8,12)
+    }
+  }
+}
+
 // Distinct skyline at the central junction of each map.
 function hub(map,p,b,glow,lamps){
   const {x,y:z}=map.center,ink='#202942',brass='#ffb82b'
@@ -463,8 +586,8 @@ function hub(map,p,b,glow,lamps){
   for(const side of [-1,1]) {
     const a=x+side*210
     if(map.theme==='harbor'||map.theme==='deck'){
-      const y=map.theme==='harbor'?z-217:z-155
-      const u=x+side*(map.theme==='harbor'?241:295)
+      const y=map.theme==='harbor'?z-217:z-202
+      const u=x+side*(map.theme==='harbor'?241:350)
       for(const i of [-1,1]) {
         b.drum('#6f3525',u+100*i,36,y,8,169)
         b.ball(brass,u+100*i,123,y,11)
@@ -477,11 +600,12 @@ function hub(map,p,b,glow,lamps){
         b.add('tri',['#ff5352','#ffc533','#31d7bf','#416dde'][(i+3)%4],u+25*i,sag(i)-14,y,16,31,5,0,0,pi+Math.atan(4*i/25))
       }
       if(map.theme==='deck'){
-        b.rod('#573125',[u,0,z+192],[u,85,z+192],8)
-        b.rod(ink,[u,61,z+194],[u+side*58,112,z+185],24)
-        b.rod(brass,[u+side*54,109,z+185],[u+side*68,122,z+183],27)
-        b.rod(ink,[u+side*68,122,z+183],[u+side*70,124,z+183],18)
-        for(const k of [-1,1])b.ball('#232338',u+27*k,23,z+185,19)
+        const v=z+258
+        b.rod('#573125',[u,0,v],[u,85,v],8)
+        b.rod(ink,[u,61,v+2],[u+side*58,112,v-7],24)
+        b.rod(brass,[u+side*54,109,v-7],[u+side*68,122,v-9],27)
+        b.rod(ink,[u+side*68,122,v-9],[u+side*70,124,v-9],18)
+        for(const k of [-1,1])b.ball('#232338',u+27*k,23,v-7,19)
       }
     }
     if(map.theme==='orbit'){
@@ -646,6 +770,7 @@ export function scenery(scene,map,kit){
   platform(scene,map,p,wood,rand,b,g,lamps)
   compass(scene,map,p,wood)
   hub(map,p,b,g,lamps)
+  if(map.theme==='deck')shipFittings(map,b,g)
   islands(map,b,g,p,rand,reefs,lamps)
   if(map.theme==='orbit')planets(scene,b)
   animated.push(tide(scene,map,p,reefs,rand))
