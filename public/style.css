@@ -92,7 +92,35 @@ body:not(.home,.play) #app{padding:84px 16px 28px}
 .btn.demo svg{width:1.45em;height:1.45em}
 #toast,#reconnect{position:fixed;z-index:20;bottom:max(20px,4vh);left:50%;transform:translate(-50%,12px);background:#102244f5;color:white;max-width:92vw;text-align:center;width:max-content;padding:12px 20px;border:2px solid #71ddff;border-radius:15px;box-shadow:0 4px 16px #0e193b36;pointer-events:none;opacity:0;transition:.2s}
 #toast.show,#reconnect{opacity:1;transform:translate(-50%,0)}
-#reconnect{bottom:50%}
+#reconnect{bottom:50%;display:flex;align-items:center;gap:10px;pointer-events:auto}
+#reconnect button{color:#ffd65c;text-decoration:underline;padding:4px}
+body:not(.home) #reconnect button{display:none}
+[data-pending]{cursor:wait}
+button[data-pending]:not([aria-busy]){opacity:.6}
+button[aria-busy=true]{cursor:progress}
+button[aria-busy=true] svg{display:none}
+button.member[aria-busy=true] .cat{display:block}
+button[aria-busy=true]:not(.big-code)::after,.big-code[aria-busy=true] strong::after,
+#reconnect::before,.challenge-foot[aria-busy=true]::before{
+  content:"";box-sizing:border-box;flex:none;order:-1;width:1em;height:1em;border-radius:50%;
+  border:.15em solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite
+}
+@keyframes spin{to{transform:rotate(1turn)}}
+#entry .profile>.btn[aria-busy=true]{text-transform:none;letter-spacing:normal}
+button.member[aria-busy=true]::after{order:1;color:#087b8c}
+.big-code[aria-busy=true] strong::after{order:1;font-size:21px}
+.task-count button[aria-busy=true]{font-size:0}
+.task-count button[aria-busy=true]::after{font-size:16px}
+.map-options button[aria-busy=true]{position:relative}
+.map-options button[aria-busy=true]::after{
+  position:absolute;top:10%;font-size:19px;color:white;box-shadow:0 0 0 4px var(--navy),inset 0 0 0 10px var(--navy)
+}
+#actions button[aria-busy=true]{filter:none}
+#actions button[aria-busy=true]::after{width:24px;height:24px}
+@media(max-width:600px),(max-height:520px) and (max-width:740px){
+ #actions button[aria-busy=true]::after{width:18px;height:18px}
+ #actions button[aria-busy=true] kbd{display:none}
+}
 dialog.paper{color:var(--ink);width:min(460px,94vw);padding:40px 34px 32px;text-align:center;max-height:90dvh;overflow-y:auto}
 dialog::backdrop{background:#02091dce;backdrop-filter:blur(4px)}
 dialog .circle.red{position:absolute;right:16px;top:16px;width:35px;height:35px;border-width:2px}
@@ -268,6 +296,7 @@ dialog.audio-settings{width:min(416px,94vw);padding:34px 30px 30px}
  #entry{width:min(33vw,54dvh);top:54%}
  .profile{padding:6% 9% 8%}
  .profile>.btn:not(.plain){font-size:max(15px,3.4dvh);min-height:8.3dvh;border-width:2px}
+ #entry .profile>.btn[aria-busy=true]{font-size:min(3.9dvh,2.3vw)}
  .profile>.btn.plain{font-size:13px}
  .profile .field input{height:8dvh;font-size:15px}
  .profile .field button svg{width:20px;height:20px}

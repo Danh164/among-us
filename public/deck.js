@@ -393,7 +393,7 @@ function actionButton(act,show,label,disabled=false,symbol){
   const b=controls[act]
   b.hidden=!show
   if(!show) return
-  b.disabled=disabled
+  b.disabled=disabled||b.hasAttribute('data-pending')
   if(b.dataset.label!==label) {
     b.dataset.label=label
     b.querySelector('span').textContent=label
@@ -456,6 +456,7 @@ function loop(time) {
 }
 export function deckAction(act,b) {
   if(!local) return
+  if(controls[act]?.disabled||controls[act]?.hidden) return
   if(act==='cancel') return send({type:'cancel'})
   if(act==='tile') return puzzle?.select(Number(b.dataset.i))
   if(s.puzzle) return

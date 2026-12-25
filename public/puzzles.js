@@ -1,5 +1,6 @@
 import {icon} from './art.js'
 import {$,circle,toast} from './ui.js'
+import {isLoading} from './loading.js'
 import {sound} from './audio.js'
 import {instructions,heatPosition} from './tasks.js'
 
@@ -13,6 +14,10 @@ export class Puzzle {
     this.kind=station.puzzle
     this.station=station
     this.send=send
+    this.start()
+  }
+  start() {
+    this.submitted=this.busy=false
     this.started=performance.now()
     this.answer=this.kind==='dial'?[0,0,0,0]:[]
     this.flips=[]
@@ -87,12 +92,22 @@ export class Puzzle {
     if(count===total) this.finish()
   }
   update(){
+    // A successful submission closes the puzzle with the same server update.
+    if(this.submitted&&!isLoading('solve')) {
+      this.destroy()
+      this.start()
+    }
     if(this.needle) this.needle.style.left=heatPosition(performance.now()-this.started)+'%'
   }
   finish(){
     this.busy=true
-    $('.challenge-foot').textContent='Hoàn thành!'
-    this.timer=setTimeout(()=>this.send({type:'solve',answer:this.answer}),Math.max(240,510+this.started-performance.now()))
+    const foot=$('.challenge-foot')
+    foot.textContent='Đang kiểm tra…'
+    foot.setAttribute('aria-busy','true')
+    this.timer=setTimeout(()=>{
+      this.submitted=true
+      this.send({type:'solve',answer:this.answer})
+    },Math.max(240,510+this.started-performance.now()))
   }
   playSequence(){
     this.busy=true

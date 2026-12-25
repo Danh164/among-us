@@ -1,6 +1,7 @@
 import qr from '/qr.mjs'
 import {names,cat,icon} from './art.js'
 import {$,btn,circle,esc,pins,toast,dialog,closeDialog,showTime} from './ui.js'
+import {beginLoading,finishLoading,clearLoading,refreshLoading,trackAction,acknowledge,requestTimeout} from './loading.js'
 import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
 import {MAX,MIN,maps} from './rules.js'
 import {showDeck,pauseDeck,leaveDeck,deckAction,preloadStage} from './deck.js'
@@ -16,7 +17,7 @@ const mapBadges={
 }
 const seatName=()=>names[skin]
 const invitation=(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase().slice(0,5)
-let state, ws, session, waiting, retry, offset=0, attempts=0, qrCache, qrUrl
+let state, ws, session, waiting, retry, connectTimer, offset=0, attempts=0, qrCache, qrUrl
 let skin=Number(localStorage.skin)||0
 let nickname=localStorage.nickname||seatName()
 let joinScreen=!!invitation
@@ -102,10 +103,39 @@ function send(m){
   if(ws?.readyState===1) ws.send(JSON.stringify(m))
   else if(!session) toast('Chưa kết nối được máy chủ.')
 }
+function sendAction(m,act=m.type,id) {
+  if(ws?.readyState!==1||app.inert) return false
+  if(m.type==='move') return send(m)
+  if(m.type==='task'||m.type==='bell') act='use'
+  const requestId=trackAction(act,id)
+  if(!requestId) return false
+  send({...m,requestId})
+  return true
+}
+function reconnecting(active) {
+  $('#reconnect').hidden=!active
+  app.inert=active
+}
+function entryFailed(message) {
+  const rejoin=joinScreen&&!session
+  exit(rejoin)
+  if(rejoin) $('#code').select()
+  toast(message)
+}
 function connect(initial) {
   clearTimeout(retry)
-  const sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/api/play')
+  let sock
+  try {
+    sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/api/play')
+  } catch {
+    return entryFailed('Chưa kết nối được máy chủ. Hãy thử lại.')
+  }
   ws=sock
+  connectTimer=setTimeout(()=>{
+    if(sock!==ws) return
+    if(initial) entryFailed('Máy chủ chưa phản hồi. Hãy thử lại.')
+    else sock.close()
+  },requestTimeout)
   sock.onopen=()=>{
     if(sock!==ws) return
     if(session) send({type:'resume',...session})
@@ -114,29 +144,28 @@ function connect(initial) {
   sock.onmessage=e=>{
     if(sock!==ws) return
     const m=JSON.parse(e.data)
+    acknowledge(m.acks)
     if(m.type==='session') {
       session={code:m.code,token:m.token,lan:m.lan}
       sessionStorage.session=JSON.stringify(session)
-      attempts=0
-      $('#reconnect').hidden=true
       if(initial?.practice) send({type:'start',fill:true})
-      waiting=false
       history.replaceState(null,'',location.pathname)
     } else if(m.type==='error') {
-      if(m.entry) {
-        const rejoin=joinScreen && !session
-        exit()
-        if(rejoin) {
-          joinScreen=true
-          home()
-          $('#code').select()
-        }
-      }
+      if(m.entry||waiting) return entryFailed(m.message)
+      acknowledge([m.requestId])
       toast(m.message)
     } else if(m.type==='exit') {
       exit()
       if(m.message) toast(m.message)
     } else if(m.type==='state') {
+      // Practice creates a room first. Keep the home button busy until start.
+      if(waiting?.act==='practice'&&m.phase==='lobby') return
+      if(connectTimer) {
+        clearTimeout(connectTimer)
+        connectTimer=waiting=null
+        attempts=0
+        reconnecting(false)
+      }
       offset=m.now-Date.now()
       update(m)
     } else if(m.type==='frame' && state?.phase==='play') {
@@ -145,24 +174,29 @@ function connect(initial) {
   }
   sock.onclose=()=>{
     if(sock!==ws) return
+    clearTimeout(connectTimer)
+    clearLoading()
+    waiting=null
     if(session) {
       if(state?.phase==='play') pauseDeck()
-      $('#reconnect').hidden=false
+      reconnecting(true)
       retry=setTimeout(()=>connect(),Math.min(3500,500+attempts++*500))
     } else {
-      waiting=false
       toast('Chưa kết nối được máy chủ. Hãy thử lại.')
     }
   }
 }
-function exit() {
+function exit(rejoin=false) {
   clearTimeout(retry)
+  clearTimeout(connectTimer)
+  clearLoading()
   if(ws?.readyState===1&&session) send({type:'leave'})
   const old=ws
   state=session=ws=null
   old?.close()
-  waiting=joinScreen=false
-  $('#reconnect').hidden=true
+  waiting=null
+  joinScreen=rejoin
+  reconnecting(false)
   sessionStorage.removeItem('session')
   history.replaceState(null,'',location.pathname)
   closeDialog()
@@ -170,7 +204,7 @@ function exit() {
   home()
 }
 function enter(kind) {
-  if(waiting) return
+  if(waiting||session) return
   nickname=nickname.trim()
   if(!nickname) {
     toast('Nhập tên mèo của bạn nhé!')
@@ -182,9 +216,9 @@ function enter(kind) {
     $('#code').focus()
     return
   }
-  waiting=true
   localStorage.nickname=nickname
   localStorage.skin=skin
+  waiting=beginLoading(kind)
   connect({type:kind==='join'?'join':'create',name:nickname,skin,code,practice:kind==='practice'})
 }
 function link() {
@@ -200,7 +234,9 @@ function qrImage() {
   }
   return qrCache
 }
-async function copy(txt) {
+async function copy(txt,act) {
+  const request=beginLoading(act)
+  if(!request) return
   try {
     if(navigator.clipboard) await navigator.clipboard.writeText(txt)
     else {
@@ -216,6 +252,8 @@ async function copy(txt) {
   } catch {
     dialog(`<h2>Liên kết mời</h2><input class="copy-path" readonly value="${esc(txt)}">`)
     $('.copy-path').select()
+  } finally {
+    finishLoading(request)
   }
 }
 function chat() {
@@ -223,7 +261,7 @@ function chat() {
   return `<div class="chat">
     <div class="messages" role="log">${state.messages.map(m=>`<div><b>${esc(m.name)}</b> ${esc(m.message)}</div>`).join('')||
     `<small>${state.phase==='meeting'?'Bạn nghi ngờ ai?':'Chào cả hội một tiếng nào!'}</small>`}</div>
-    ${locked?'<small>Mèo ma chỉ được theo dõi cuộc họp.</small>':`<form id="chatForm" class="field"><input id="chat" autocomplete="off" aria-label="Tin nhắn" maxlength="180" placeholder="Nhắn tin…"><button aria-label="Gửi">${icon('send')}</button></form>`}
+    ${locked?'<small>Mèo ma chỉ được theo dõi cuộc họp.</small>':`<form id="chatForm" class="field"><input id="chat" autocomplete="off" aria-label="Tin nhắn" maxlength="180" placeholder="Nhắn tin…"><button data-act="chat" aria-label="Gửi">${icon('send')}</button></form>`}
   </div>`
 }
 function lobby(){
@@ -323,6 +361,7 @@ function update(next){
     $('#backdrop').style.setProperty('--map-image',`url("${maps[state.mapId].image}")`)
   }
   if(change) {
+    clearLoading()
     if(old?.phase==='play') leaveDeck()
     closeDialog()
     document.body.className=state.phase
@@ -333,7 +372,7 @@ function update(next){
   }
   if(state.phase==='play') {
     timer()
-    return showDeck(state,old,send,now)
+    return showDeck(state,old,sendAction,now)
   }
   const writing=$('#chat')
   const focus=writing && document.activeElement===writing
@@ -341,6 +380,7 @@ function update(next){
   const scroll=view && view.scrollHeight-view.scrollTop-view.clientHeight>12?view.scrollTop:null
   const form={lobby,reveal,meeting,tally,end}[state.phase]
   app.innerHTML=form()
+  refreshLoading()
   if($('#chat')&&writing&&!change) {
     $('#chat').replaceWith(writing)
     if(focus) writing.focus({preventScroll:true})
@@ -355,18 +395,17 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',e=>{
   e.preventDefault()
   if(e.target.id==='chatForm'&&$('#chat').value.trim()) {
-    send({type:'chat',message:$('#chat').value})
-    $('#chat').value=''
+    if(sendAction({type:'chat',message:$('#chat').value})) $('#chat').value=''
   }
 })
 document.addEventListener('keydown',e=>{
-  if(e.isComposing||$('#modal').open) return
+  if(e.isComposing||$('#modal').open||waiting||session) return
   if(!state&&e.key==='Enter'&&e.target.matches('#nick,#code')) enter(joinScreen?'join':'create')
   if(!state&&e.key==='Escape'&&joinScreen) {joinScreen=false;home()}
 })
 document.addEventListener('click',e=>{
   const button=e.target.closest('[data-act]')
-  if(!button) return
+  if(!button||button.disabled) return
   const {act,id}=button.dataset
   if(act!=='mute') sound()
   switch(act) {
@@ -383,22 +422,27 @@ document.addEventListener('click',e=>{
     case 'help':help();break
     case 'close':closeDialog();break
     case 'leave':dialog(`<h2>Rời phòng?</h2><p>${state.phase==='lobby'?'Bạn có thể tham gia lại trước khi tàu khởi hành.':'Bạn sẽ không thể quay lại ván này.'}</p>${btn('exit','Rời phòng','exit','red')}${btn('close','Ở lại','','plain')}`);break
-    case 'exit':exit();break
+    case 'cancelReconnect':case 'exit':exit();break
     case 'sound':audioSettings();break
     case 'mute':toggleSound();controls();audioSettings();$('#modal [data-act="mute"]').focus();break
-    case 'fullscreen':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Thiết bị chưa hỗ trợ toàn màn hình.'));break
-    case 'copyCode':copy(state.code);break
-    case 'copy':copy(link());break
-    case 'kick':case 'vote':case 'reset':case 'bot':send({type:act,id});break
-    case 'map':send({type:'settings',mapId:id});break
-    case 'count':send({type:'settings',taskCount:Number(id)});break
-    case 'start':send({type:act,fill:true});break
+    case 'fullscreen':{
+      const request=beginLoading(act)
+      if(request) (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
+        .catch(()=>toast('Thiết bị chưa hỗ trợ toàn màn hình.')).finally(()=>finishLoading(request))
+      break
+    }
+    case 'copyCode':copy(state.code,act);break
+    case 'copy':copy(link(),act);break
+    case 'kick':case 'vote':case 'reset':case 'bot':sendAction({type:act,id},act,id);break
+    case 'map':sendAction({type:'settings',mapId:id},act,id);break
+    case 'count':sendAction({type:'settings',taskCount:Number(id)},act,id);break
+    case 'start':sendAction({type:act,fill:true});break
     default:if(state?.phase==='play') deckAction(act,button)
   }
 })
 setInterval(timer,200)
 home()
 if(session) {
-  $('#reconnect').hidden=false
+  reconnecting(true)
   connect()
 }

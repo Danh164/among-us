@@ -31,6 +31,7 @@ export function attachGame(server,{lanUrl=null, local=false}={}) {
       let m
       try { m=JSON.parse(buf.toString()) } catch { return }
       if(!m||typeof m.type!=='string') return
+      const requestId=Number.isSafeInteger(m.requestId)?m.requestId:undefined
       try {
         if(!player) {
           if(!['create','join','resume'].includes(m.type)) return
@@ -63,10 +64,16 @@ export function attachGame(server,{lanUrl=null, local=false}={}) {
             send(ws,{type:'exit'})
           } else {
             room.action(player,m,now)
+            // Acknowledge only to the sender, alongside the resulting snapshot.
+            // An ignored action (e.g. out of range) may produce no snapshot.
+            if(requestId!==undefined) {
+              if(room.dirty) (ws.acks??=[]).push(requestId)
+              else send(ws,{type:'ack',acks:[requestId]})
+            }
           }
         }
       } catch(e) {
-        send(ws,{type:'error',message:e.message,entry:!player})
+        send(ws,{type:'error',message:e.message,entry:!player,requestId})
       }
     })
     ws.on('close',()=>{
@@ -98,7 +105,12 @@ export function attachGame(server,{lanUrl=null, local=false}={}) {
       for(const p of room.players) {
         const ws=sockets.get(p)
         if(!ws) continue
-        if(room.dirty) send(ws,room.state(p,now))
+        if(room.dirty) {
+          const state=room.state(p,now)
+          state.acks=ws.acks
+          ws.acks=undefined
+          send(ws,state)
+        }
         else if(ws.bufferedAmount<16384) send(ws,room.frame(p,now))
       }
       room.dirty=false
