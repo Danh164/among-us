@@ -280,7 +280,7 @@ function lobby(){
         </div>`).join('')}
         ${host&&total<MAX?btn('bot','Thêm bot','plus','add'):''}</div>
         <section class="settings">
-          <div class="map-options">${Object.entries(maps).map(([id,map])=>`<button data-act="map" data-id="${id}" aria-pressed="${state.mapId===id}" ${host?'':'disabled'} style="background-image:url(${map.image})"><span>${state.mapId===id?icon('check',18):''}${map.name}</span></button>`).join('')}</div>
+          <div class="map-options">${Object.entries(maps).map(([id,map])=>`<button data-act="map" data-id="${id}" aria-pressed="${state.mapId===id}" ${host?'':'disabled'}><span>${state.mapId===id?icon('check',18):''}${map.name}</span></button>`).join('')}</div>
           <div class="task-count"><b>Nhiệm vụ mỗi mèo</b>${[3,4,5].map(n=>`<button data-act="count" data-id="${n}" aria-pressed="${state.taskCount===n}" ${host?'':'disabled'}>${n}</button>`).join('')}</div>
         </section>
         ${chat()}
@@ -302,7 +302,7 @@ function reveal(){
   return `<section class="paper scene ${p.spy?'enemy':''}">
     <small>Vai bí mật của bạn</small>
     <div class="portrait">${cat(p.skin)}</div>
-    <h2>${p.spy?'Nội gián':'Thủy thủ'}</h2>
+    <h2>${icon(p.spy?'sword':'anchor',30)}${p.spy?'Nội gián':'Thủy thủ'}</h2>
     <p>${p.spy?'Dùng sương mù che mắt và hạ các thủy thủ.'+(partner?'<br>Đồng đội của bạn là <b>'+esc(partner.name)+'</b>.':''):
     'Làm '+state.taskCount+' nhiệm vụ và tìm ra <b>'+state.spyCount+' nội gián</b> tại '+maps[state.mapId].name+'.'}</p>
     <b>Ra khơi sau <span class="time"></span> giây</b></section>`

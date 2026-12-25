@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-160 -160 320 320">
+  <defs>
+    <linearGradient id="oak">
+      <stop stop-color="#72311a"/><stop offset=".22" stop-color="#bb5524"/><stop offset=".4" stop-color="#ffb445"/><stop offset=".68" stop-color="#ce6725"/><stop offset="1" stop-color="#71301c"/>
+    </linearGradient>
+    <linearGradient id="brass" x2=".34" y2="1">
+      <stop stop-color="#fff4ab"/><stop offset=".22" stop-color="#ffbe29"/><stop offset=".45" stop-color="#fffbe2"/><stop offset=".66" stop-color="#ffba39"/><stop offset="1" stop-color="#e47617"/>
+    </linearGradient>
+    <radialGradient id="pin" cx=".32" cy=".24" r=".8">
+      <stop stop-color="#fff"/><stop offset=".44" stop-color="#ffe57b"/><stop offset="1" stop-color="#c4620b"/>
+    </radialGradient>
+    <g id="grip" stroke="#28192b" stroke-width="4" stroke-linejoin="round">
+      <path fill="url(#oak)" d="M-10-99L-9-125Q-14-135-13-145Q-12-155 0-155T13-145Q14-135 9-125L10-99Z"/>
+      <rect x="-14" y="-129" width="28" height="10" rx="5" fill="url(#brass)"/>
+      <path d="M-6-141Q-8-148-3-149" stroke="#ffdc93" stroke-linecap="round"/>
+    </g>
+    <g id="pair"><use xlink:href="#grip"/><use xlink:href="#grip" transform="rotate(180)"/></g>
+    <g id="bolt">
+      <circle cy="-111" r="7" fill="#4b221c"/><circle cy="-112" r="5.3" fill="url(#pin)"/>
+    </g>
+    <g id="pins"><use xlink:href="#bolt"/><use xlink:href="#bolt" transform="rotate(90)"/><use xlink:href="#bolt" transform="rotate(180)"/><use xlink:href="#bolt" transform="rotate(270)"/></g>
+  </defs>
+  <g transform="rotate(22.5)">
+    <use xlink:href="#pair"/><use xlink:href="#pair" transform="rotate(45)"/><use xlink:href="#pair" transform="rotate(90)"/><use xlink:href="#pair" transform="rotate(135)"/>
+  </g>
+  <g fill="none">
+    <circle r="111" stroke="#23192c" stroke-width="29"/>
+    <circle r="111" stroke="url(#brass)" stroke-width="21"/>
+    <circle r="111" stroke="#83361f" stroke-width="15"/>
+    <circle r="112" stroke="#db7729" stroke-width="9"/>
+    <circle r="98" stroke="#fff4ad" stroke-width="2"/>
+  </g>
+  <use xlink:href="#pins"/><use xlink:href="#pins" transform="rotate(22.5)"/><use xlink:href="#pins" transform="rotate(45)"/><use xlink:href="#pins" transform="rotate(67.5)"/>
+</svg>

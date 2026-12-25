@@ -1,4 +1,5 @@
 import * as T from '/three.module.min.js'
+import {tide} from './tide.js'
 import {inside} from './rules.js'
 
 const pi=Math.PI,tau=2*pi
@@ -25,66 +26,91 @@ function texture(size,draw){
   t.anisotropy=4
   return t
 }
-function surface(wood,p,rand){
-  return texture(1024,(c,n)=>{
-    const h=wood?64:256,w=wood?512:256
-    c.fillStyle=p[3];c.fillRect(0,0,n,n)
-    for(let y=0;y<n;y+=h)for(let x=(y/h)%2?-w/2:0;x<n;x+=w){
-      c.fillStyle=p[0];c.fillRect(x+2,y+2,w-4,h-4)
-      c.fillStyle=rand()>.5?'#ffffff12':'#381d4612'
-      c.fillRect(x+2,y+2,w-4,h-4)
-      c.fillStyle='#fff9d345';c.fillRect(x+4,y+2,w-8,4)
-      c.fillStyle='#180b332b';c.fillRect(x+3,y+h-6,w-6,4)
-      for(const dx of [14,w-14])for(const dy of [14,h-14]){
-        c.fillStyle='#26123465';c.beginPath();c.arc(x+dx,y+dy,3.5,0,tau);c.fill()
+// Paint the planks, inlays, and soft shadows once in floor coordinates.
+function surface(wood,p,rand,map,edges,lamps){
+  const canvas=document.createElement('canvas')
+  canvas.width=Math.ceil(map.width*.75);canvas.height=Math.ceil(map.height*.75)
+  const c=canvas.getContext('2d'),w=map.width,h=map.height
+  c.scale(canvas.width/w,canvas.height/h)
+  c.fillStyle=p[3];c.fillRect(0,0,w,h)
+  const dx=wood?240:126,dy=wood?39:126
+  for(let y=0;y<h;y+=dy) for(let x=wood?-(y/dy%3)*dx/3:0;x<w;x+=dx){
+    c.save();c.translate(x,y)
+    c.fillStyle=p[0];c.fillRect(1,1,dx-2,dy-2)
+    const grain=c.createLinearGradient(0,0,0,dy)
+    grain.addColorStop(0,'#fff6bc66');grain.addColorStop(.23,'#ffe6b018')
+    grain.addColorStop(.92,'#4e193119');grain.addColorStop(1,'#30112466')
+    c.fillStyle=grain;c.fillRect(1,1,dx-2,dy-2)
+    c.fillStyle=rand()<.5?'#35103919':'#fff4be18'
+    c.fillRect(1,1,dx-2,dy-2)
+    c.fillStyle='#fff5c677';c.fillRect(3,1,dx-6,1.8)
+    for(const i of [8,dx-8])for(const j of [8,dy-8]){
+      c.fillStyle='#fff8cc88';c.beginPath();c.arc(i,j+1,1.9,0,tau);c.fill()
+      c.fillStyle='#3020399c';c.beginPath();c.arc(i,j,1.9,0,tau);c.fill()
+    }
+    if(wood){
+      const a=27+rand()*(dx-54),b=10+rand()*18
+      for(let j=0;j<9;j++){
+        const x=rand()*(dx-105),z=4+rand()*(dy-8)
+        c.fillStyle=j%3?'#7d321925':'#ffe8af5c'
+        c.beginPath();c.moveTo(x,z)
+        c.quadraticCurveTo(x+32,z-1.7,x+69+rand()*30,z+rand()*2)
+        c.quadraticCurveTo(x+39,z+1.7,x,z);c.fill()
       }
-      if(wood){
-        for(let j=0;j<11;j++){
-          const a=x+rand()*(w-170),b=y+7+rand()*(h-14)
-          c.strokeStyle=j%3?'#903d151f':'#ffe9b044';c.lineWidth=1+rand()*2.8
-          c.beginPath();c.moveTo(a,b);c.quadraticCurveTo(a+51,b+rand()*9-4,a+rand()*156,b-1);c.stroke()
-        }
-      } else {
-        c.strokeStyle='#13214330';c.lineWidth=3
-        c.beginPath();c.roundRect(x+26,y+25,w-52,h-50,20);c.stroke()
-        c.fillStyle='#22275049'
-        for(let j=0;j<5;j++)c.fillRect(x+47+j*12,y+38,6,14)
+      if(rand()<.55)for(let j=1;j<4;j++){
+        c.strokeStyle=j===2?'#ffeba03d':'#81362138'
+        c.beginPath();c.ellipse(a,b,5*j,1.45*j,-.07,0,tau);c.stroke()
+      }
+      c.fillStyle='#6e342238'
+      c.beginPath();c.moveTo(0,23);c.lineTo(34*rand()+15,18);c.lineTo(0,20);c.fill()
+    }else{
+      c.strokeStyle='#11234644';c.lineWidth=1.8
+      c.beginPath();c.roundRect(13,13,dx-26,dy-26,10);c.stroke()
+      c.fillStyle='#13233d55'
+      for(let j=0;j<6;j++)c.fillRect(24+j*6,18,3,9)
+      c.fillStyle=p[6]+'95';c.fillRect(dx-39,dy-20,17,3)
+      c.fillStyle='#ffffff13'
+      c.beginPath();c.moveTo(0,0);c.lineTo(dx*.8,0);c.lineTo(0,dy);c.fill()
+    }
+    c.restore()
+  }
+  // Keep the light and trim inside exposed edges. Internal seams stay clear.
+  for(const [key,row] of edges) for(const [from,to] of row){
+    const side=key[0],v=Number(key.slice(1)),length=to-from
+    c.save()
+    if('EW'.includes(side)){c.translate(v,from);c.transform(0,1,side==='E'?-1:1,0,0,0)}
+    else{c.translate(from,v);if(side==='S')c.scale(1,-1)}
+    const g=c.createLinearGradient(0,0,0,84)
+    g.addColorStop(0,'#231336b8');g.addColorStop(.42,'#31183f35');g.addColorStop(1,'#39193100')
+    c.fillStyle=g;c.fillRect(0,0,length,84)
+    c.fillStyle=p[6]+'99';c.fillRect(6,21,length-12,2)
+    if(length>90){
+      c.fillStyle=wood?'#67341772':'#23355588';c.fillRect(8,24,length-16,3)
+      for(let j=30;j<length-12;j+=42){
+        c.fillStyle=p[6];c.fillRect(j,24,wood?4:15,3)
       }
     }
-  })
-}
-function water(scene,theme,p,rand){
-  const stars=theme==='orbit',lava=theme==='caldera'
-  const t=texture(1024,(c,n)=>{
-    const grad=c.createRadialGradient(512,512,60,512,512,512)
-    grad.addColorStop(0,p[5]);grad.addColorStop(1,p[4])
-    c.fillStyle=p[4];c.fillRect(0,0,n,n)
-    c.fillStyle=grad;c.fillRect(0,0,n,n)
-    for(let i=0;i<(stars?2400:1550);i++){
-      const x=rand()*n,y=rand()*n,k=rand()
-      c.globalAlpha=Math.min(1,x/65,y/65,(n-x)/65,(n-y)/65)
-      if(stars){
-        c.fillStyle=i%7?'#e1f5ffbb':'#ffaaf8a6'
-        c.beginPath();c.arc(x,y,.5+1.75*k**8,0,tau);c.fill()
-        if(i%95===0){c.fillRect(x-6,y-.6,12,1.2);c.fillRect(x-.6,y-6,1.2,12)}
-      }else{
-        c.fillStyle=lava?(i%4?'#81142638':'#ffea602a'):(i%3?'#063b7412':'#fffede1d')
-        c.beginPath();c.ellipse(x,y,10+k*52,3+k*14,rand()*.45-.24,0,tau);c.fill()
-        if(i%6===0){
-          c.strokeStyle=lava?'#fff14c91':'#bdffff70';c.lineWidth=2+rand()*2
-          c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+15,y+8,x+30,y);c.stroke()
-        }
-      }
-    }
-  })
-  const mesh=new T.Mesh(new T.PlaneGeometry(9000,9000),new T.MeshBasicMaterial({map:t}))
-  t.repeat.set(stars?4:7,stars?4:7)
-  mesh.rotation.x=-pi/2;mesh.position.set(1500,-96,1000);scene.add(mesh)
-  return time=>{t.offset.x=time*(stars ? .001 : .009);t.offset.y=time*.003}
+    c.restore()
+  }
+  function spot(x,z,rx,ry,tint){
+    c.save();c.translate(x,z);c.scale(rx,ry)
+    const g=c.createRadialGradient(0,0,.18,0,0,1)
+    g.addColorStop(0,tint);g.addColorStop(1,tint.slice(0,7)+'00')
+    c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+  }
+  for(const {x,z} of lamps) spot(x,z,109,109,(wood?'#ffdb59':p[6])+'99')
+  for(const {x,y} of map.stations) spot(x+8,y-12,103,88,'#2c102d9f')
+  for(const {x,y} of map.passages) spot(x,y,67,65,'#1a103ed1')
+  const radius=map.theme==='deck'?112:153
+  spot(map.center.x,map.center.y+4,radius*1.17,radius*1.17,'#2f133cd6')
+  for(let i=0;i<55;i++)spot(rand()*w,rand()*h,272,169,i%3?'#32204b12':'#fff4bc29')
+  const t=new T.CanvasTexture(canvas)
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
+  return t
 }
 // Partition the union of floors into non-overlapping cells. Only exposed
 // edges get a railing, so the bridge openings match the navigation graph.
-function platform(scene,map,p,wood,rand,b,glow){
+function platform(scene,map,p,wood,rand,b,glow,lamps){
   const tiles=map.floors.map(([l,t,r,d])=>[l-30,t-30,r+30,d+30])
   const axis=k=>[...new Set(tiles.flatMap(r=>[r[k],r[k+2]]))].sort((a,b)=>a-b)
   const xs=axis(0),zs=axis(1),edges=new Map(),verts=[],uv=[]
@@ -99,7 +125,7 @@ function platform(scene,map,p,wood,rand,b,glow){
     if(!grid[i][j])continue
     const l=xs[i],r=xs[i+1],t=zs[j],d=zs[j+1]
     for(const [x,z] of [[l,t],[l,d],[r,d],[l,t],[r,d],[r,t]]) {
-      verts.push(x,0,z);uv.push(x/520,z/520)
+      verts.push(x,0,z);uv.push(x/map.width,1-z/map.height)
     }
     if(!grid[i-1]?.[j])edge('W'+l,t,d)
     if(!grid[i+1]?.[j])edge('E'+r,t,d)
@@ -110,9 +136,6 @@ function platform(scene,map,p,wood,rand,b,glow){
   g.setAttribute('position',new T.Float32BufferAttribute(verts,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.computeVertexNormals()
-  const top=new T.Mesh(g,new T.MeshLambertMaterial({map:surface(wood,p,rand)}))
-  top.receiveShadow=true
-  scene.add(top)
   const posts=new Set()
   for(const [key,row] of edges){
     const horizontal='NS'.includes(key[0]),v=Number(key.slice(1))
@@ -138,6 +161,10 @@ function platform(scene,map,p,wood,rand,b,glow){
         }
         if(i===0&&len>145){
           b.drum(p[1],...pt(u,52),7,36)
+          const [x,,z]=pt(u,73)
+          lamps.push({x,z})
+          b.drum(p[6],x,61,z,15,5)
+          for(const j of [-1,1]) b.drum(p[1],x+10*j,73,z+5,1.65,24)
           glow.drum(wood?'#fff9ae':p[6],...pt(u,73),12,22)
           b.add('cone',p[2],...pt(u,91),18,17,18)
           b.ball(p[6],...pt(u,101),3.5)
@@ -154,23 +181,43 @@ function platform(scene,map,p,wood,rand,b,glow){
       }
     }
   }
+  const top=new T.Mesh(g,new T.MeshLambertMaterial({map:surface(wood,p,rand,map,edges,lamps)}))
+  top.receiveShadow=true
+  scene.add(top)
 }
 function compass(scene,map,p,wood){
   const tex=texture(768,(c,n)=>{
     c.translate(n/2,n/2)
     const disk=(r,color)=>{c.fillStyle=color;c.beginPath();c.arc(0,0,r,0,tau);c.fill()}
-    disk(382,p[1]);disk(372,p[6]);disk(360,'#243551');disk(315,p[6]);disk(308,wood?'#f3bb64':p[2])
+    const metal=c.createLinearGradient(-270,-270,270,270)
+    for(const [t,color] of [[0,'#fffbd6'],[.19,p[6]],[.47,'#fff3ad'],[.65,p[6]],[1,wood?'#cc6628':p[2]]])metal.addColorStop(t,color)
+    disk(382,p[1]);disk(376,metal);disk(362,'#312840');disk(355,'#163555');disk(316,metal);disk(306,'#1b223c');disk(302,wood?'#d28340':p[2])
+    for(let i=0;i<32;i++){
+      c.fillStyle=i%2?'#ffe09928':'#15082d14'
+      c.beginPath();c.moveTo(0,0);c.arc(0,0,302,0,pi/16);c.fill()
+      c.rotate(pi/16)
+    }
+    for(const r of [175,231,264,273]){
+      c.strokeStyle='#fff2b994';c.lineWidth=3
+      c.beginPath();c.arc(0,0,r,0,tau);c.stroke()
+    }
     for(let i=0;i<64;i++){
       c.fillStyle=i%4?'#f9ddaa':'#ffffff';c.fillRect(-3,-350,6,i%4?14:24)
       c.rotate(tau/64)
     }
     for(let i=0;i<8;i++){
-      const tip=i%2?218:306
+      const tip=i%2?214:300
       for(const dir of [-1,1]){
-        c.fillStyle=dir===1?(wood?'#de4b35':p[6]):'#fff3bf';c.strokeStyle='#1d2c4a';c.lineWidth=5
+        c.fillStyle=dir===1?(wood?'#d54331':p[6]):metal;c.strokeStyle='#1d2c4a';c.lineWidth=6
         c.beginPath();c.moveTo(0,-tip);c.lineTo(dir*67,-45);c.lineTo(0,0);c.closePath();c.fill();c.stroke()
       }
+      diskAt(-248)
       c.rotate(pi/4)
+    }
+    function diskAt(y){
+      for(const [r,color] of [[13,'#45243a'],[9,metal],[4,'#fffedb']]){
+        c.fillStyle=color;c.beginPath();c.arc(0,y,r,0,tau);c.fill()
+      }
     }
     disk(105,p[1]);disk(92,p[6]);disk(74,'#293654')
   })
@@ -297,20 +344,74 @@ function gateModel(b,g,point,scene,animated){
     for(let i=0;i<8;i++)b.drum('#eca84f',x+43*Math.sin(i*pi/4),10,z+43*Math.cos(i*pi/4),3,4)
   }
 }
-function islands(map,b,g,p,rand){
+function planets(scene,b){
+  const sphere=new T.SphereGeometry(99,40,28)
+  const bands=texture(256,(c,n)=>{
+    c.fillStyle='#fff';c.fillRect(0,0,n,n)
+    for(let i=0;i<26;i++){
+      c.fillStyle=i%3?'#722d7d49':'#ffb54d7c'
+      const y=i*10+3*Math.sin(i),thickness=3+2*Math.cos(7*i)
+      for(let x=0;x<n;x++){
+        const angle=x*tau/n
+        c.fillRect(x,y+3*Math.sin(angle*3+i*.2)+2*Math.cos(angle*5),1,thickness)
+      }
+    }
+  })
+  for(const [x,z,c] of [[1020,675,'#905add'],[1990,1330,'#ffad64'],[450,-40,'#42c9ff']]){
+    const planet=new T.Mesh(sphere,new T.MeshPhongMaterial({color:c,map:bands,emissive:c,emissiveIntensity:.12}))
+    planet.rotation.set(-.31,0,.39)
+    planet.position.set(x,16,z)
+    scene.add(planet)
+    b.add('rim','#ffcb83',x,16,z,147,147,60,1.26,.15,.42)
+    b.add('rim','#fff3b2',x,16,z,177,177,30,1.26,.15,.42)
+  }
+}
+
+function crystals(b,glow,lights,theme,x,y,z,size){
+  const fire=theme==='caldera'
+  const bright=fire?'#ffed83':'#98feff',base=fire?'#f54b17':'#9857ff'
+  for(let k=-1;k<=1;k++){
+    const h=(k===0?113:65+8*k)*size,angle=k*.37,r=22*size
+    const cx=x+k*32*size,cy=y+h*.5,dx=.5*h*Math.sin(angle),dy=.5*h*Math.cos(angle)
+    b.add('cone',k?base:fire?'#ffaf19':'#44e6ff',cx,cy,z,r,h,r,0,0,-angle)
+    glow.rod(bright,[cx-dx,cy-dy,z+r],[cx+dx,cy+dy,z],1.8*size)
+    b.add('stone',fire?'#632c40':'#462972',cx-dx+9,y+2,z+21,16,15,14)
+    glow.add('stone',k?base:bright,cx-dx-6,y+1,z+22,6,9,5)
+  }
+  lights.push({x,y:y+41*size,z,tint:fire?'#ff680c':'#863aff',size:174*size})
+}
+
+function islands(map,b,g,p,rand,reefs,lights){
   const {theme,width,height}=map
   const wood=theme==='harbor'||theme==='deck'
   function outcrop(x,z,r){
+    reefs.push({x,z,r})
     const y=-44
-    b.add('stone',wood?'#eeba65':p[1],x,y,z,r,64,r*.86)
-    b.add('stone',wood?'#6dbe61':p[2],x,y+23,z,r*.92,51,r*.78)
+    b.add('stone',wood?'#eeba65':p[1],x,y,z,r,64,r*.86,0,x)
+    b.add('stone',wood?'#6dbe61':p[2],x,y+23,z,r*.92,51,r*.78,0,x)
     if(wood){
-      b.rod('#8b502a',[x,6,z],[x+19,113,z-15],11)
-      for(let j=0;j<9;j++){
-        const a=j*tau/9
-        b.ball(j%2?'#13a573':'#61cb46',x+18+35*Math.sin(a),118,z-15+35*Math.cos(a),16,8,51,.26,a)
+      const lean=Math.sin(x)*28,top=45+r*.66
+      for(let j=0;j<8;j++){
+        const k=j/8,u=x+lean*k*k,v=z-15*k
+        b.rod(j%2?'#ac5a27':'#d48537',[u,top*k,v],[x+lean*(k+.125)**2,top*(k+.125)+2,v-2],14-4*k)
       }
-      for(let k=0;k<3;k++)b.ball('#915325',x+10*k,106,z+8,10)
+      for(let j=0;j<10;j++){
+        const a=j*tau/10+z,s=Math.sin(a),c=Math.cos(a)
+        const green=['#00a772','#54c837','#15895a','#99d632','#209d49'][j%5]
+        const k=j%2 ? .8 : 1,h=top+4+j%3*8
+        b.ball(green,x+lean+32*s*k,h,z-15+32*c*k,16,6,40*k,-.23,a)
+        b.ball(green,x+lean+65*s*k,h-6,z-15+65*c*k,13,4,27*k,.83,a)
+        b.rod('#bfec55',[x+lean,h+5,z-15],[x+lean+57*s*k,h+11,z-15+57*c*k],1.6)
+      }
+      for(let k=-1;k<=1;k++)b.ball('#915325',x+lean+11*k,top-6,z+1,10)
+      for(let k=0;k<8;k++){
+        const a=k*2.4,u=x+r*.72*Math.sin(a),v=z+r*.55*Math.cos(a)
+        b.add('stone',k%3?'#ffdfa2':'#9fb5a7',u,-14,v,17,22,18)
+        if(k%2===0){
+          b.add('stone','#199b66',u,17,v,19,22,16)
+          for(let j=0;j<4;j++)b.ball(k%4?'#ff576a':'#ffe344',u+Math.sin(j*pi/2)*6,37,v+Math.cos(j*pi/2)*6,5)
+        }
+      }
     }else if(theme==='glacier'){
       b.drum('#804739',x,37,z,10,60)
       for(let j=0;j<3;j++){
@@ -326,10 +427,7 @@ function islands(map,b,g,p,rand){
       b.add('rim','#f14534',x,60,z+39,31)
       for(let i=0;i<3;i++)b.box('#ee4532',x,60,z+39,60,5,5,0,0,i*pi/3)
     }else{
-      for(let j=-1;j<=1;j++){
-        const c=theme==='caldera'?(j?'#fa4218':'#ffb51e'):(j?'#955aff':'#61ecff')
-        g.add('cone',c,x+j*27,54,z,22,110-j*j*39,22,0,0,-j*.38)
-      }
+      crystals(b,g,lights,theme,x,18,z,r/105)
     }
   }
   for(let x=60;x<width;x+=224) for(let z=60;z<height;z+=222){
@@ -337,12 +435,6 @@ function islands(map,b,g,p,rand){
     const a=x+rand()*75,d=z+rand()*75
     if(map.floors.some(([l,t,r,b])=>a>l-137&&a<r+137&&d>t-140&&d<b+188))continue
     outcrop(a,d,65+rand()*45)
-  }
-  if(theme==='orbit'){
-    for(const [x,z,c] of [[1020,675,'#905add'],[1990,1330,'#ff9f57'],[450,-40,'#42c9ff']]){
-      b.ball(c,x,16,z,99)
-      b.add('rim','#ffd787',x,16,z,152,152,95,1.26,.15,.42)
-    }
   }
   if(wood){
     for(const [i,pt] of map.stations.entries()){
@@ -359,7 +451,7 @@ function islands(map,b,g,p,rand){
   }
 }
 // Distinct skyline at the central junction of each map.
-function hub(map,p,b,light){
+function hub(map,p,b,glow,lamps){
   const {x,y:z}=map.center,ink='#202942',brass='#ffb82b'
   b.drum(ink,x,4,z,31,7)
   b.drum('#9a502b',x,10,z,27,7)
@@ -376,10 +468,13 @@ function hub(map,p,b,light){
       for(const i of [-1,1]) {
         b.drum('#6f3525',u+100*i,36,y,8,169)
         b.ball(brass,u+100*i,123,y,11)
-        b.rod('#ffe6a3',[u,85,y],[u+100*i,116,y],2)
+        for(const h of [8,107,113])b.drum('#ffd072',u+100*i,h,y,9,3)
       }
-      for(let i=-3;i<=3;i++){
-        b.add('tri',['#ff5352','#ffc533','#31d7bf','#416dde'][(i+3)%4],u+27*i,71+8*Math.abs(i),y,16,31,5,0,0,pi)
+      const sag=i=>84+2*i*i
+      for(let i=-4;i<4;i++){
+        b.rod('#ffe6a3',[u+25*i,sag(i),y],[u+25*(i+1),sag(i+1),y],2)
+        if(i===-4)continue
+        b.add('tri',['#ff5352','#ffc533','#31d7bf','#416dde'][(i+3)%4],u+25*i,sag(i)-14,y,16,31,5,0,0,pi+Math.atan(4*i/25))
       }
       if(map.theme==='deck'){
         b.rod('#573125',[u,0,z+192],[u,85,z+192],8)
@@ -396,12 +491,12 @@ function hub(map,p,b,light){
         for(let j=-1;j<=1;j++){
           const xx=a+27*j
           b.drum(p[2],xx,35,y,13,60)
-          light.drum('#4cfaff',xx,45,y,12,57)
+          glow.drum('#4cfaff',xx,45,y,12,57)
           b.drum(ink,xx,79,y,14,13)
-          light.drum('#80fffc',xx,86,y,8,2)
+          glow.drum('#80fffc',xx,86,y,8,2)
         }
         for(let j=0;j<3;j++)for(const k of [-1,1]){
-          light.rod('#6ff9ff',[a+side*(85+23*j),1.3,z+f*25],[a+side*(65+23*j),1.3,z+f*25+11*k],2.5)
+          glow.rod('#6ff9ff',[a+side*(85+23*j),1.3,z+f*25],[a+side*(65+23*j),1.3,z+f*25+11*k],2.5)
         }
       }
     }
@@ -421,40 +516,142 @@ function hub(map,p,b,light){
         const y=z+j*(snow?283:229)
         b.add('stone',p[1],a,-25,y,114,59,84)
         b.add('stone',snow?'#f4ffff':'#4d3144',a,3,y,107,47,77)
+        if(!snow){
+          crystals(b,glow,lamps,map.theme,a,40,y,1.1)
+          continue
+        }
         for(const k of [-1,0,1]){
           const h=140-k*k*47
-          const geom=snow?b:light
-          geom.add('cone',snow?(k?'#6dc9fe':'#77faff'):(k?'#ff6e14':'#ffc626'),a+k*39,h*.48,y,25,h,27,0,0,-k*.32)
-          if(snow)b.add('cone','#fafbff',a+k*39-4*k,h*.78,y,11,h*.44,11,0,0,-k*.32)
+          b.add('cone',k?'#6dc9fe':'#77faff',a+k*39,h*.48,y,25,h,27,0,0,-k*.32)
+          b.add('cone','#fafbff',a+k*39+4*k,h*.78,y,11,h*.44,11,0,0,-k*.32)
         }
       }
     }
   }
 }
+// One additive draw for lamps, beacons, and the light spilling from gates.
+function halos(scene,lamps,map,p,wood){
+  const xyz=[],colors=[],sizes=[]
+  function light(x,y,z,tint,size){
+    xyz.push(x,y,z);colors.push(...new T.Color(tint).toArray());sizes.push(size)
+  }
+  for(const {x,y=73,z,tint=wood?'#ffc041':p[6],size=124} of lamps)light(x,y,z,tint,size)
+  for(const {x,y,kind} of map.passages) light(x,kind==='portal'?54:13,y,kind==='portal'?'#33faff':'#bf43ff',170)
+  for(const {x,y,puzzle} of map.stations){
+    if(puzzle==='signal')light(x,155,y-20,'#ffca44',245)
+    if(puzzle==='heat')light(x,82,y-28,'#ff6623',127)
+    if(puzzle==='sum')light(x,87,y-17,'#ffdf53',97)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  g.setAttribute('lightColor',new T.Float32BufferAttribute(colors,3))
+  g.setAttribute('size',new T.Float32BufferAttribute(sizes,1))
+  const uniforms={clock:{value:0},pixels:{value:1}}
+  const material=new T.ShaderMaterial({
+    transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,uniforms,
+    vertexShader:`
+      uniform float clock,pixels;
+      attribute float size;
+      attribute vec3 lightColor;
+      varying vec3 tint;
+      void main(){
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_PointSize=size*pixels;
+        tint=lightColor*(.82+.12*sin(clock*3.+position.x));
+      }`,
+    fragmentShader:`
+      varying vec3 tint;
+      void main(){
+        float v=max(0.,1.-2.*length(gl_PointCoord-.5));
+        gl_FragColor=vec4(tint,v*v*v*.83);
+      }`
+  })
+  const points=new T.Points(g,material)
+  points.renderOrder=2
+  points.onBeforeRender=(renderer,scene,camera)=>{
+    uniforms.pixels.value=renderer.domElement.width/(camera.right-camera.left)
+  }
+  scene.add(points)
+  return t=>{uniforms.clock.value=t}
+}
+
+// Drift each fleck independently in one draw, anchored to the world as the camera pans.
+function particles(scene,map,rand){
+  const xyz=[],snow=map.theme==='glacier'
+  for(let i=0;i<map.width*map.height/8800;i++){
+    const x=rand()*map.width,z=rand()*map.height
+    if(snow||!inside({x,y:z},map))xyz.push(x,rand()*120-64,z)
+  }
+  const stars=new T.BufferGeometry()
+  stars.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  const uniforms={clock:{value:0},pixels:{value:1}}
+  const material=new T.ShaderMaterial({
+    uniforms,defines:{[map.theme.toUpperCase()]:1},
+    transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+    vertexShader:`
+      uniform float clock,pixels;
+      varying float intensity;
+      void main(){
+        vec3 pos=position;
+        float seed=(pos.y+64.)/120.;
+        float t=clock*(.67+.5*seed)+pos.x;
+        float size=4.+5.*seed;
+        #if defined(GLACIER) || defined(CALDERA)
+          float phase=fract(seed+clock*(.12+.09*seed));
+          intensity=sin(phase*3.14159);
+          pos.x+=22.*sin(t);
+          #ifdef GLACIER
+            pos.y=300.-phase*340.;
+          #else
+            pos.y=-90.+phase*270.;
+          #endif
+        #else
+          intensity=pow(.5+.5*sin(t*2.1),3.);
+          size*=.7+intensity;
+          #ifndef ORBIT
+            pos.y=-83.;
+            pos.x+=10.*sin(t);
+          #endif
+        #endif
+        gl_PointSize=pixels*size;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
+      }`,
+    fragmentShader:`
+      varying float intensity;
+      void main(){
+        vec2 uv=abs(gl_PointCoord*2.-1.);
+        vec3 tint=vec3(.8,1.,1.);
+        #if defined(GLACIER) || defined(CALDERA)
+          #ifdef CALDERA
+            tint=vec3(1.,.67,.19);
+            uv.x*=1.8;
+          #endif
+          float glow=1.-smoothstep(.12,1.,length(uv));
+        #else
+          float glow=max(0.,1.-length(uv)-uv.x*uv.y*8.);
+        #endif
+        gl_FragColor=vec4(tint,intensity*glow);
+      }`
+  })
+  const points=new T.Points(stars,material)
+  points.onBeforeRender=renderer=>{uniforms.pixels.value=renderer.getPixelRatio()}
+  scene.add(points)
+  return t=>{uniforms.clock.value=t}
+}
+
 export function scenery(scene,map,kit){
   const b=kit.parts(),g=kit.parts(),rand=randomSource(),p=palettes[map.theme]
   const wood=map.theme==='harbor'||map.theme==='deck'
-  const animated=[water(scene,map.theme,p,rand)]
-  platform(scene,map,p,wood,rand,b,g)
+  const animated=[],reefs=[],lamps=[]
+  platform(scene,map,p,wood,rand,b,g,lamps)
   compass(scene,map,p,wood)
-  hub(map,p,b,g)
-  islands(map,b,g,p,rand)
+  hub(map,p,b,g,lamps)
+  islands(map,b,g,p,rand,reefs,lamps)
+  if(map.theme==='orbit')planets(scene,b)
+  animated.push(tide(scene,map,p,reefs,rand))
   for(const item of map.stations)station(b,g,item,p,!wood)
   for(const point of map.passages)gateModel(b,g,point,scene,animated)
+  animated.push(halos(scene,lamps,map,p,wood),particles(scene,map,rand))
   b.batch(scene);g.batch(scene,true)
-  const sparks=[]
-  for(let i=0;i<660;i++) {
-    const x=rand()*map.width,z=rand()*map.height
-    if(!inside({x,y:z},map))sparks.push(x,rand()*110-60,z)
-  }
-  const stars=new T.BufferGeometry()
-  stars.setAttribute('position',new T.Float32BufferAttribute(sparks,3))
-  const particles=new T.Points(stars,new T.PointsMaterial({color:map.theme==='caldera'?'#ffe75b':'#ffffff',size:2.7,sizeAttenuation:false,transparent:true,opacity:.7,depthWrite:false}))
-  scene.add(particles)
-  return t=>{
-    for(const animate of animated)animate(t)
-    particles.position.y=Math.cos(t*.8)*19
-    particles.position.x=Math.sin(t*.43)*30
-    particles.material.opacity=.61+Math.sin(t*2)*.24
-  }
+  return t=>{for(const animate of animated)animate(t)}
 }

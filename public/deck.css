@@ -3,7 +3,7 @@ body.play{overflow:hidden;overscroll-behavior:none}
 .play #app,#sea{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #world{position:absolute;top:0;left:0;transform-origin:top left;background:center/100% 100%;cursor:crosshair;will-change:transform}
 /* Keep the vignette centered on the player, even when the camera reaches a map edge. */
-#shade{position:absolute;pointer-events:none;inset:-100% 0 0 -100%;will-change:transform;background:radial-gradient(ellipse var(--sight) calc(var(--sight) * var(--depth,1)),transparent 57%,#06132b21 76%,#050e26a1 104%,#03091bd6 146%)}
+#shade{position:absolute;pointer-events:none;inset:-100% 0 0 -100%;will-change:transform;background:radial-gradient(ellipse var(--sight) calc(var(--sight) * var(--depth,1)),transparent 61%,#0a1c3914 79%,#0b204553 110%,#040d329e 154%)}
 #shade:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse var(--fog) calc(var(--fog) * var(--depth,1)),transparent 54%,#0a1b3436 75%,#030b21bc 102%,#010416fa 134%);opacity:0;transition:opacity .3s ease}
 #shade.fog:after{opacity:1}
 .actor,.remains,.falling{position:absolute;top:0;left:0;pointer-events:none}
@@ -11,8 +11,9 @@ body.play{overflow:hidden;overscroll-behavior:none}
 .flipped .sprite .cat{transform:scaleX(-1)}
 .actor i,#destination{position:absolute;top:-11px;left:-30px;width:60px;height:17px;background:#591e1666;border-radius:50%}
 .actor.local i{background:#03dddfc4;border:2px solid #fff;box-shadow:0 0 5px #128aad}
-.actor strong{position:absolute;white-space:nowrap;left:0;transform:translateX(-50%);bottom:72px;color:#fff;background:#0c2043df;font-size:12px;padding:2px 7px;border-radius:8px;font-weight:1000}
-.actor.local strong{background:#073b68;color:#fff69a;border:1.5px solid #ffe29a}
+.actor strong{position:absolute;white-space:nowrap;left:var(--offset,0px);transform:translateX(-50%);bottom:72px;color:#fff;background:#101f40ed;font-size:12px;padding:2px 7px;border-radius:9px;font-weight:1000;box-shadow:0 2px 2px #14113552;border:1px solid #ffffff55}
+.actor.local strong{background:linear-gradient(#236088,#112d57);color:#ffeba1;border-color:#ffda6a;box-shadow:0 0 0 1.5px #291e38,0 3px 5px #25133944}
+.actor.local strong:after{content:"";position:absolute;bottom:-6px;left:calc(50% - 5px - var(--offset,0px));border:5px solid transparent;border-top-color:#ffdb60;border-bottom:none}
 .actor.bad strong{background:#991d3a}
 .actor.target .cat{filter:drop-shadow(2px 0 #ff2037) drop-shadow(-2px 0 #ff2037) drop-shadow(0 2px #ff2037) drop-shadow(0 -2px #ff2037)}
 .actor.target strong{background:#b21629;outline:2px solid white}
@@ -26,20 +27,27 @@ body.play{overflow:hidden;overscroll-behavior:none}
 #destination{transform:translate(-50%,-50%);background:#ffffb488;border:2px solid white;animation:wave .75s infinite}
 @keyframes wave{50%{opacity:.25}}
 #world .marker,.bell-mark{position:absolute;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);border-radius:50%;width:42px;height:42px;background:#ffdb23;color:#372043;border:3px solid #341f37;box-shadow:0 3px #8a431d,inset 0 3px #fff78b,0 0 10px #fff5a0;font:800 36px/1 var(--title)}
-#world .marker{z-index:2100;animation:marker 1.2s ease-in-out infinite}
+#world .marker{z-index:2100;animation:marker 1.2s ease-in-out infinite;background:linear-gradient(#fffc8e,#ffb21c);box-shadow:inset 0 3px #fffce2,inset 0 -4px #ff8621,0 3px #842f16,0 0 0 2px #ffe765,0 0 20px 3px #ffcd2e96}
+#world .marker:after{content:"";position:absolute;bottom:-14px;border-inline:8px solid transparent;border-top:9px solid #ffdf5b;filter:drop-shadow(0 2px #38132a)}
 @keyframes marker{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-65%)}}
 #world .bell-mark{background:#f9a92a;transform:translate(-50%,-50%)}
-#objectives,#mist,#walk-tip{position:absolute;top:20px;left:20px;width:235px;padding:14px 16px;border-radius:20px;background:#0e2143e8;color:white;border:2px solid #6dcdee;box-shadow:0 3px 0 #122143a3,0 6px 20px #0002}
-#objectives .role{display:flex;width:100%;align-items:center;gap:8px;font:800 21px/1 var(--title);color:#8dffea}
+#objectives,#mist,#walk-tip{position:absolute;top:20px;left:20px;width:235px;padding:14px 16px;border-radius:20px;background:linear-gradient(155deg,#173d67f7,#0e1c40f2);color:white;border:2px solid #ffda80;box-shadow:0 0 0 2px #111c35,0 4px 0 #141934,0 7px 16px #06153548,inset 0 2px 0 #ffffff3b}
+#objectives{background:radial-gradient(ellipse at 8% 0,#246798d9,transparent 66%),linear-gradient(145deg,#113460f5,#061938f2)}
+#objectives:has(.spy){background:radial-gradient(ellipse at 8% 0,#9b274f,transparent 66%),linear-gradient(145deg,#481b40f7,#150f32f2);border-color:#ffad78}
+#objectives .role{display:flex;width:100%;align-items:center;gap:8px;font:800 21px/1 var(--title);color:#95fff2;text-shadow:0 2px #083055}
 #objectives .role.spy{color:#ff9c90}
-#objectives small{margin-left:auto;font-size:15px;color:#fff}
+#objectives small{margin-left:auto;font-size:15px;color:#ffeaaf;font-variant-numeric:tabular-nums}
 #objectives .task-list button{display:flex;width:100%;justify-content:flex-start;gap:8px;line-height:1.3;padding:4px 0;font-size:15px;text-align:left}
 #objectives button:disabled{opacity:.6;text-decoration:line-through}
 #objectives button svg{color:#ffd354}
 #objectives button svg:last-child:not(:first-child){margin-left:auto;color:#9eddff}
 #objectives p{font-size:14px}
-.meter{border-radius:10px;height:11px;margin:8px 0;background:#030f23;overflow:hidden;padding:2px}
-.meter div{border-radius:10px;height:100%;background:#30daa9;transition:width .4s}
+#objectives .task-list button{border-radius:7px}
+#objectives .task-list button:enabled:hover{background:#438bc95e;transform:none}
+#objectives .task-list button+button{border-top:1px solid #fff1}
+#objectives .task-list button svg:first-child{color:#ffe192;filter:drop-shadow(0 1.5px 0 #722f19)}
+.meter{border-radius:10px;height:11px;margin:8px 0;background:#020f29;box-shadow:0 1px 0 #fff3,inset 0 1px 5px #0008;overflow:hidden;padding:2px}
+.meter div{border-radius:10px;height:100%;background:repeating-linear-gradient(-60deg,#fff3 0 5px,transparent 5px 10px),linear-gradient(#a2fff4,#04d7b4 60%,#0e9989);transition:width .4s}
 #actions{position:absolute;bottom:max(25px,env(safe-area-inset-bottom));inset-inline:0;padding-inline:24px;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:end;gap:14px;pointer-events:none}
 #actions button:disabled{filter:grayscale(.7) brightness(.84)}
 #mist,#walk-tip{left:50%;transform:translateX(-50%);width:max-content;pointer-events:none}
@@ -91,10 +99,21 @@ body.play{overflow:hidden;overscroll-behavior:none}
 /* Lobby configuration */
 .settings{display:grid;gap:8px}
 .map-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.map-options button{height:74px;border-radius:16px;overflow:hidden;background-position:center;background-size:cover;border:3px solid #af7242;align-items:end}
-.map-options button[aria-pressed=true]{border-color:#077b85;box-shadow:0 0 0 2px #58dfc9}
-.map-options span{line-height:1.1;min-height:28px;display:flex;justify-content:center;align-items:center;gap:5px;background:#102345dd;color:white;width:100%;padding:5px;font-size:15px}
-.map-options button[aria-pressed=true] span{background:#046476ed}
+.map-options button{
+  --scene:0%;
+  height:80px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(transparent 37%,#061431c7 78%,#061431fa),url('/art/voyages.svg') center var(--scene)/100% 600%;
+  border:2px solid #203055;align-items:end;box-shadow:0 2px 0 #77432050
+}
+.map-options [data-id=deck]{--scene:20%}
+.map-options [data-id=orbit]{--scene:40%}
+.map-options [data-id=canal]{--scene:60%}
+.map-options [data-id=glacier]{--scene:80%}
+.map-options [data-id=caldera]{--scene:100%}
+.map-options button[aria-pressed=true]{border-color:#fff2a3;box-shadow:0 0 0 2px #b96723,0 3px 0 2px #8141164f}
+.map-options span{line-height:1.1;min-height:28px;display:flex;justify-content:center;align-items:center;gap:5px;color:white;width:100%;padding:5px;font-size:15px;text-shadow:0 2px 2px #06112a;font-weight:1000}
+.map-options button[aria-pressed=true] span{color:#ffe474}
+.map-options span svg{border-radius:50%;background:#ffcf46;color:#172344;padding:1px}
 .task-count{display:flex;align-items:center;gap:5px;font-size:15px}
 .task-count b{margin-right:auto}
 .task-count button{background:#fff7df;border:2px solid #e7ba75;border-radius:10px;width:39px;height:33px}
@@ -110,6 +129,18 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 .in-3d :is(.actor .sprite,.actor i,.ramp){display:none}
 .in-3d .actor strong{bottom:118px;transform:translateX(-50%) scaleY(1.36);transform-origin:center bottom}
 .in-3d .actor.ghost strong{bottom:152px}
+#world .actor[data-tag=below] strong{top:22px;bottom:auto;transform-origin:center top}
+.actor[data-tag=below].local strong:after{top:-6px;bottom:auto;transform:rotate(180deg)}
+.actor[data-tag=right]{--shift:40px}
+.actor[data-tag=left]{--shift:calc(-100% - 40px)}
+.in-3d .actor{--stretch:1.36}
+.in-3d .actor.ghost{--lift:33px}
+#world .actor:is([data-tag=left],[data-tag=right]) strong{
+  bottom:calc(34px * var(--stretch,1) + var(--lift,0px));transform:translateX(var(--shift)) scaleY(var(--stretch,1))
+}
+.actor[data-tag=right] strong:after,.actor[data-tag=left] strong:after{content:'';position:absolute;top:calc(50% - 4px);border:4px solid transparent}
+.actor[data-tag=right] strong:after{left:-9px;border-right-color:currentColor}
+.actor[data-tag=left] strong:after{left:100%;border-left-color:currentColor}
 .in-3d #world .gate{transform:translate(-50%,15px) scaleY(1.36);width:32px;height:32px;font-size:15px}
 .in-3d #world .bell-mark{opacity:0;width:68px;height:88px;margin-top:-28px}
 .in-3d #world .marker{scale:1 1.36;transform-origin:center top}
@@ -140,18 +171,22 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 .ramp:before{left:-4px}
 .ramp:after{right:-4px}
 #trail{position:absolute;pointer-events:none;overflow:visible}
-#trail polyline{fill:none;stroke:#fffde5;stroke-linecap:round;stroke-linejoin:round;stroke-width:5;stroke-dasharray:4 16;filter:drop-shadow(0 2px 1px #503225)}
+#trail polyline{fill:none;stroke:#fffde5;stroke-linecap:round;stroke-linejoin:round;stroke-width:5;stroke-dasharray:4 16;filter:drop-shadow(0 2px 1px #503225);animation:path-dots 1.2s linear infinite}
+@keyframes path-dots{to{stroke-dashoffset:-40px}}
 #objectives.collapsed .task-list{display:none}
 #objectives.collapsed .role svg:last-child{transform:rotate(-90deg)}
 #objectives .role svg:last-child{color:white;margin:0;width:14px}
 #objectives .task-list p{margin-top:6px;overflow-wrap:anywhere}
-#mini{position:absolute;right:25px;top:92px;display:block;width:193px;background:#102749;border:3px solid #101c3e;box-shadow:0 3px 0 #0a143299,0 5px 18px #10245155;border-radius:19px;padding:3px;overflow:hidden;color:white}
+#mini{position:absolute;right:25px;top:92px;display:block;width:193px;background:linear-gradient(#1c426a,#0a1e40);border:2px solid #ffda80;box-shadow:0 0 0 2px #111c35,0 4px 0 #141934,0 7px 16px #06153548;border-radius:19px;padding:3px;overflow:hidden;color:white}
 #mini>span,.chart-map{display:block;background-size:100% 100%;position:relative;border-radius:14px;overflow:hidden}
 #mini b{display:flex;justify-content:center;align-items:center;gap:6px;font-size:14px;padding:6px 0 4px}
+#mini b svg{color:#ffe395}
 #mini kbd{font:900 11px var(--ui);padding:0 4px;border:1px solid #92d5ff;border-radius:4px}
 .dot{position:absolute;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;background:#ffdb24;border:1.5px solid #683207;box-shadow:0 0 0 1.5px #fffeed}
 .dot.me{background:#00eaef;border:2px solid white;box-shadow:0 0 0 2px #084274,0 0 7px 3px #04d7ff;z-index:3;width:12px;height:12px;pointer-events:none}
 .home-dot{background:#fff}
+.dot.me:before{content:"";position:absolute;inset:-4px;border:1.6px solid #9cffff;border-radius:50%;animation:sonar 1.8s infinite ease-out}
+@keyframes sonar{0%{transform:scale(.8)}100%{transform:scale(2.1);opacity:0}}
 #chart{position:absolute;inset:0;z-index:9;background:#02071bce;display:grid;place-items:center;backdrop-filter:blur(3px)}
 #chart .paper{width:min(94vw,890px,119dvh);text-align:center;padding:28px 26px}
 #chart .circle{position:absolute;top:18px;right:18px;width:36px;height:36px}
@@ -243,6 +278,7 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
  #stick{width:94px;left:17px;bottom:27px}
 }
 @media(max-width:600px) and (orientation:portrait){
+ #walk-tip,#mist{bottom:max(calc(100% + 14px),113px)}
  #actions{padding-left:max(125px,100% - 280px)}
  #actions .btn{flex:1 1 40%;padding-inline:4px}
  #actions .btn[data-act=boost]{order:1;flex-basis:100%}
@@ -269,6 +305,9 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
 }
 @media(max-width:740px) and (max-height:520px) and (orientation:landscape){
  #actions .btn svg{display:none}
+}
+@media(pointer:coarse){
+ #actions kbd,#mini kbd{display:none}
 }
 @media(max-width:360px),(max-height:355px) and (orientation:landscape){
  .chart-map .map-pin{padding:2px 3px;font-size:11px}

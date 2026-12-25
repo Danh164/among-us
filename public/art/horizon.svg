@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 520 300" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0768c4"/><stop offset=".48" stop-color="#21c4f7"/><stop offset=".85" stop-color="#99faef"/></linearGradient>
+    <linearGradient id="clouds" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#aff4ff"/></linearGradient>
+    <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#1684d9"/><stop offset=".7" stop-color="#15d6de"/><stop offset="1" stop-color="#76fff3"/></linearGradient>
+    <path id="cloud" d="M-10 62Q11 40 21 65Q42 60 46 84Q73 84 77 110Q93 102 107 116Q129 106 142 129Q173 125 187 155H-10Z"/>
+    <path id="bird" fill="none" stroke="#f8ffff" stroke-width="3.8" stroke-linecap="round" d="M0 3Q9 0 16 10Q20-1 31-2"/>
+    <path id="star" d="M0-12Q2 0 9 0Q2 0 0 12Q-2 0-9 0Q-2 0 0-12" fill="#fffbc8"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H520V300H0Z"/>
+  <path fill="#fff" opacity=".13" d="M250 150L0 39V0H39L260 150L108 0H175L260 150L232 0H268L260 150L362 0H430L260 150L501 0H520V58L260 150L520 101V146L260 150L0 151V98Z"/>
+  <use xlink:href="#cloud" fill="url(#clouds)"/><use xlink:href="#cloud" fill="url(#clouds)" transform="translate(520 14) scale(-1 1)"/>
+  <use xlink:href="#bird" transform="translate(72 49) rotate(9)"/><use xlink:href="#bird" transform="translate(108 68) scale(.66)"/>
+  <use xlink:href="#bird" transform="translate(421 58) rotate(-6)"/>
+  <use xlink:href="#star" transform="translate(142 38)"/><use xlink:href="#star" transform="translate(395 81) scale(.65)"/>
+  <path fill="url(#sea)" d="M0 145H520V300H0Z"/>
+  <path stroke="#c1ffff" stroke-width="4" stroke-linecap="round" d="M3 146H517M8 158H53M86 166H120M411 156H487M449 163H472M17 182H96M458 184H520M152 177H350"/>
+  <path fill="#d9ffff" d="M0 176Q57 211 96 189T184 186T270 202T394 188T520 168V300H0Z"/>
+  <path fill="#00afce" d="M0 187Q43 211 105 193T235 206T400 192T520 175V300H0Z"/>
+  <path fill="#f7bc51" stroke="#4c2f32" stroke-width="3" d="M-5 216Q88 187 178 218T364 216T525 210V310H-5Z"/>
+  <path fill="#fff6d6" d="M-5 222Q88 193 178 224T364 222T525 216V310H-5Z"/>
+</svg>

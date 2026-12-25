@@ -4,6 +4,15 @@ import {scenery} from './scenery.js'
 
 // Orthographic projection keeps the screen-to-floor inverse exact at every zoom.
 export const depth=.735
+// Warm key, cool skylight and a reflected edge from the surrounding sea.
+const lightColors={
+  harbor:[0xffe2af,0xfffbff,0xa198cf,0x7eeaff],
+  deck:[0xffd399,0xffecdd,0x9583c7,0x8addff],
+  glacier:[0xfff5dd,0xe1faff,0x999eea,0x9fffff],
+  canal:[0xffdea4,0xc4fffa,0x787baf,0x66ffdf],
+  orbit:[0xffe0ff,0xcbdeff,0x915dda,0x5bfaff],
+  caldera:[0xffb582,0xffded7,0xff5534,0xc495ff]
+}
 export function createStage(canvas,map,preview=false){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:preview})
   if(!gl)return null
@@ -12,13 +21,14 @@ export function createStage(canvas,map,preview=false){
   const scene=new T.Scene()
   const kit=new Kit()
   const camera=new T.OrthographicCamera(-1,1,1,-1,10,10000)
-  const sun=new T.DirectionalLight(0xfff1dd,2.05)
+  const [key,sky,bounce,rim]=lightColors[map.theme]
+  const sun=new T.DirectionalLight(key,2.18)
   const x=map.width/2,z=map.height/2
-  sun.position.set(x-970,1950,z+590)
+  sun.position.set(x-1170,1900,z+675)
   sun.target.position.set(x,0,z)
-  scene.add(sun,sun.target,new T.HemisphereLight(0xfffaff,0xc1b7f4,1.86))
-  const edge=new T.DirectionalLight(0xb4dfff,.95)
-  edge.position.set(1,.35,-1)
+  scene.add(sun,sun.target,new T.HemisphereLight(sky,bounce,1.58))
+  const edge=new T.DirectionalLight(rim,1.34)
+  edge.position.set(.6,.33,-1)
   scene.add(edge)
   // Architectural shadows are baked by the GPU once. Character contact
   // shadows move with the paws, without a second scene render every frame.
@@ -34,6 +44,7 @@ export function createStage(canvas,map,preview=false){
   sun.shadow.camera.updateProjectionMatrix()
 
   const animate=scenery(scene,map,kit)
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const cats=new Map()
   function kitten(id,skin){
     if(!cats.has(id)){
@@ -58,7 +69,7 @@ export function createStage(canvas,map,preview=false){
     const cx=(w*.5-tx)/zoom,cz=(h*.5-ty)/(zoom*d)
     camera.position.set(cx,3750*d,cz+3750*rise)
     camera.rotation.x=-Math.asin(d)
-    animate(time)
+    animate(reduced.matches?0:time)
     for(const [id,k] of cats) if(!actors.has(id)) k.group.visible=false
     for(const [id,a] of actors) kitten(id,a.skin).move(a,dt)
     if(falls) for(const [id,a] of falls) kitten(id,a.skin).fall(a)
@@ -72,6 +83,9 @@ export function createStage(canvas,map,preview=false){
       if(object.material){
         resources.add(object.material)
         if(object.material.map)resources.add(object.material.map)
+        for(const uniform of Object.values(object.material.uniforms||{})){
+          if(uniform.value?.isTexture)resources.add(uniform.value)
+        }
       }
     })
     for(const r of resources)r.dispose()

@@ -329,6 +329,50 @@ export function leaveDeck() {
   actors.clear()
   s=world=pos=puzzle=previousFrame=others=stick=view=null
 }
+// Place labels in projected map units. Check the two sides as well when
+// a crowd would put both vertical positions over another cat's face.
+const tagSlots=['above','below','right','left']
+function placeTags(){
+  const placed=[]
+  for(const a of actors.values()){
+    a.feet=a.y*depth-(stage&&a.ghost?24:0)
+    a.halfWidth??=a.el.lastElementChild.offsetWidth/2
+  }
+  for(const a of actors.values()){
+    let best=Infinity,slot,shift
+    for(const side of tagSlots){
+      const dx=side==='right'?1:side==='left'?-1:0
+      let x=a.x+dx*(a.halfWidth+40)
+      const y=side==='above'?a.feet-(stage?98:83):side==='below'?a.y*depth+22*depth+11:a.feet-45
+      let penalty=0
+      // Offset a wide tag just enough for adjacent names on the same row.
+      if(!dx)for(const b of placed){
+        const overlap=a.halfWidth+b.halfWidth+4-Math.abs(x-b.tagX)
+        if(Math.abs(y-b.tagY)<23&&overlap>0&&overlap<a.halfWidth-8){
+          x+=Math.sign(x-b.tagX)*overlap
+          break
+        }
+      }
+      for(const b of actors.values()){
+        if(a!==b&&Math.abs(x-b.x)<a.halfWidth+30&&Math.abs(y-b.feet+44)<40)penalty+=3
+      }
+      for(const b of placed){
+        if(Math.abs(x-b.tagX)<a.halfWidth+b.halfWidth+3&&Math.abs(y-b.tagY)<23)penalty+=2
+      }
+      if(penalty<best){
+        best=penalty;slot=side;a.tagX=x;a.tagY=y
+        shift=dx?0:x-a.x
+      }
+      if(!best)break
+    }
+    if(a.slot!==slot){a.slot=slot;a.el.dataset.tag=slot}
+    if(a.shift!==shift){
+      a.shift=shift
+      a.el.style.setProperty('--offset',shift+'px')
+    }
+    placed.push(a)
+  }
+}
 function updateActors(at,t) {
   for(const [id,fall] of falls) {
     if(!fall.update(at)) {
@@ -373,6 +417,7 @@ function updateActors(at,t) {
     a.el.style.zIndex=Math.round(a.y)
   }
   for(const [id,a] of actors) if(!seen.has(id)) {a.el.remove();actors.delete(id)}
+  placeTags()
   const traces=s.frame.bodies.filter(b=>!falls.has(b.id))
   const bodies=traces.map(p=>p.id).join(',')
   if(view.evidence.dataset.ids!==bodies) {
