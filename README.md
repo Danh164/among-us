@@ -2,6 +2,12 @@
 
 Game suy luận ẩn vai bằng tiếng Việt cho 4–10 người trên trình duyệt. Mỗi người dùng một máy tính hoặc điện thoại. Phòng có thể thêm bot để đủ người.
 
+## Chọn nhân vật
+
+Bạn có thể chọn mèo, thỏ, gấu trúc, chó, cáo, heo, chim cánh cụt, gấu nâu, koala, vịt, khỉ hoặc voi. Mèo có thêm 10 màu lông để chọn. Mọi nhân vật đều có cùng tốc độ và tầm tương tác.
+
+Chạm vào chân dung ở trang chủ hoặc ảnh của bạn trong phòng chờ để đổi nhân vật. Mỗi mẫu chỉ dành cho một người trong phòng. Nếu mẫu đã có người dùng, game sẽ chọn một mẫu còn trống. Bạn có thể đổi lại trước khi chủ phòng bắt đầu. Tên mặc định đổi theo nhân vật, còn tên bạn tự nhập sẽ được giữ nguyên.
+
 ## Chơi trên Mac
 
 Nhấp đúp **Choi Meo Noi Gian.command** trong thư mục game. Nếu máy chủ đã chạy, tệp này mở game trong trình duyệt. Nếu mở máy chủ mới, hãy giữ cửa sổ Terminal đó trong khi chơi. Nhấn Control + C để dừng máy chủ.

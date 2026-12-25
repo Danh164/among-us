@@ -475,7 +475,7 @@ body:is(.reveal,.end,.tally) #app{animation:arrival .38s ease-out}
  .home #controls svg{width:16px}
  #entry{width:min(34vw,56dvh);top:55%;gap:2.1em;font-size:var(--u)}
  #entry .demo{min-height:31px;padding:.3em 1em .45em}
- .avatar-row{margin-bottom:1.2em}
+ .avatar-row{margin-bottom:2.2em}
  .profile{padding:9% 9% 8%;--edge:1.04em}
  .profile:before{height:12em}
  .profile>.btn:not(.plain){font-size:max(15px,3.4dvh);min-height:8.3dvh;border-width:2px}

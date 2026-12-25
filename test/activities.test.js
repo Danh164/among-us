@@ -111,7 +111,9 @@ test('Mọi trò mới đều giải được, máy chủ từ chối đáp án 
       assert.ok(validSolution(kind,tiles,answer,5000),kind)
       assert.ok(!validSolution(kind,tiles,answer,100),kind)
       assert.ok(!validSolution(kind,tiles,[],5000),kind)
-      const wrong=kind==='shoal'?answer.map(i=>(i+1)%6):answer.map(()=>0)
+      // A safe can legitimately roll 000. Always change the generated digits.
+      const wrong=kind==='shoal'?answer.map(i=>(i+1)%6):
+        kind==='safe'?answer.map(i=>(i+1)%10):answer.map(()=>0)
       assert.ok(!validSolution(kind,tiles,wrong,5000),kind)
       assert.throws(()=>room.action(crew,{type:'solve',answer:[999,...answer.slice(1)]},time+5000))
       assert.equal(crew.done.length,i)

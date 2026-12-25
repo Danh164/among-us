@@ -118,14 +118,18 @@ function selectAnimal(id) {
     if(state.phase==='lobby'&&me().skin!==id)sendAction({type:'skin',skin:id})
     return
   }
+  rememberAnimal(id)
+  $('#avatar').dataset.skin=skin
+  $('#avatar .animal').outerHTML=animal(skin)
+  $('.species-label span').textContent=animals[skin].label
+  $('#nick').value=nickname
+}
+function rememberAnimal(id) {
   const keep=nickname!==seatName() && !!nickname
   skin=id
   if(catSkins.includes(skin))coat=skin
   localStorage.skin=skin
-  $('#avatar').dataset.skin=skin
-  $('#avatar .animal').outerHTML=animal(skin)
-  $('.species-label span').textContent=animals[skin].label
-  if(!keep) localStorage.nickname=$('#nick').value=nickname=seatName()
+  if(!keep) localStorage.nickname=nickname=seatName()
 }
 function animalPicker() {
   const current=state?me().skin:skin
@@ -417,14 +421,12 @@ function update(next){
   const change=next.phase!==state?.phase
   const old=state
   state=next
-  if(next.phase==='lobby'&&old?.phase==='lobby'&&me().skin!==old.players.find(p=>p.id===next.me)?.skin) {
-    const automatic=nickname===seatName()
-    skin=me().skin
-    localStorage.skin=skin
-    if(catSkins.includes(skin))coat=skin
-    if(automatic)localStorage.nickname=nickname=seatName()
+  if(state.phase==='lobby') {
+    if(!old&&me().skin!==skin)toast('Nhân vật đã có người chọn. Chạm ảnh của bạn để đổi.')
+    if(!change&&me().skin!==old.players.find(p=>p.id===next.me)?.skin)rememberAnimal(me().skin)
+    if(!change&&$('#modal.animal-picker[open]')&&
+      (old.players.length!==next.players.length||next.players.some((p,i)=>p.skin!==old.players[i].skin))) animalPicker()
   }
-  if(!change&&$('#modal.animal-picker[open]'))animalPicker()
   const hits=old?.phase==='play'&&!document.hidden?next.strikes:null
   if(hits?.length) {
     sound('slash')

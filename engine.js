@@ -86,23 +86,26 @@ export class Room {
 
   get map() { return maps[this.mapId] }
   close(p,q,range) {return dist(p,q)<=range && clearLine(p,q,this.map)}
+  uniqueName(name,except) {
+    const taken=s=>this.players.some(p=>p!==except&&p.name.toLowerCase()===s.toLowerCase())
+    if(!taken(name)) return name
+    const base=Array.from(name).slice(0,13).join('')
+    let i=2
+    while(taken(base+' '+i)) i++
+    return base+' '+i
+  }
   join(data, bot=false) {
     if (this.phase !== 'lobby') fail('Tàu đã khởi hành. Hãy chờ ván tiếp theo.')
     if (this.players.length >= MAX) fail('Phòng đã đủ 10 người.')
-    let name = clean(data.name, 16)
-    if (!name) fail('Nhập tên của bạn nhé!')
-    const taken = s => this.players.some(p=>p.name.toLowerCase()===s.toLowerCase())
-    if(taken(name)) {
-      const base = Array.from(name).slice(0,13).join('')
-      let i=2
-      while(taken(base+' '+i)) i++
-      name = base+' '+i
-    }
+    const requested=clean(data.name,16)
+    if (!requested) fail('Nhập tên của bạn nhé!')
     const available=skins.filter(i=>!this.players.some(p=>p.skin===i))
     // Give bots different silhouettes, independent of the number of cat coats.
     const unused=species.filter(i=>!this.players.some(p=>animals[p.skin].kind===animals[i].kind))
     const skin=available.includes(data.skin)?data.skin:pick(unused.length?unused:available)
-    const p = {id:randomUUID().slice(0,8), token:randomUUID(), name, skin, bot, online:true, left:false, lastText:0}
+    const autoName=skins.includes(data.skin)&&animals[data.skin].name===requested
+    const name=this.uniqueName(autoName?animals[skin].name:requested)
+    const p = {id:randomUUID().slice(0,8), token:randomUUID(), name, autoName, skin, bot, online:true, left:false, lastText:0}
     this.players.push(p)
     if (!this.host) this.host = p.id
     this.dirty = true
@@ -297,6 +300,7 @@ export class Room {
       if(!skins.includes(m.skin)) return
       if(this.players.some(q=>q!==p&&q.skin===m.skin)) fail('Nhân vật này đã có người chọn.')
       p.skin=m.skin
+      if(p.autoName)p.name=this.uniqueName(animals[m.skin].name,p)
       this.dirty=true
       return
     }
