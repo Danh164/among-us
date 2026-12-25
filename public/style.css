@@ -208,7 +208,8 @@ dialog.audio-settings{width:min(416px,94vw);padding:34px 30px 30px}
 .member .mini{width:26px;height:28px;color:#935633}
 .member .mini svg{width:15px}
 .member.self{border-color:#009c9f;background:linear-gradient(#e4fff3,#adf5e7)}
-.member.dead{opacity:.5;filter:grayscale(1)}
+.member.dead{color:#535078;border-color:#a09ccc;background:#e4e2f6;box-shadow:none}
+.member.dead .spirit{width:39px;height:100%;flex:none;filter:drop-shadow(0 1px 2px #5942c1aa)}
 .btn.add{justify-content:center;border:2px dashed #c3925a;color:#854921;background:#fff4cb}
 .invite{padding:16px;border:2px solid #0e2346;border-radius:21px;
 background:radial-gradient(ellipse at top,#1965a2cc,transparent 67%),repeating-linear-gradient(130deg,transparent 0 18px,#aaf6ff07 18px 19px),linear-gradient(#093b67,#0d2049);
@@ -332,6 +333,7 @@ body:is(.reveal,.end,.tally) #app{animation:arrival .38s ease-out}
  .member,.btn.add{font-size:14px;gap:4px;padding:4px;height:51px;border-radius:11px}
  .member .mini{width:18px}
  .member .cat{width:32px}
+ .member.dead .spirit{width:32px}
  .member b{line-height:1.05;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
  .member small{font-size:10px}
  .member svg:not(.cat){width:14px}

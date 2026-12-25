@@ -69,9 +69,10 @@ export function createStage(canvas,map,preview=false){
     const cx=(w*.5-tx)/zoom,cz=(h*.5-ty)/(zoom*d)
     camera.position.set(cx,3750*d,cz+3750*rise)
     camera.rotation.x=-Math.asin(d)
-    animate(reduced.matches?0:time)
+    const clock=reduced.matches?0:time
+    animate(clock)
     for(const [id,k] of cats) if(!actors.has(id)) k.group.visible=false
-    for(const [id,a] of actors) kitten(id,a.skin).move(a,dt)
+    for(const [id,a] of actors) kitten(id,a.skin).move(a,dt,clock,camera.rotation.x)
     if(falls) for(const [id,a] of falls) kitten(id,a.skin).fall(a)
     renderer.render(scene,camera)
   }

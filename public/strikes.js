@@ -1,4 +1,4 @@
-import {cat} from './art.js'
+import {cat,ghostCat} from './art.js'
 import {clamp} from './rules.js'
 
 const unit=t=>clamp(t,0,1)
@@ -25,10 +25,11 @@ const blade=`<g class="blade" transform="translate(0 -45) rotate(-13)">
   <path fill="#fff" d="M-53-26L-8-5 3-61 8-10 65-26 24-2 70 13 12 8 6 50-6 8-62 29-25 4Z"/>
 </g>`
 
-function illustration(skin,animated) {
+function illustration(skin,animated,soul=false) {
   return `<svg class="impact" viewBox="-210 -250 420 320" aria-hidden="true">
     ${pool}
     <g transform="translate(-71 -142)">${cat(skin,true)}</g>
+    ${soul?`<g class="soul" opacity="0">${ghostCat(skin)}</g>`:''}
     ${animated?`<g class="spray">${Array.from({length:30},(_,i)=>
       `<path fill="${i%7===0?'#ffdf75':i%3?'#e30831':'#880926'}" d="M-16 0Q6 -6 6 0T-16 0"/>`).join('')}</g>${blade}`:''}
   </svg>`
@@ -38,7 +39,7 @@ function rig(el) {
   return {
     el,head:el.querySelector('.cat-head'),body:el.querySelector('.cat-body'),
     pool:el.querySelector('.pool'),blade:el.querySelector('.blade'),
-    spray:el.querySelector('.spray'),
+    spray:el.querySelector('.spray'),soul:el.querySelector('.soul'),
     drops:[...el.querySelectorAll('.spray path')].map((drop,i)=>({
       drop,dx:Math.cos(i*2.4)*(110+i*6),dy:-55-(i*137%340),size:.45+i%5*.17
     }))
@@ -52,6 +53,12 @@ function draw(r,t) {
   r.body.setAttribute('transform',`translate(${-23*fall} ${-19*fall}) rotate(${-71*fall} 70 137)`)
   const spread=unit((t-.12)/.52)
   r.pool.setAttribute('transform',`scale(${spread} ${spread})`)
+  if(r.soul){
+    const rise=unit((t-.54)/.86)
+    const k=.25+.46*rise
+    r.soul.setAttribute('opacity',unit(rise*4))
+    r.soul.setAttribute('transform',`translate(${-52+12*Math.sin(rise*5)} ${-32-138*rise}) scale(${k}) translate(-88 -101)`)
+  }
   if(!r.blade) return pose
   const sweep=unit(t/.14),fade=unit((.42-t)/.24)
   r.blade.setAttribute('transform',`translate(${(sweep-1)*420} -45) rotate(-13) scale(${.45+.55*sweep} ${fade})`)
@@ -102,7 +109,7 @@ export function showStrike(skin,mine) {
   closeStrike()
   const el=document.createElement('div')
   el.id='strike-scene'
-  el.innerHTML=`<div class="burst"></div>${illustration(skin,true)}
+  el.innerHTML=`<div class="burst"></div>${illustration(skin,true,!mine)}
     <strong>${mine?'Hạ gục!':'Bạn đã bị hạ!'}</strong>`
   document.body.append(el)
   const r=rig(el),start=performance.now(),still=reduced()

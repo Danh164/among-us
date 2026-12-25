@@ -95,7 +95,7 @@ class Parts {
   }
 }
 function kittenHead(kit,skin){
-  const [fur,stripe,milk,scarf,dark]=colors[skin]
+  const [fur,stripe,milk]=colors[skin]
   const h=kit.parts()
   h.ball(fur,0,0,0,33,25,25)
   for(const sign of [-1,1]){
@@ -117,6 +117,11 @@ function kittenHead(kit,skin){
   h.ball('#ffb09e',-.6,-6.1,27.2,.9,.52,.4)
   h.ball('#872d41',0,-11.2,24.3,3.2,2.5,1.7)
   h.add('tube',gold,30,-10,5,4.8,5.6,4.8)
+  hat(h,skin)
+  return h.mesh()
+}
+function hat(h,skin){
+  const [,,,scarf,dark]=colors[skin]
   const sailor=[1,4,8].includes(skin), captain=[5,6,9].includes(skin)
   if(sailor) {
     h.ball(ivory,0,23,-1,24,10,21)
@@ -151,12 +156,92 @@ function kittenHead(kit,skin){
       h.rod(ivory,[i*6,y+1,23.5],[i*10,y-5,23.5],.98)
     }
   }
-  return h.mesh()
+}
+
+// A single translucent shell keeps the face clear, with a tapered lower
+// half that can drift behind the cat independently of its heading.
+function spirit(kit,skin){
+  const group=new T.Group()
+  const profile=[[0,-54],[4,-53],[8,-51],[11,-48],[14,-44],[16,-38],[18,-31],
+    [19,-24],[22,-18],[28,-12],[31,-6],[32,0],[31,8],[27,15],[20,20],[12,23],[0,25]]
+  const uniforms={clock:{value:0},drift:{value:0}}
+  const shell=new T.Mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),36),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms,
+    vertexShader:`
+      uniform float clock,drift;
+      varying vec3 n;
+      varying float tail;
+      void main(){
+        vec3 p=position;
+        tail=clamp((-p.y-12.)/42.,0.,1.);
+        float curl=tail*tail;
+        p.x+=curl*(32.+drift)+tail*7.*sin(2.5*clock-5.*tail)-5.*sin(tail*3.14);
+        p.y+=10.*curl*curl;
+        p.z*=.73;
+        n=normal;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 n;
+      varying float tail;
+      void main(){
+        float edge=pow(1.-clamp(normalize(n).z,0.,1.),1.35);
+        vec3 color=mix(vec3(.8,1.,1.),vec3(.22,.83,1.),smoothstep(.0,.45,tail));
+        color=mix(color,vec3(.55,.38,1.),smoothstep(.32,.98,tail));
+        color=mix(color,vec3(.96,1.,1.),smoothstep(.16,.63,edge));
+        gl_FragColor=vec4(color,mix(.84-.42*tail,1.,edge));
+      }`
+  }))
+  const details=kit.parts()
+  for(const sign of [-1,1]){
+    details.add('cone','#bbffff',sign*23,20,0,12,32,11,0,0,-sign*.32)
+    details.add('cone','#8998ff',sign*24,21,5,8,19,7,0,0,-sign*.32)
+    details.ball('#211c54',sign*13,-2,21,5.9,7.9,2.8)
+    details.ball('#75ffff',sign*13-1.25,.1,23.6,2)
+    details.ball(colors[skin][0],sign*21,-8,17,4.1,1.9,1.2)
+    for(const y of [-8,-4])details.rod('#eeffff',[sign*25,y,16],[sign*37,y+(y===-8?-4:3),18],.95)
+    details.ball('#ceffff',sign*22,-22,12,5.9,9,6,0,0,sign*.6)
+  }
+  details.ball('#28215d',0,-11,21,3.3,4.2,2)
+  hat(details,skin)
+  const face=details.mesh()
+  face.material=new T.MeshPhongMaterial({vertexColors:true,emissive:0x111436,transparent:true,opacity:.93})
+  const glow=new T.Sprite(new T.SpriteMaterial({map:kit.shadow,color:0x318aff,
+    blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
+  glow.scale.set(128,149,1)
+  glow.position.set(0,-4,-18)
+  glow.renderOrder=-1
+  group.add(glow,face,shell)
+  const flecks=kit.parts()
+  flecks.add('rim','#fff4a0',0,41,0,18,18,21,1.34)
+  for(const [x,y] of [[-36,21],[34,-19],[-23,-41],[24,32]]){
+    flecks.ball('#ffffff',x,y,5,1.2,5.4,1)
+    flecks.ball('#afffff',x,y,5,4.1,1.1,1)
+  }
+  const stars=flecks.mesh()
+  stars.material=new T.MeshBasicMaterial({vertexColors:true,transparent:true})
+  group.add(stars)
+  return {group,update(t,dx,dt){
+    const wave=Math.sin(t*2.3)
+    uniforms.clock.value=t
+    const drag=T.MathUtils.clamp(-dx/Math.max(.001,dt)*.28,-68,14)
+    uniforms.drift.value+=(drag-uniforms.drift.value)*(1-Math.exp(-dt*9))
+    // Moving along the orthographic view axis clears tall props without
+    // shifting the spirit away from the player's map position.
+    group.position.set(0,87+wave*6,0)
+    group.translateZ(240)
+    group.rotation.z=.045*Math.sin(t*1.7)
+    glow.material.opacity=.7+wave*.15
+    stars.position.y=wave*2
+    stars.material.opacity=.88+.12*Math.sin(t*3)
+  }}
 }
 
 export class Kitten {
   constructor(kit,skin){
     const [fur,stripe,milk,scarf]=colors[skin]
+    this.kit=kit
+    this.skin=skin
     this.group=new T.Group()
     this.body=new T.Group()
     this.group.add(this.body)
@@ -187,10 +272,6 @@ export class Kitten {
     this.head.add(this.eyes)
     this.head.position.set(0,60,0)
     this.body.add(this.head)
-    this.halo=new T.Mesh(new T.TorusGeometry(21,2.1,6,32),new T.MeshBasicMaterial({color:0xffffac}))
-    this.halo.rotation.x=PI/2
-    this.halo.position.y=105
-    this.body.add(this.halo)
     this.paws=[]
     for(const side of [-1,1]){
       const pair=kit.parts()
@@ -226,7 +307,7 @@ export class Kitten {
     const {fall,spin,lift}=pose
     this.group.visible=true
     this.group.position.set(x,0,y)
-    this.ring.visible=this.halo.visible=false
+    this.ring.visible=false
     this.eyes.scale.y=pose.cut ? .14 : 1
     // Separate the head from the collapsing torso so it spins in world space.
     if(this.head.parent===this.body) this.group.add(this.head)
@@ -235,7 +316,7 @@ export class Kitten {
     this.head.position.set(pose.x*.56,60+lift,0)
     this.head.rotation.set(-.7,0,-spin*PI/180,'ZXY')
   }
-  move(a,dt){
+  move(a,dt,time=0,pitch=0){
     if(this.head.parent!==this.body) {
       this.body.add(this.head)
       this.body.position.x=0
@@ -243,20 +324,35 @@ export class Kitten {
       this.head.rotation.set(0,0,0,'XYZ')
     }
     const {x,y,ghost,boosting,running,target,local}=a
+    const dx=this.x==null?0:x-this.x
     if(this.group.visible&&this.x!=null&&running){
-      const dx=x-this.x,dz=y-this.y
+      const dz=y-this.y
       if(Math.hypot(dx,dz)>.4) this.facing=Math.atan2(dx,dz)
     } else this.facing=0
     this.x=x;this.y=y
     this.group.visible=true
     this.group.position.set(x,0,y)
+    this.body.visible=this.shadow.visible=!ghost
+    if(ghost&&!this.spirit){
+      this.spirit=spirit(this.kit,this.skin)
+      this.group.add(this.spirit.group)
+    }
+    if(this.spirit)this.spirit.group.visible=ghost
+    this.ring.visible=target||boosting||local
+    if(ghost){
+      this.spirit.group.rotation.x=pitch
+      this.spirit.update(time+this.skin*1.47,time?dx:0,dt)
+      this.ring.material.color.set('#93fcff')
+      this.ring.scale.setScalar(.81)
+      return
+    }
     const e=this.facing-this.body.rotation.y
     this.body.rotation.y+=Math.atan2(Math.sin(e),Math.cos(e))*(1-Math.exp(-dt*14))
     this.phase+=dt*(running?(boosting?26:17):2.9)
     const blink=this.phase%(PI*4)
     this.eyes.scale.y=running?1:Math.min(1,.1+Math.abs(blink-6)*5.6)
     const s=Math.sin(this.phase)
-    this.body.position.y=ghost?25+s*4:running?Math.abs(s)*4:s*1.2
+    this.body.position.y=running?Math.abs(s)*4:s*1.2
     this.body.rotation.z=running?s*.053:0
     this.head.rotation.x=-.56+Math.cos(this.phase)*.024
     this.tail.rotation.y=-.35+.30*s
@@ -265,10 +361,7 @@ export class Kitten {
       p.position.z=stride*8
       p.position.y=Math.max(0,stride*6)
     })
-    this.halo.visible=ghost
-    this.shadow.material.opacity=ghost ? .17 : .56
-    this.ring.visible=target||boosting||local||ghost
-    this.ring.material.color.set(target?'#ff174a':ghost?'#d3c8ff':boosting?'#ffda33':'#17ffff')
+    this.ring.material.color.set(target?'#ff174a':boosting?'#ffda33':'#17ffff')
     this.ring.scale.setScalar(1+.028*s)
   }
 }

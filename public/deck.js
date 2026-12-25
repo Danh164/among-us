@@ -1,4 +1,4 @@
-import {cat,icon} from './art.js'
+import {cat,ghostCat,icon} from './art.js'
 import {$,btn,circle,esc,toast,showTime} from './ui.js'
 import {sound} from './audio.js'
 import {maps,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG,snap,nearPlace,clearLine,canPass,passageNames} from './rules.js'
@@ -252,7 +252,8 @@ function refreshObjectives(){
     ${self.alive?'<p>Mở bản đồ để tìm lối tắt.</p>':''}
     ${s.players.filter(q=>q.id!==s.me&&q.spy).map(q=>`<p>Đồng đội · ${esc(q.name)}</p>`).join('')}`:
     s.assigned.map(i=>`<button data-act="locate" data-i="${i}" title="${map.stations[i].place}" ${s.done.includes(i)?'disabled':''}>${icon(s.done.includes(i)?'check':map.stations[i].icon,17)}${map.stations[i].name}${s.done.includes(i)?'':icon('right',14)}</button>`).join('')
-  view.panel.innerHTML=`<button data-act="collapse" class="role ${self.spy?'spy':''}">${icon('paw',18)}${role}<small>${progress.done} / ${progress.total}</small>${icon('left',15)}</button>
+  view.sea.classList.toggle('afterlife',!self.alive)
+  view.panel.innerHTML=`<button data-act="collapse" class="role ${self.spy?'spy':''}">${icon(self.alive?'paw':'ghost',18)}${role}<small>${progress.done} / ${progress.total}</small>${icon('left',15)}</button>
     <div class="meter" title="Tiến độ chung"><div style="width:${progress.done*100/Math.max(1,progress.total)}%"></div></div>
     <div class="task-list">${tasks}</div>`
   if(!self.spy && s.done.length===0) $('#walk-tip').textContent='Chạm tên nhiệm vụ để đi tới trạm'
@@ -335,7 +336,7 @@ const tagSlots=['above','below','right','left']
 function placeTags(){
   const placed=[]
   for(const a of actors.values()){
-    a.feet=a.y*depth-(stage&&a.ghost?24:0)
+    a.feet=a.y*depth-(a.ghost?32:0)
     a.halfWidth??=a.el.lastElementChild.offsetWidth/2
   }
   for(const a of actors.values()){
@@ -399,14 +400,18 @@ function updateActors(at,t) {
     if(!a) {
       const el=document.createElement('div')
       el.className='actor'+(isMe?' local':'')+(q.spy?' bad':'')
-      el.innerHTML=`<i></i><div class="sprite">${cat(q.skin)}</div><strong>${esc(q.name)}${isMe?' • Bạn':''}</strong>`
+      el.innerHTML=`<i></i><div class="sprite"></div><strong>${esc(q.name)}${isMe?' • Bạn':''}</strong>`
       world.append(el)
       a={...p,el,movingUntil:0,skin:q.skin,local:isMe}
       actors.set(p.id,a)
     }
-    a.ghost=q.alive===false
+    const ghost=q.alive===false
+    if(a.ghost!==ghost){
+      a.ghost=ghost
+      a.el.classList.toggle('ghost',ghost)
+      a.el.querySelector('.sprite').innerHTML=ghost?ghostCat(q.skin):cat(q.skin)
+    }
     a.boosting=isMe&&s.boostEnd>t
-    a.el.classList.toggle('ghost',a.ghost)
     a.el.classList.toggle('boosting',a.boosting)
     if(Math.abs(p.x-a.x)>.25) a.el.classList.toggle('flipped',p.x<a.x)
     if(dist(p,a)>.6) a.movingUntil=at+95
@@ -429,6 +434,10 @@ function updateActors(at,t) {
       return el
     }))
   }
+  if(!self.alive)traces.forEach((b,i)=>{
+    const covered=points.some(p=>actors.get(p.id)?.ghost&&dist(b,p)<76)
+    view.evidence.children[i].classList.toggle('under-ghost',covered)
+  })
 }
 function camera(fog,dt,w,h){
   zoom=Math.max(w/map.width,h/map.height,Math.min(w/1080,h/710),Math.min(1,w/470,h/535))

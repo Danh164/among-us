@@ -1,5 +1,5 @@
 import qr from '/qr.mjs'
-import {names,cat,icon} from './art.js'
+import {names,cat,ghostCat,icon} from './art.js'
 import {$,btn,circle,esc,pins,toast,dialog,closeDialog,showTime} from './ui.js'
 import {beginLoading,finishLoading,clearLoading,refreshLoading,trackAction,acknowledge,requestTimeout} from './loading.js'
 import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
@@ -318,7 +318,7 @@ function meeting() {
       <div class="vote"><h3>${!me().alive?'Theo dõi biểu quyết':state.vote?'Đã chọn '+(state.vote==='skip'?'bỏ qua':esc(player(state.vote).name)):'Ai là nội gián?'}</h3>
       <div class="roster">${state.players.map(p=>`
       <button class="member ${!p.alive?'dead':''} ${state.vote===p.id?'self':''}" data-act="vote" data-id="${p.id}" ${p.alive&&canVote?'':'disabled'}>
-        ${cat(p.skin)}<div><b>${esc(p.name)}</b><small>${!p.alive?'Đã bị loại':p.voted?'Đã bỏ phiếu':p.id===state.me?'Bạn':'Đang nghĩ…'}</small></div>
+        ${p.alive?cat(p.skin):ghostCat(p.skin)}<div><b>${esc(p.name)}</b><small>${!p.alive?'Đã bị loại':p.voted?'Đã bỏ phiếu':p.id===state.me?'Bạn':'Đang nghĩ…'}</small></div>
         ${p.voted?icon('check',15):''}
       </button>`).join('')}</div>
       ${canVote?btn('vote','Bỏ qua','','blue','data-id="skip"'):''}</div>

@@ -49,7 +49,26 @@ export function cat(i=0,cut=false) {
   </svg>`
 }
 
+// The same spirit rises in the cut-in and floats on the 2D deck.
+export function ghostCat(i=0){
+  const [fur,,,scarf,shade]=colors[i]
+  return `<svg class="spirit" aria-hidden="true" viewBox="-16 -30 176 202" width="176" height="202" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="70" cy="-13" rx="29" ry="8" fill="none" stroke="#fff3a9" stroke-width="6"/>
+    <path fill="#81eaff" fill-opacity=".81" stroke="#e5ffff" stroke-width="5" d="M17 52Q10 31 18 10L46 29Q70 21 94 29L119 10Q127 31 121 52Q137 79 111 98C103 109 97 126 127 134Q119 145 101 143Q104 153 117 156C82 172 35 146 34 112Q33 101 24 95Q3 79 17 52Z"/>
+    <path fill="#8883fd" opacity=".65" d="M37 111Q54 141 92 126Q98 140 112 137L94 139Q91 148 108 155Q61 163 37 111Z"/>
+    <path fill="#f7fcff" opacity=".73" d="M19 56Q63 14 116 49Q138 85 94 97Q68 105 36 94Q10 83 19 56Z"/>
+    <path fill="${fur}" opacity=".85" d="M17 60L37 65L16 70M123 60L102 65L124 70M52 40Q58 71 63 40M75 40Q80 71 86 40"/>
+    <g stroke="#5168b2" stroke-width="3.4">${hat(i,scarf,shade)}</g>
+    <g fill="#202058"><ellipse cx="46" cy="70" rx="11" ry="14"/><ellipse cx="95" cy="70" rx="11" ry="14"/><ellipse cx="70" cy="84" rx="5.5" ry="7"/></g>
+    <g fill="#83fffc"><circle cx="44" cy="67" r="4"/><circle cx="93" cy="67" r="4"/></g>
+    <path stroke="#e2ffff" stroke-width="4" d="M22 76L2 71M23 82L3 87M118 76L138 71M117 82L137 87"/>
+    <path fill="#d5ffff" stroke="#84baff" stroke-width="3" d="M38 99C9 98 13 128 26 122Q34 118 38 99M101 99C130 98 126 128 113 122Q105 118 101 99Z"/>
+    <path fill="#e4ffff" d="M4 13l3 10 8 3-8 3-3 9-3-9-8-3 8-3ZM139 91l4 14 11 4-11 3-4 14-4-14-11-3 11-4ZM48 138l3 8 7 3-7 2-3 9-3-9-7-2 7-3Z"/>
+  </svg>`
+}
+
 const shapes={
+  ghost:'<path d="M3 21V10a9 9 0 0 1 18 0v11l-5-3-4 3-4-3Z"/><path d="M9 9v2m6-2v2" stroke-width="3"/>',
   music:'<path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2.4" fill="currentColor"/><ellipse cx="17" cy="15" rx="3" ry="2.4" fill="currentColor"/>',
   bolt:'<path fill="currentColor" d="M14 2 4 14h7l-1 8L20 9h-7z"/>',
   plus:'<path d="M12 4v16M4 12h16" stroke-width="3.5"/>',
