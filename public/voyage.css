@@ -1,0 +1,164 @@
+/* Keep the boat and its glints in the same coordinate system at any crop. */
+#voyage{
+  position:fixed;inset:0;z-index:30;isolation:isolate;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding-bottom:max(env(safe-area-inset-bottom),5.4dvh);color:white;text-align:center;
+  background:radial-gradient(ellipse at 50% 43%,#117eb3,#043878 42%,#03163f 72%,#020e2a);
+}
+.voyage-art{
+  position:absolute;z-index:-2;left:50%;top:0;transform:translateX(-50%);
+  width:min(217vw,177.7dvh);aspect-ratio:1672/941;
+  background:url('/art/voyage.webp') center / cover no-repeat,
+    url('/favicon.svg') center 38% / min(38vw,30dvh) auto no-repeat;
+}
+#voyage:after{
+  content:"";position:absolute;inset:0 0 57%;z-index:-3;
+  background:radial-gradient(1.7px 1.7px at 40px 35px,#ffffffe6,transparent) 0 0/104px 88px,
+    radial-gradient(1.2px 1.2px at 18px 10px,#8cfffe,transparent) 0 0/73px 53px,
+    radial-gradient(2px 2px at 120px 60px,#ffecaf,transparent) 0 0/152px 135px;
+  mask-image:linear-gradient(#000 40%,transparent)
+}
+#voyage:before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(transparent 59%,#02103820 68%,#020e2a96 87%,#020e2ace),
+    radial-gradient(ellipse at 50% 40%,transparent 52%,#000b2954);
+}
+.voyage-art i,.voyage-title:before,.voyage-title:after{
+  position:absolute;width:2.3%;aspect-ratio:1;background:white;
+  clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);
+  transform:translate(-50%,-50%) scale(0);animation:glint 3.4s ease-in-out infinite;
+}
+.voyage-art i:nth-child(2n){animation-delay:-1.3s}
+.voyage-art i:nth-child(3n){animation-delay:-2.1s}
+.voyage-art i:nth-child(5){animation-delay:-2.5s}
+.voyage-art .wake{
+  position:absolute;width:16%;height:2%;left:17%;top:71%;
+  background:radial-gradient(ellipse,#e2ffff,#00ecfbd1 15%,transparent 68%);
+  animation:wave-glow 2.6s ease-in-out infinite;
+}
+.voyage-art .wake+.wake{left:67%;top:73%;animation-delay:-1.5s}
+@keyframes wave-glow{
+  0%,100%{opacity:0;transform:scaleX(.2)}
+  45%{opacity:.68;transform:translateY(80%) scaleX(1)}
+  85%{opacity:0;transform:translateY(140%) scaleX(1.3)}
+}
+.voyage-art:after,.voyage-art:before{
+  content:"";position:absolute;top:60%;left:33.5%;width:15%;aspect-ratio:1;
+  background:radial-gradient(#fff7ac9c,#ffad3040 36%,transparent 70%);
+  transform:translate(-50%,-50%);animation:lantern 2.4s ease-in-out infinite alternate;
+}
+.voyage-art:after{left:65.5%;animation-delay:-1s}
+@keyframes lantern{to{opacity:.3;transform:translate(-50%,-50%) scale(.72)}}
+.voyage-title{
+  position:relative;white-space:nowrap;text-transform:uppercase;
+  font:800 min(10.2vw,7.6dvh,84px)/1.09 var(--title);color:#ffe182;
+  -webkit-text-stroke:.13em #101a42;paint-order:stroke fill;
+  text-shadow:0 .055em #ee8e28,0 .11em #101a42,0 .15em .15em #000823;
+  margin-bottom:1.7dvh;
+}
+.voyage-title:before,.voyage-title:after{
+  content:"";top:42%;left:-7%;background:#ffdc65;width:.42em;
+  transform:translate(-50%,-50%);animation:none;
+}
+.voyage-title:after{left:107%}
+.voyage-info{width:min(76vw,60dvh,660px)}
+#voyage-status{
+  margin-top:max(10px,1.65dvh);font-size:clamp(15px,2.3dvh,23px);
+  font-weight:900;text-shadow:0 2px 3px #001033;letter-spacing:.015em;
+}
+#voyage button,#voyage a{
+  position:absolute;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));
+  color:#fff2c3;text-decoration:none;background:#04173bbc;border:2px solid #ffd677;border-radius:24px;
+  padding:8px 22px;font-size:16px;font-weight:900;
+}
+#voyage a{visibility:hidden}
+#voyage[data-mode=boot] a{animation:offer-reload 0s 12s forwards!important}
+@keyframes offer-reload{to{visibility:visible}}
+/* An endless glint during network requests, a timed fill during the role reveal. */
+.tide-bar{
+  height:clamp(16px,2.65dvh,28px);padding:3px;position:relative;overflow:hidden;
+  background:#04193c;border:2px solid #ffdc7e;border-radius:40px;
+  box-shadow:0 0 0 3px #0b1739,0 5px 0 #010b23,0 0 22px #00ccff69;
+}
+.tide-bar i{
+  display:block;height:100%;overflow:hidden;position:relative;border-radius:inherit;
+  background:repeating-linear-gradient(115deg,#fff2 0 10px,transparent 10px 20px),
+    linear-gradient(#b2fff8,#0bf1ef 34%,#00acd8 76%,#0184ce);
+}
+.tide-bar i:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(105deg,transparent 30%,#fff9 48%,#fff 51%,transparent 66%);
+  animation:tide 1.6s ease-in-out infinite;
+}
+#voyage .tide-bar i{animation:current 1.45s ease-in-out infinite alternate}
+@keyframes current{
+  from{transform:translateX(-34%) scaleX(.32)}
+  50%{transform:translateX(0) scaleX(.72)}
+  to{transform:translateX(34%) scaleX(.32)}
+}
+@keyframes tide{from{transform:translateX(-85%)}to{transform:translateX(85%)}}
+@media(min-aspect-ratio:16/9){
+  .voyage-art{width:100%;top:calc(31dvh - 17.44vw)}
+}
+@media(max-aspect-ratio:4/5){
+  .voyage-art{
+    top:calc(46dvh - 55vw);
+    mask-image:linear-gradient(transparent,#000 11% 77%,transparent 100%);
+  }
+  #voyage{padding-bottom:max(9dvh,20dvh - 14vw)}
+  .voyage-info{width:80vw}
+  .voyage-title{margin-bottom:2.8dvh}
+}
+@media(max-aspect-ratio:3/5){
+  .voyage-art{top:calc(49dvh - 55vw)}
+  .voyage-title{position:absolute;top:13dvh}
+  #voyage{padding-bottom:14dvh}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #voyage{padding-bottom:max(3dvh,env(safe-area-inset-bottom))}
+  .voyage-title{font-size:8.6dvh;margin-bottom:1.4dvh}
+  .voyage-info{width:66dvh}
+  .tide-bar{height:13px;padding:2px}
+  #voyage-status{font-size:clamp(12px,3.6dvh,16px);margin-top:7px}
+}
+
+/* The actual destination is already loading underneath the role card. */
+body.reveal #backdrop{
+  --haze:#001640d9;
+  background:radial-gradient(ellipse at center,#058cb638 10%,var(--haze) 88%),
+    repeating-conic-gradient(#ffffff10 0deg 8deg,transparent 8deg 16deg),
+    #063c63 var(--map-image) center/cover;
+  filter:blur(2px)
+}
+body.reveal:has(.enemy) #backdrop{--haze:#420829f7}
+.departure{
+  width:100%;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;
+  padding:12px 16px;gap:9px;border-radius:20px;color:white;background:linear-gradient(#214b77,#0b2345);
+  border:2px solid #0d1e40;box-shadow:inset 0 2px #ffffff38,0 3px #be782e;font-size:15px;
+}
+.departure>div:first-child{display:flex;align-items:center;gap:6px;color:#ffe392;font-weight:1000}
+.departure .time{font-size:inherit;background:none;color:#72fff6;padding:0;font-variant-numeric:tabular-nums}
+.departure .tide-bar{width:100%;height:14px;padding:2px;box-shadow:none}
+.departure .tide-bar i{transform-origin:left;animation:depart linear both}
+@keyframes depart{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.enemy .departure{background:linear-gradient(#7f2540,#450e2a);border-color:#381833}
+.enemy .time{color:#ffd48e}
+.enemy .tide-bar i{background:linear-gradient(#fff0b4,#ff9842 45%,#f63925)}
+@media(max-width:550px),(max-height:560px){
+  .departure{font-size:13px;padding:9px 11px;border-radius:14px;gap:6px}
+  .departure>div:first-child{gap:4px}
+  .departure svg{width:17px;height:17px}
+}
+@media(max-width:390px){
+  .departure{justify-content:center;column-gap:12px}
+}
+@media(orientation:portrait) and (max-height:565px){
+  body.reveal .scene{gap:5px}
+  .reveal .scene .portrait{width:15dvh;margin:18px auto 22px}
+  .reveal .scene p{font-size:14px}
+  .reveal .scene h2{font-size:25px}
+  .reveal .scene>small{padding:5px 15px}
+}
+@media(prefers-reduced-motion:reduce){
+  .departure .tide-bar,.voyage-art .wake{display:none}
+}

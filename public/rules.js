@@ -9,6 +9,7 @@ export const REPORT = 138
 export const SIGHT = 375
 export const FOG = 138
 export const LIGHT_TIME = 2000
+export const REVEAL_TIME = 5500
 export const dist = (p, q) => Math.hypot(p.x-q.x, p.y-q.y)
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 export const nearest = (p, list, radius) => list.filter(q=>dist(p,q)<=radius).sort((a,b)=>dist(p,a)-dist(p,b))[0]

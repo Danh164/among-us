@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { maps, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, LIGHT_TIME, SPEED, nearest,
+import { maps, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, LIGHT_TIME, REVEAL_TIME, SPEED, nearest,
   dist, nearPlace, route, advance, remaining, movement, step, snap, travelDistance, clearLine, killTarget } from './public/rules.js'
 import {taskAt,turnPipe,validSolution} from './public/tasks.js'
 import {animals,skins,species} from './public/animals.js'
@@ -151,7 +151,7 @@ export class Room {
     if (this.players.some(p=>!p.online)) fail('Một người đang kết nối lại. Hãy chờ hoặc mời người đó rời phòng.')
     this.round++
     this.phase = 'reveal'
-    this.until = now+5500
+    this.until = now+REVEAL_TIME
     this.messages = []
     this.bodies = []
     this.strikes = []

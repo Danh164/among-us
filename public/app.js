@@ -2,9 +2,9 @@ import qr from '/qr.mjs'
 import {animal,ghostAnimal,icon} from './art.js'
 import {animals,skins,species,catSkins} from './animals.js'
 import {$,btn,circle,esc,pins,toast,dialog,closeDialog,showTime} from './ui.js'
-import {beginLoading,finishLoading,clearLoading,refreshLoading,trackAction,acknowledge,requestTimeout} from './loading.js'
+import {beginLoading,finishLoading,clearLoading,refreshLoading,trackAction,acknowledge,requestTimeout,loadHome,reconnecting,entryStatus} from './loading.js'
 import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
-import {MAX,MIN,maps} from './rules.js'
+import {MAX,MIN,maps,REVEAL_TIME} from './rules.js'
 import {showDeck,pauseDeck,leaveDeck,deckAction,preloadStage,prepareStage} from './deck.js'
 import {showStrike,closeStrike} from './strikes.js'
 import {graphics,modes,setGraphics} from './graphics.js'
@@ -175,10 +175,6 @@ function sendAction(m,act=m.type,id) {
   send({...m,requestId})
   return true
 }
-function reconnecting(active) {
-  $('#reconnect').hidden=!active
-  app.inert=active
-}
 function entryFailed(message) {
   const rejoin=joinScreen&&!session
   exit(rejoin)
@@ -201,6 +197,7 @@ function connect(initial) {
   },requestTimeout)
   sock.onopen=()=>{
     if(sock!==ws) return
+    entryStatus(waiting,initial?.type==='join'?'Đang vào phòng…':'Đang tạo phòng…')
     send(session?{type:'resume',...session}:initial)
   }
   sock.onmessage=e=>{
@@ -210,6 +207,7 @@ function connect(initial) {
     if(m.type==='session') {
       session={code:m.code,token:m.token,lan:m.lan}
       sessionStorage.session=JSON.stringify(session)
+      entryStatus(waiting,initial?.practice?'Đang thêm bot vào phòng…':'Đang chuẩn bị phòng chờ…')
       if(initial?.practice) send({type:'start',fill:true})
       history.replaceState(null,'',location.pathname)
     } else if(m.type==='error') {
@@ -241,7 +239,8 @@ function connect(initial) {
     waiting=null
     if(session) {
       if(state?.phase==='play') pauseDeck()
-      reconnecting(true)
+      closeDialog()
+      reconnecting(true,!!state)
       retry=setTimeout(()=>connect(),Math.min(3500,500+attempts++*500))
     } else {
       toast('Chưa kết nối được máy chủ. Hãy thử lại.')
@@ -361,13 +360,18 @@ function lobby(){
 function reveal(){
   const p=me()
   const partner=state.players.find(q=>q.spy&&q.id!==p.id)
+  const elapsed=Math.max(0,REVEAL_TIME-(state.until-now()))
   return `<section class="paper scene ${p.spy?'enemy':''}">
     <small>Vai bí mật của bạn</small>
-    <div class="portrait">${animal(p.skin)}</div>
+    <div class="portrait">${animal(p.skin)}<i></i><i></i></div>
     <h2>${icon(p.spy?'sword':'anchor',30)}${p.spy?'Nội gián':'Thủy thủ'}</h2>
     <p>${p.spy?'Dùng sương mù che mắt và hạ các thủy thủ.'+(partner?'<br>Đồng đội của bạn là <b>'+esc(partner.name)+'</b>.':''):
-    'Làm '+state.taskCount+' nhiệm vụ và tìm ra <b>'+state.spyCount+' nội gián</b> tại '+maps[state.mapId].name+'.'}</p>
-    <b>Ra khơi sau <span class="time"></span> giây</b></section>`
+    'Làm '+state.taskCount+' nhiệm vụ và tìm ra <b>'+state.spyCount+' nội gián</b>.'}</p>
+    <div class="departure">
+      <div>${icon(mapBadges[state.mapId].symbol,21)}${maps[state.mapId].name}</div>
+      <b>Ra khơi sau <span class="time"></span> giây</b>
+      <div class="tide-bar" aria-hidden="true"><i style="animation-duration:${REVEAL_TIME}ms;animation-delay:-${elapsed}ms"></i></div>
+    </div></section>`
 }
 function meeting() {
   const who=esc(player(state.caller).name)
@@ -415,7 +419,7 @@ function timer() {
   else if(state.phase==='meeting'&&state.until-t<=10000) audioScene('countdown')
   else audioScene(state.phase)
   const el=$('.time')
-  if(el) el.textContent=showTime(state.until-now())+(state.phase==='meeting'?'s':'')
+  if(el) el.textContent=showTime(state.until-t)+(state.phase==='meeting'?'s':'')
 }
 function update(next){
   const change=next.phase!==state?.phase
@@ -507,7 +511,8 @@ document.addEventListener('click',e=>{
     case 'help':help();break
     case 'close':closeDialog();break
     case 'leave':dialog(`<h2>Rời phòng?</h2><p>${state.phase==='lobby'?'Bạn có thể tham gia lại trước khi tàu khởi hành.':'Bạn sẽ không thể quay lại ván này.'}</p>${btn('exit','Rời phòng','exit','red')}${btn('close','Ở lại','','plain')}`);break
-    case 'cancelReconnect':case 'exit':exit();break
+    case 'cancelWaiting':exit(waiting?.act==='join');break
+    case 'exit':exit();break
     case 'sound':settings();break
     case 'graphics':setGraphics(id);showQuality();break
     case 'mute':toggleSound();controls();settings();$('#modal [data-act="mute"]').focus();break
@@ -531,4 +536,4 @@ home()
 if(session) {
   reconnecting(true)
   connect()
-}
+} else loadHome()

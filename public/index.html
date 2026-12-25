@@ -11,19 +11,36 @@
   <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
   <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="preload" as="image" href="/art/ai-la-noi-gian.png">
+  <link rel="preload" as="image" href="/art/voyage.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="/art/ai-la-noi-gian.webp">
   <link rel="stylesheet" href="/fonts/nunito/index.css">
   <link rel="stylesheet" href="/fonts/baloo-2/index.css">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/voyage.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <div id="backdrop" aria-hidden="true"></div>
   <div id="sparkles" aria-hidden="true"></div>
-  <main id="app"></main>
-  <nav id="controls" aria-label="Tùy chọn"></nav>
+  <main id="app" inert></main>
+  <nav id="controls" aria-label="Tùy chọn" inert></nav>
   <dialog id="modal"></dialog>
   <div id="toast" role="status"></div>
-  <div id="reconnect" role="status" hidden>Đang kết nối lại…<button data-act="cancelReconnect">Hủy</button></div>
+  <div id="voyage" data-mode="boot">
+    <div class="voyage-art" aria-hidden="true">
+      <i style="left:6%;top:7%"></i><i style="left:26.2%;top:4%"></i>
+      <i style="left:76.2%;top:2.5%"></i><i style="left:84.5%;top:20.3%"></i>
+      <i style="left:60.1%;top:23.5%"></i><i style="left:68.3%;top:43.5%"></i>
+      <i style="left:50%;top:50.4%"></i>
+      <span class="wake"></span><span class="wake"></span>
+    </div>
+    <div class="voyage-title" aria-hidden="true">Ai Là Nội Gián?</div>
+    <div class="voyage-info">
+      <div class="tide-bar" aria-hidden="true"><i></i></div>
+      <div id="voyage-status" role="status">Đang tải trò chơi…</div>
+    </div>
+    <button data-act="cancelWaiting" hidden>Hủy</button>
+    <a href="">Tải lại trang</a>
+  </div>
 </body>
 </html>

@@ -22,18 +22,18 @@ h1,h2,h3,p{margin:0}
 h2,h3{display:flex;align-items:center;justify-content:center;gap:10px;font:800 34px/1.18 var(--title)}
 h3{font-size:22px}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-#backdrop,#sparkles{position:fixed;inset:0;z-index:-2;pointer-events:none;background:#187ddd url('/art/ai-la-noi-gian.png') center/100% 100% no-repeat}
+#backdrop,#sparkles{position:fixed;inset:0;z-index:-2;pointer-events:none;background:#187ddd url('/art/ai-la-noi-gian.webp') center/100% 100% no-repeat}
 #sparkles{background:transparent;z-index:-1}
 body:not(.home) #sparkles,body.play #backdrop{display:none}
 body:not(.home) #backdrop{
   background:radial-gradient(ellipse at 50% 40%,#0d3f6452,#041c43b3 72%,#041334e0),#156581 var(--map-image,none) center / cover;
   filter:blur(5px);transform:scale(1.04)
 }
-body:is(.reveal,.end,.tally) #backdrop{
+body:is(.end,.tally) #backdrop{
   background:radial-gradient(circle,transparent 15%,#041131e0 83%),repeating-conic-gradient(from 5deg,#ffffff0f 0deg 10deg,#ffffff00 10deg 20deg),linear-gradient(165deg,#036294,#0d285c);
   filter:none
 }
-body:has(.scene.enemy) #backdrop{background:radial-gradient(circle,transparent 15%,#1a0d31ef 82%),repeating-conic-gradient(from 5deg,#ffffff0f 0deg 10deg,transparent 10deg 20deg),linear-gradient(165deg,#c8314d,#540e43)}
+body.end:has(.scene.enemy) #backdrop{background:radial-gradient(circle,transparent 15%,#1a0d31ef 82%),repeating-conic-gradient(from 5deg,#ffffff0f 0deg 10deg,transparent 10deg 20deg),linear-gradient(165deg,#c8314d,#540e43)}
 body:is(.reveal,.end,.tally) #sparkles{display:block}
 #sparkles i,.portrait i{position:absolute;width:2.3vw;aspect-ratio:1;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);background:white;animation:glint 3.8s infinite}
 @keyframes glint{0%,50%,100%{transform:translate(-50%,-50%) scale(0) rotate(0)}72%{transform:translate(-50%,-50%) scale(1.08) rotate(90deg)}}
@@ -134,18 +134,15 @@ body:not(.home,.play) #app{padding:84px 16px 28px}
 .btn.demo svg{width:1.45em;height:1.45em}
 #entry .demo{height:auto;min-height:max(42px,3.25em);padding:.55em 1.4em .68em;gap:.6em}
 .profile .btn.gold,.profile .btn.aqua{box-shadow:inset 0 .14em var(--hi),inset 0 -.25em var(--base),0 .15em var(--shadow),0 .27em #b46b3340}
-#toast,#reconnect{position:fixed;z-index:20;bottom:max(20px,4vh);left:50%;transform:translate(-50%,12px);background:#102244f5;color:white;max-width:92vw;text-align:center;width:max-content;padding:12px 20px;border:2px solid #71ddff;border-radius:15px;box-shadow:0 4px 16px #0e193b36;pointer-events:none;opacity:0;transition:.2s}
-#toast.show,#reconnect{opacity:1;transform:translate(-50%,0)}
-#reconnect{bottom:50%;display:flex;align-items:center;gap:10px;pointer-events:auto}
-#reconnect button{color:#ffd65c;text-decoration:underline;padding:4px}
-body:not(.home) #reconnect button{display:none}
+#toast{position:fixed;z-index:20;bottom:max(20px,4vh);left:50%;transform:translate(-50%,12px);background:#102244f5;color:white;max-width:92vw;text-align:center;width:max-content;padding:12px 20px;border:2px solid #71ddff;border-radius:15px;box-shadow:0 4px 16px #0e193b36;pointer-events:none;opacity:0;transition:.2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
 [data-pending]{cursor:wait}
 button[data-pending]:not([aria-busy]){opacity:.6}
 button[aria-busy=true]{cursor:progress}
 button[aria-busy=true] svg{display:none}
 button.member[aria-busy=true] .animal{display:block}
 button[aria-busy=true]:not(.big-code)::after,.big-code[aria-busy=true] strong::after,
-#reconnect::before,.challenge-foot[aria-busy=true]::before{
+.challenge-foot[aria-busy=true]::before{
   content:"";box-sizing:border-box;flex:none;order:-1;width:1em;height:1em;border-radius:50%;
   border:.15em solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite
 }
@@ -455,7 +452,6 @@ body:is(.reveal,.end,.tally) #app{animation:arrival .38s ease-out}
  body:is(.reveal,.end) .scene h2{font-size:27px}
  body:is(.reveal,.end) .scene p{font-size:14px}
  .scene>small{font-size:12px;padding:6px 20px}
- .reveal .scene>b:last-child{font-size:14px;padding:5px 9px}
  .end .spies .animal{width:66px}
 }
 @media(orientation:landscape) and (max-height:500px){
