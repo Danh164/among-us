@@ -115,7 +115,8 @@ function help(){
   <p>Chơi cùng <b>4–10 mèo</b>. Tạo phòng, chia sẻ mã QR hoặc liên kết để mời bạn bè. Thêm bot nếu thiếu người.</p>
   <div class="tip">${cat(1)}<div><h3>Thủy thủ</h3>Làm nhiệm vụ tại các dấu <b>!</b> màu vàng. Mỗi trạm có hai trò. Mỗi ván, bạn nhận 3 đến 5 nhiệm vụ theo lựa chọn của chủ phòng. Cả đội làm xong hoặc loại hết nội gián là thắng. Khi thành ma, bạn vẫn làm được nhiệm vụ.</div></div>
   <div class="tip">${cat(2)}<div><h3>Nội gián</h3>Gây sương mù để che mắt, áp sát và hạ thủy thủ. Bạn thắng khi số nội gián còn sống bằng hoặc nhiều hơn thủy thủ. Từ 7 mèo sẽ có 2 nội gián. Chỉ nội gián có thể chui lỗ cống và dùng đường ngầm tím.</div></div>
-  <p><b>Di chuyển</b> bằng WASD, phím mũi tên hoặc chạm điểm đến. Dùng cần điều khiển trên điện thoại. Chạm tên nhiệm vụ để tự tới trạm hoặc nhấn E khi đứng gần. Phím M mở bản đồ, phím cách giúp tăng tốc. Dùng Q để ra tay, F để tạo sương.</p>
+  <p><b>Di chuyển</b> bằng WASD, phím mũi tên hoặc chạm điểm đến. Dùng cần điều khiển trên điện thoại. Chạm tên nhiệm vụ để tự tới trạm hoặc nhấn E khi đứng gần. Phím M mở bản đồ, phím cách giúp tăng tốc.</p>
+  <p><b>Nội gián</b> đến gần thủy thủ. Khi hết hồi chiêu, game tự đánh dấu đỏ người gần nhất trong tầm. Nhấn Q hoặc chạm Ra tay để hạ mục tiêu. Lan can và khoảng trống sẽ chặn đòn. Nhấn F để tạo sương.</p>
   <p><b>Phá sương</b> · Thủy thủ nhấn G hoặc chạm Tới đèn để tự chạy về chuông. Đứng yên 2 giây để thắp đèn và xua sương cho cả đội. Di chuyển sẽ ngắt thao tác.</p>
   <p><b>Lối tắt</b> · Mở bản đồ (M), chọn Lối tắt rồi chạm một cửa để đi tới. Bấm V hoặc nút hành động để sang cửa cùng chữ. Cả hai phe đều có thể dùng cổng xanh trên Trạm Tinh Vân, Đảo Băng và Miệng Núi Lửa.</p>
   <p><b>Họp tàu</b> bằng cách báo dấu vết (R) hoặc rung chuông ở la bàn giữa tàu một lần mỗi ván. Chat và bỏ phiếu trong 45 giây. Nếu hòa hoặc đa số bỏ qua, không ai bị loại.</p>

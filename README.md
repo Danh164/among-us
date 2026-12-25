@@ -70,7 +70,7 @@ Mỗi bản đồ có 16 trò ở 8 trạm. Máy chủ chọn mỗi trạm tối
 | Tăng tốc trong 2,3 giây, hồi sau 14 giây | Phím cách |
 | Làm nhiệm vụ, gọi họp | E |
 | Báo dấu vết | R |
-| Ra tay | Q |
+| Ra tay với thủy thủ gần nhất trong tầm, được đánh dấu đỏ | Q |
 | Tạo sương mù | F |
 | Chạy tới chuông và thắp đèn phá sương | G |
 | Đi qua cổng, lỗ cống hoặc đường ngầm ở gần | V |

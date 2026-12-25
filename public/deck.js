@@ -1,7 +1,7 @@
 import {cat,ghostCat,icon} from './art.js'
 import {$,btn,circle,esc,toast,showTime} from './ui.js'
 import {sound} from './audio.js'
-import {maps,nearest,dist,clamp,KILL,REACH,REPORT,SIGHT,FOG,LIGHT_TIME,snap,nearPlace,clearLine,canPass,passageNames} from './rules.js'
+import {maps,killTarget,dist,clamp,REACH,REPORT,SIGHT,FOG,LIGHT_TIME,snap,nearPlace,clearLine,canPass,passageNames} from './rules.js'
 import {LocalMotion,RemoteMotion} from './motion.js'
 import {Puzzle} from './puzzles.js'
 import {taskAt} from './tasks.js'
@@ -164,7 +164,7 @@ window.addEventListener('keydown',e=>{
     e.preventDefault()
     if(!keys.has(key)) {keys.add(key);move()}
   } else if(!e.repeat) {
-    const pressed=key===' ' ? 'Space' : key.toUpperCase()
+    const pressed=key===' ' ? 'Space' : e.code==='KeyQ'?'Q':key.toUpperCase()
     const shortcut=actionKeys.find(a=>a.key===pressed)
     if(shortcut) {e.preventDefault();deckAction(shortcut.act)}
   }
@@ -290,7 +290,7 @@ function resumeMotion(){
 function refreshObjectives(){
   const role=self.alive?(self.spy?'Nội gián':'Thủy thủ'):'Mèo ma'
   const progress=s.progress
-  const tasks=self.spy?`<p>${self.alive?'Hạ thủy thủ khi không ai thấy.':'Theo dõi diễn biến trên tàu.'}</p>
+  const tasks=self.spy?`<p>${self.alive?'Áp sát thủy thủ. Khi tên sáng đỏ, nhấn Q hoặc chạm Ra tay.':'Theo dõi diễn biến trên tàu.'}</p>
     ${self.alive?'<p>Mở bản đồ để tìm lối tắt.</p>':''}
     ${s.players.filter(q=>q.id!==s.me&&q.spy).map(q=>`<p>Đồng đội · ${esc(q.name)}</p>`).join('')}`:
     s.assigned.map(i=>{
@@ -573,7 +573,13 @@ function actions(t) {
   const current=frame.positions.find(p=>p.id===s.me)||pos
   const inRange=(p,n)=>dist(current,p)<=n&&clearLine(current,p,map)
   near=s.assigned?.find(i=>!s.done.includes(i)&&inRange(map.stations[i],REACH))
-  target=self.spy&&alive?nearest(current,frame.positions.filter(p=>!byId(p.id)?.spy&&inRange(p,KILL)),KILL):null
+  target=null
+  if(self.spy&&alive) {
+    const crew=frame.positions.filter(p=>!byId(p.id)?.spy)
+    // Match the on-screen positions first, with the latest frame for a
+    // player who has just entered range during interpolation.
+    target=killTarget(pos,crew.map(p=>actors.get(p.id)??p),map)??killTarget(pos,crew,map)
+  }
   const found=frame.bodies.some(b=>inRange(b,REPORT))
   const bell=alive&&s.bell&&inRange(map.center,REACH)
   const bellTime=showTime(s.bellReady-t)
@@ -587,7 +593,8 @@ function actions(t) {
   const boost=showTime(s.boostReady-t)
   actionButton('boost',alive,boost?'Tăng tốc · '+boost+'s':'Tăng tốc',boost>0)
   actionButton('fog',alive&&self.spy,fogTime?'Sương · '+fogTime+'s':'Sương mù',fogTime>0)
-  actionButton('kill',alive&&self.spy,killTime?'Ra tay · '+killTime+'s':'Ra tay',!target||killTime>0)
+  actionButton('kill',alive&&self.spy,killTime?'Ra tay · '+killTime+'s':'Ra tay',killTime>0)
+  controls.kill.classList.toggle('focused',!!target&&!killTime)
   gate=map.passages.find(p=>canPass(self,p)&&inRange(p,REACH))
   const passage=showTime(s.passageReady-t)
   actionButton('passage',gate,passage?'Chờ '+passage+'s':gate?.kind==='portal'?'Qua cổng':gate?.kind==='drain'?'Chui cống':'Qua hầm',passage>0)
@@ -638,6 +645,11 @@ function loop(time) {
 }
 export function deckAction(act,b) {
   if(!local) return
+  if(act==='kill') {
+    if(!canMove()||!self.alive||!self.spy) return
+    // Don't drop Q if the last render hasn't acquired a target yet.
+    return send({type:act,auto:true,id:target?.id})
+  }
   if(controls[act]?.disabled||controls[act]?.hidden) return
   if(act==='cancel') return send({type:'cancel'})
   if(act==='tile') return puzzle?.select(Number(b.dataset.i))
@@ -670,5 +682,4 @@ export function deckAction(act,b) {
     else send({type:'bell'})
   }
   if(['report','fog','boost','passage'].includes(act)) send({type:act})
-  if(act==='kill'&&target) send({type:act,id:target.id})
 }

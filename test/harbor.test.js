@@ -56,6 +56,52 @@ test('Đi được giữa mọi trạm và cửa hầm, không cắt qua nước
   assert.ok(p.y<1220)
   assert.ok(!clearLine({x:700,y:440},{x:1350,y:470},maps.harbor))
 })
+test('Giữ một hướng qua các cầu nối và đi xuyên hàng, cột từ cả hai phía',()=>{
+  // Number rooms row by row. Missing bridges must still force a detour.
+  const missing={canal:['45'],glacier:['01','47'],caldera:['34','45']}
+  for(const map of Object.values(maps)) {
+    const layout=map===maps.deck?[0,1,2,6,null,7,3,4,5]:[0,1,3,2,null,4,5,6,7]
+    const rooms=layout.map(i=>i===null?map.center:map.stations[i])
+    for(const line of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8]]) {
+      const axis=line[1]-line[0]===1?'x':'y'
+      for(const [i,j] of [[0,1],[1,2],[0,2]]) {
+        const a=rooms[line[i]], b=rooms[line[j]]
+        const name=map.name+' · '+a.place+' → '+b.place
+        const blocked=missing[map.theme]?.some(gap=>line.slice(i,j+1).join('').includes(gap))
+        assert.equal(clearLine(a,b,map),!blocked,name)
+        if(blocked) continue
+        for(const [from,to] of [[a,b],[b,a]]) {
+          const p={x:from.x,y:from.y}, goal={...p,[axis]:to[axis]}
+          assert.deepEqual(route(p,goal,map),[goal],name)
+          walk(p,goal.x-p.x,goal.y-p.y,dist(p,goal),map)
+          assert.ok(dist(p,goal)<1e-6,name+' kẹt tại '+p.x+', '+p.y)
+        }
+      }
+    }
+  }
+})
+test('Sượt mép cửa thì trượt vào cầu, không tăng tốc hay xuyên lan can',()=>{
+  // One bridge per map, in both directions. Start just outside its left/top edge.
+  for(const [map,axis,edge,start,end] of [
+    [maps.harbor,'x',958,860,1136],[maps.deck,'y',950,540,744],
+    [maps.orbit,'y',1443,453,750],[maps.canal,'y',1363,1199,1452],
+    [maps.glacier,'y',339,518,812],[maps.caldera,'y',1415,613,818]
+  ]) {
+    const side=axis==='x'?'y':'x'
+    for(const [from,to] of [[start,end],[end,start]]) for(const offset of [18,40]) {
+      const sign=Math.sign(to-from)
+      const p={[axis]:from-12*sign,[side]:edge-offset}
+      assert.ok(inside(p,map),map.name)
+      for(let i=0;i<20;i++) {
+        const before={...p}
+        walk(p,axis==='x'?sign:0,axis==='y'?sign:0,5,map)
+        assert.ok(inside(p,map)&&dist(before,p)<=5.001,map.name)
+      }
+      if(offset===18) assert.ok((p[axis]-from)*sign>60&&p[side]===edge,map.name)
+      else assert.ok((p[axis]-from)*sign<=0&&p[side]===edge-offset,map.name)
+    }
+  }
+})
 test('Kênh Ngầm đi thẳng qua cả hai cửa Nhà van theo hai chiều',()=>{
   const map=maps.canal
   const tower=map.stations.find(s=>s.place==='Tháp canh')

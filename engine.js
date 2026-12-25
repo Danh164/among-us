@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { maps, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, LIGHT_TIME, SPEED, nearest,
-  dist, nearPlace, route, advance, remaining, movement, step, snap, travelDistance, clearLine } from './public/rules.js'
+  dist, nearPlace, route, advance, remaining, movement, step, snap, travelDistance, clearLine, killTarget } from './public/rules.js'
 import {taskAt,turnPipe,validSolution} from './public/tasks.js'
 
 const pick = a => a[randomInt(a.length)]
@@ -19,6 +19,7 @@ const position = p => ({id:p.id, x:Math.round(p.x), y:Math.round(p.y)})
 const fail = message => { throw new Error(message) }
 const active = p => p.alive && !p.left
 const cooldown = 21000
+const botKillRange = 82
 function challenge(kind) {
   switch(kind) {
     case 'pairs': return shuffle([0,0,1,1,2,2,3,3])
@@ -349,7 +350,19 @@ export class Room {
         this.dirty=true
       }
     }
-    if(type==='kill') this.attack(p,this.players.find(q=>q.id===m.id),now)
+    if(type==='kill'&&p.spy) {
+      if(now<p.ready) {
+        if(m.requestId!=null) fail('Ra tay đang hồi. Còn '+Math.ceil((p.ready-now)/1000)+' giây.')
+        return
+      }
+      // Resolve at key-down between ticks, including targets running past.
+      for(const q of this.players) if(!q.bot&&q.online&&active(q)) this.moveUntil(q,now)
+      const target=m.auto===true||m.id==null
+        ?killTarget(p,this.players,this.map,m.id)
+        :this.players.find(q=>q.id===m.id)
+      if(!target&&m.requestId!=null) fail('Hãy đến gần một thủy thủ ở cùng phía lan can.')
+      this.attack(p,target,now)
+    }
     if(type==='fog' && p.spy && now>=this.fogReady) {
       this.fogEnd=now+10000
       this.fogReady=now+37000
@@ -419,7 +432,7 @@ export class Room {
       if(victim) {
         const witnesses=targets.filter(q=>q!==victim&&dist(p,q)<=SIGHT&&dist(victim,q)<225)
         if(witnesses.length&&now>this.fogReady) this.action(p,{type:'fog'},now)
-        if(this.close(p,victim,KILL-8)&&(!witnesses.length||now>p.ready+6200||this.fogEnd>now)) {
+        if(this.close(p,victim,botKillRange)&&(!witnesses.length||now>p.ready+6200||this.fogEnd>now)) {
           this.attack(p,victim,now)
           p.wait=0
           p.goal=null

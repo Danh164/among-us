@@ -80,7 +80,7 @@ export class LocalMotion {
       // must always move forward, even if the server was briefly stalled.
       const k=Math.min(amount,distance*(this.motion ? .35 : .65)/error)
       // Slide along bridge edges just like ordinary movement.
-      walk(this.pos,this.error.x,this.error.y,error*k,this.map)
+      walk(this.pos,this.error.x,this.error.y,error*k,this.map,false)
       this.error.x*=1-k
       this.error.y*=1-k
     }

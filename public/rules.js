@@ -4,7 +4,7 @@ export const TASKS = 4
 export const SPEED = 214
 export const BOOST = 1.65
 export const REACH = 108
-export const KILL = 90
+export const KILL = 128
 export const REPORT = 138
 export const SIGHT = 375
 export const FOG = 138
@@ -23,16 +23,16 @@ export const stations = [
   station(1230,188,'Phát tín hiệu','Hải đăng','bell','signal'),
   station(1300,500,'Nối dây buồm','Xưởng tàu','box','rope'),
   station(240,844,'Nấu súp cá','Nhà bếp','fish','heat'),
-  station(703,858,'Chia vàng','Kho báu','coin','sum'),
+  station(768,858,'Chia vàng','Kho báu','coin','sum'),
   station(1264,840,'Kéo neo','Bến neo','anchor','pump')
 ]
 // The drawing is 1536 × 1024. Each unit here is two game pixels.
 // Rectangles are the safe area for a cat's feet, including bridge mouths.
 const docks = [
-  [132,186,445,250],[400,148,466,210],[145,160,180,212],
+  [132,158,445,250],[400,148,466,210],
   [565,158,967,220],[603,139,921,258],[729,240,802,286],
-  [1074,138,1287,248],[1100,120,1300,196],[1190,200,1308,268],
-  [269,393,355,512],[235,485,459,579],[191,528,317,580],[290,450,430,549],
+  [1074,138,1287,248],[1100,120,1300,196],[1190,190,1308,268],
+  [269,393,355,512],[233,485,459,579],[191,528,317,580],[290,450,430,549],
   [568,409,966,574],[603,388,935,590],
   [1080,468,1340,575],[1156,441,1248,490],[1185,503,1356,557],
   [212,796,403,931],[158,837,444,888],[278,829,456,917],
@@ -40,15 +40,15 @@ const docks = [
   [1079,837,1350,926],[1149,810,1307,932],[1265,837,1385,871]
 ]
 const bridges = [
-  [421,159,625,187],[915,158,1150,187],
+  [421,158,625,219],[915,158,1150,219],
   [401,479,620,517],[930,479,1174,517],
   [380,836,640,866],[900,836,1163,866],
-  [250,213,294,439],[749,220,788,443],[1245,202,1282,506],
-  [251,548,294,850],[748,544,788,870],[1245,543,1282,856]
+  [233,213,315,500],[739,220,797,443],[1217,202,1308,506],
+  [228,548,315,850],[744,544,792,870],[1230,543,1312,856]
 ]
 // Three lengthwise lanes and five crossings enclose the cargo hatches.
 // Use the same edges for the walkable floor and the recessed hatch covers.
-const deckCrossings=[[245,680],[950,1100],[1340,1800],[2040,2190],[2460,2650]]
+const deckCrossings=[[245,680],[950,1100],[1340,1800],[1990,2140],[2340,2650]]
 const deckLanes=[[270,540],[744,1056],[1260,1530]]
 const deckHatches=deckCrossings.slice(1).flatMap(([right],i)=>
   deckLanes.slice(1).map(([bottom],j)=>[deckCrossings[i][1],deckLanes[j][1],right,bottom]))
@@ -57,7 +57,7 @@ const deckFloors=[
   ...deckCrossings.map(([left,right])=>[left,460,right,1340]),
   // Broad square stern and a bow tapering towards the bowsprit.
   [180,610,320,1190],[320,355,510,1445],[245,420,420,1380],
-  [2460,350,2570,1450],[2480,470,2710,1330],[2650,585,2850,1215],[2780,695,2960,1105]
+  [2460,350,2570,1450],[2480,380,2710,1420],[2650,585,2850,1215],[2780,695,2960,1105]
 ]
 const deckStations = [
   [610,385,0,'Hải đồ'],[1570,385,1,'Ụ pháo'],[2370,405,7,'Tời neo'],
@@ -68,21 +68,11 @@ const deckStations = [
 // authoritative game and the 3D renderer. The middle hub is room 4.
 function outpost(theme,name,locations,links,shortcuts,places) {
   const floors=locations.map(([x,y,w=500,h=336])=>[x-w/2,y-h/2,x+w/2,y+h/2])
-  for(const [a,b,width=114,shape] of links){
+  for(const [a,b,width=114] of links){
     const [x,y]=locations[a], [u,v]=locations[b]
     const d=width/2
-    const horizontal=Math.abs(x-u)>Math.abs(y-v)
-    const mx=horizontal?(x+u)/2:x, my=horizontal?y:(y+v)/2
-    const nx=horizontal?mx:u, ny=horizontal?v:my
-    const span=(l,t,r,b)=>floors.push([Math.min(l,r)-d,Math.min(t,b)-d,Math.max(l,r)+d,Math.max(t,b)+d])
-    // A straight bridge spans both offset doorways, including the corners
-    // that would otherwise look open when the rail margins overlap.
-    if(x===u||y===v||shape==='straight') span(x,y,u,v)
-    else {
-      span(x,y,mx,my)
-      span(mx,my,nx,ny)
-      span(nx,ny,u,v)
-    }
+    // Carry both doorway lanes all the way across an offset bridge.
+    floors.push([Math.min(x,u)-d,Math.min(y,v)-d,Math.max(x,u)+d,Math.max(y,v)+d])
   }
   const passages=[]
   for(const [kind,a,b] of shortcuts) {
@@ -92,7 +82,7 @@ function outpost(theme,name,locations,links,shortcuts,places) {
       passages.push({kind,x:x+(slot%3===2?-164:164),y:y+65,to:slot===a?i+1:i})
     }
   }
-  return {theme,name,image:'/art/'+theme+'.webp?v=3',width:3000,height:2000,floors,ramps:[],passages,
+  return {theme,name,image:'/art/'+theme+'.webp?v=4',width:3000,height:2000,floors,ramps:[],passages,
     center:{x:locations[4][0],y:locations[4][1],place:places[4]},
     stations:[0,1,3,2,5,6,7,8].map((slot,i)=>({...stations[i],x:locations[slot][0],y:locations[slot][1],place:places[slot]}))}
 }
@@ -101,7 +91,7 @@ export const canPass=(p,gate)=>!!p.alive&&(gate.kind==='portal'||!!p.spy)
 export const passageDelay=gate=>gate.kind==='portal'?16000:gate.kind==='drain'?20000:24000
 export const maps = {
   harbor: {
-    theme:'harbor',name:'Vịnh San Hô', image:'/art/harbor.webp?v=3', width:3072,height:2048,
+    theme:'harbor',name:'Vịnh San Hô', image:'/art/harbor.webp?v=4', width:3072,height:2048,
     stations, center,
     floors:[...docks,...bridges].map(r=>r.map(v=>v*2)),
     // A short ramp over the shipyard and another over the treasure store.
@@ -109,12 +99,12 @@ export const maps = {
     passages:[[365,225],[1160,196],[362,871],[1164,875]].map(([x,y],i)=>({x:x*2,y:y*2,to:3-i,kind:'tunnel'}))
   },
   deck:{
-    theme:'deck',name:'Boong tàu',image:'/art/deck.webp?v=3',width:3200,height:1800,
+    theme:'deck',name:'Boong tàu',image:'/art/deck.webp?v=4',width:3200,height:1800,
     center:{x:1570,y:900,place:'Giữa tàu'},stations:deckStations,
     floors:deckFloors,hatches:deckHatches,ramps:[],
     passages:[
       {x:300,y:1090,kind:'drain',to:1},{x:2710,y:1090,kind:'drain',to:0},
-      {x:1025,y:405,kind:'drain',to:3},{x:2115,y:1395,kind:'drain',to:2}
+      {x:1025,y:405,kind:'drain',to:3},{x:2065,y:1395,kind:'drain',to:2}
     ]
   },
   orbit:outpost('orbit','Trạm Tinh Vân',
@@ -123,12 +113,12 @@ export const maps = {
     [['portal',0,8],['portal',2,6],['drain',1,7]],
     ['Đài quét','Pháo quỹ đạo','Tháp sóng','Sinh học','Lõi sao','Xưởng máy','Bếp tàu','Kho sao','Bến đáp']),
   canal:outpost('canal','Kênh Ngầm',
-    [[480,340],[1480,340,620,300],[2480,340],[480,1070,470,446],[1420,980,600,438],[2480,900],[480,1640],[1610,1620,600],[2480,1640]],
-    [[0,1],[1,2],[0,3],[1,4,114,'straight'],[2,5],[3,4],[4,7,114,'straight'],[5,8],[6,7],[7,8],[3,6]],
+    [[480,340],[1610,340,620,300],[2480,340],[480,1070,470,446],[1420,980,600,438],[2480,900],[480,1640],[1610,1620,600],[2480,1640]],
+    [[0,1],[1,2],[0,3],[1,4],[2,5],[3,4],[4,7],[5,8],[6,7],[7,8],[3,6]],
     [['drain',0,5],['drain',3,8],['drain',2,7]],
     ['Bản vẽ','Tháp canh','Đèn hiệu','Bể cá','Nhà van','Ống dẫn','Nồi hơi','Kho đồng','Máy bơm']),
   glacier:outpost('glacier','Đảo Băng',
-    [[535,350],[1500,350],[2465,350],[415,980],[1500,980,740,470],[2585,980],[690,1620],[1500,1620],[2310,1620]],
+    [[535,350],[1500,350],[2465,350],[415,980],[1500,980,740,470],[2585,980],[535,1620],[1500,1620],[2465,1620]],
     [[0,3,152],[1,2,140],[2,5],[1,4,160],[3,4,160],[4,5,160],[3,6],[6,7],[7,8],[5,8]],
     [['portal',0,8],['portal',2,6],['drain',3,5]],
     ['Đài cực','Đồn băng','Tháp sáng','Hồ tuyết','Bắc Cực','Trại gỗ','Lò sưởi','Kho ngọc','Vịnh băng']),
@@ -184,6 +174,19 @@ export function clearLine(a,b,map) {
     if(covered>=1) return true
   }
   return false
+}
+// A highlighted player is a preference, never permission to hit through
+// a wall. If the focus went stale, take the nearest legal target instead.
+export function killTarget(from,players,map,preferredId) {
+  let best,distance=Infinity
+  for(const p of players) {
+    if(p.id===from.id||p.spy||p.left||p.alive===false) continue
+    const d=dist(from,p)
+    if(d>KILL||!clearLine(from,p,map)) continue
+    if(p.id===preferredId) return p
+    if(d<distance) {best=p;distance=d}
+  }
+  return best
 }
 const graphs=new WeakMap()
 function graph(map) {
@@ -245,16 +248,44 @@ export function route(from,goal,map) {
   }
   return []
 }
-export function walk(p,dx,dy,amount,map=maps.harbor) {
+// Feet can miss an opening by the width of the visible floor trim. Spend
+// movement on sliding to its edge first, never snapping through a railing.
+function enterOpening(p,dx,dy,stride,map) {
+  const horizontal=Math.abs(dx)>Math.abs(dy)
+  const forward=horizontal?'x':'y', side=horizontal?'y':'x'
+  const next=p[forward]+(horizontal?dx:dy)
+  const i=horizontal?0:1,j=1-i
+  let offset
+  for(const rect of map.floors) {
+    if(next<rect[i]||next>rect[i+2]) continue
+    const lane=clamp(p[side],rect[j],rect[j+2])
+    const delta=lane-p[side]
+    if(!delta) return false
+    if(Math.abs(delta)>28||Math.abs(delta)>=Math.abs(offset??Infinity)) continue
+    const corner={[forward]:p[forward],[side]:lane}
+    if(clearLine(p,corner,map)&&clearLine(corner,{[forward]:next,[side]:lane},map)) offset=delta
+  }
+  if(offset==null) return false
+  p[side]+=clamp(offset,-stride,stride)
+  if(Math.abs(offset)<stride) {
+    const remaining=stride-Math.abs(offset)
+    p[forward]+=clamp(next-p[forward],-remaining,remaining)
+  }
+  return true
+}
+export function walk(p,dx,dy,amount,map=maps.harbor,assist=true) {
   const len=Math.hypot(dx,dy)
   if(!len||amount<=0) return
   const steps=Math.ceil(amount/6)
-  const k=amount/steps/len
+  const stride=amount/steps,k=stride/len
+  const straight=assist&&Math.min(Math.abs(dx),Math.abs(dy))<len*.2
   for(let i=0;i<steps;i++) {
     const x=p.x+dx*k,y=p.y+dy*k
-    if(inside({x,y},map)) {p.x=x;p.y=y}
-    else if(inside({x,y:p.y},map)) p.x=x
-    else if(inside({x:p.x,y},map)) p.y=y
+    if(clearLine(p,{x,y},map)) {p.x=x;p.y=y;continue}
+    if(straight&&enterOpening(p,dx*k,dy*k,stride,map)) continue
+    if(dx&&clearLine(p,{x,y:p.y},map)) p.x=x
+    else if(dy&&clearLine(p,{x:p.x,y},map)) p.y=y
+    else break
   }
 }
 export function remaining(p,path) {

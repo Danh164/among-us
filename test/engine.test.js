@@ -98,6 +98,57 @@ test('Tầm nhìn, sương mù, khoảng cách, hồi chiêu, dấu vết và m�
   assert.equal(room.phase,'play')
   assert.equal(room.bodies.length,0)
 })
+test('Bấm Q một lần khi vừa chạy vào tầm giữa hai khung hình, chưa có mục tiêu',()=>{
+  const {room,spy,crew,time}=play()
+  const [victim,...others]=crew
+  for(const p of others) Object.assign(p,stations[0])
+  Object.assign(spy,center)
+  Object.assign(victim,{x:center.x+KILL+15,y:center.y})
+  room.action(spy,{type:'move',x:1,y:0},time)
+  room.action(victim,{type:'move',x:-1,y:0},time)
+  room.action(spy,{type:'kill',requestId:1},time+40)
+  assert.ok(dist(spy,victim)>110&&dist(spy,victim)<=KILL)
+  assert.equal(victim.alive,false)
+  assert.equal(room.bodies.length,1)
+  assert.equal(victim.motion,null)
+  assert.throws(()=>room.action(spy,{type:'kill',auto:true,requestId:2},time+50),/đang hồi/)
+  assert.equal(room.bodies.length,1)
+})
+test('Q ưu tiên người đang được đánh dấu nếu vẫn ở trong tầm',()=>{
+  const {room,spy,crew,time}=play()
+  Object.assign(spy,center)
+  for(const [i,p] of crew.entries()) Object.assign(p,{x:spy.x+i*30,y:spy.y})
+  room.action(spy,{type:'kill',auto:true,id:crew[2].id},time)
+  assert.deepEqual(room.bodies.map(b=>b.id),[crew[2].id])
+})
+test('Q tự chọn lại thủy thủ gần nhất, bỏ qua đồng đội, mèo ma và người đã rời phòng',()=>{
+  const {room,spy,crew,all,time}=play(9)
+  const [far,ghost,left,near,other]=crew
+  for(const p of all) Object.assign(p,center)
+  for(const p of crew) p.x+=KILL+1
+  Object.assign(ghost,{alive:false,x:spy.x+1})
+  Object.assign(left,{left:true,x:spy.x+2})
+  near.x=spy.x+110
+  other.x=spy.x+122
+  for(const p of [near,ghost,left]) room.action(p,{type:'kill',auto:true},time)
+  assert.equal(room.bodies.length,0)
+  room.action(spy,{type:'kill',auto:true,id:far.id},time)
+  assert.deepEqual(room.bodies.map(b=>b.id),[near.id])
+})
+test('Q không xuyên lan can và không mất hồi chiêu khi chưa có ai trong tầm',()=>{
+  const {room,spy,crew,time}=play()
+  for(const p of crew) Object.assign(p,stations[0])
+  Object.assign(spy,{x:1448,y:1177})
+  Object.assign(crew[0],{x:1490,y:1210})
+  assert.ok(dist(spy,crew[0])<KILL)
+  const ready=spy.ready
+  const action={type:'kill',auto:true,id:crew[0].id,requestId:1}
+  assert.throws(()=>room.action(spy,action,time),/thủy thủ/)
+  assert.equal(spy.ready,ready)
+  Object.assign(crew[1],{x:1448,y:1060})
+  room.action(spy,action,time+10)
+  assert.deepEqual(room.bodies.map(b=>b.id),[crew[1].id])
+})
 test('Bỏ phiếu một lần, hòa phiếu và giới hạn chuông',()=>{
   const {room,all,spy,crew:[a,b,c],time}=play(4)
   Object.assign(a,center)

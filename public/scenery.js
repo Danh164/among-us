@@ -636,7 +636,7 @@ function hub(map,p,b,glow,lamps,wind){
   }
   for(const side of [-1,1]) {
     // The north bridge in the canal is centered between Nhà van and Tháp canh.
-    const a=map.theme==='canal'?x+30+side*240:x+side*210
+    const a=map.theme==='canal'?(x+map.stations[1].x)/2+side*310:x+side*210
     if(map.theme==='harbor'||map.theme==='deck'){
       const y=map.theme==='harbor'?z-217:z-202
       const u=x+side*(map.theme==='harbor'?241:350)
