@@ -361,7 +361,15 @@ function lobby(){
         <section class="settings">
           <div class="map-options">${Object.entries({...maps,random:{name:'Ngẫu nhiên'}}).map(([id,map])=>`<button data-act="map" data-id="${id}" aria-pressed="${selected===id}" ${host?'':'disabled'}><span>${selected===id?icon('check',18):''}${map.name}</span></button>`).join('')}</div>
           <div class="task-count"><b>Nhiệm vụ mỗi người</b>${[3,4,5].map(n=>`<button data-act="count" data-id="${n}" aria-pressed="${state.taskCount===n}" ${host?'':'disabled'}>${n}</button>`).join('')}</div>
-          <label class="task-count"><b>Hồi chiêu Ra tay</b><select id="killCooldown" data-act="cooldown" ${host?'':'disabled'}>${killSeconds.map(n=>`<option value="${n}" ${state.killCooldown===n?'selected':''}>${n} giây</option>`).join('')}</select></label>
+          <div class="cooldown">
+            <label for="killCooldown">${icon('sword',22)} Hồi chiêu Ra tay</label>
+            <output for="killCooldown">${state.killCooldown} giây</output>
+            ${host?`<div class="cooldown-track">
+              <button data-step="-1" aria-label="Giảm 1 giây">−</button>
+              <input type="range" id="killCooldown" min="${killSeconds[0]}" max="${killSeconds.at(-1)}" value="${state.killCooldown}">
+              <button data-step="1" aria-label="Tăng 1 giây">+</button>
+            </div>`:''}
+          </div>
         </section>
         ${chat()}
       </div>
@@ -485,7 +493,18 @@ function update(next){
   const view=$('.messages')
   const scroll=view && view.scrollHeight-view.scrollTop-view.clientHeight>12?view.scrollTop:null
   const form={lobby,reveal,meeting,tally,end}[state.phase]
+  const active=document.activeElement
+  const step=active?.dataset.step
+  const rangeFocus=active?.id==='killCooldown'
+  const dragging=rangeFocus&&active.matches(':active')
+  const value=dragging?active.value:null
   app.innerHTML=form()
+  if($('#killCooldown')){
+    if(value!==null) $('#killCooldown').value=value
+    paintCooldown()
+    if(rangeFocus) $('#killCooldown').focus({preventScroll:true})
+    else if(step) document.querySelector(`.cooldown [data-step="${step}"]`)?.focus({preventScroll:true})
+  }
   refreshLoading()
   if($('#chat')&&writing&&!change) {
     $('#chat').replaceWith(writing)
@@ -494,12 +513,32 @@ function update(next){
   if($('.messages')) $('.messages').scrollTop=scroll??100000
   timer()
 }
-document.addEventListener('change',e=>{
-  if(e.target.id==='killCooldown'&&state?.phase==='lobby'&&amHost()){
-    if(!sendAction({type:'settings',killCooldown:Number(e.target.value)},'cooldown')) e.target.value=state.killCooldown
+function paintCooldown(){
+  const slider=$('#killCooldown')
+  const seconds=slider.valueAsNumber
+  slider.style.setProperty('--progress',100*(seconds-slider.min)/(slider.max-slider.min)+'%')
+  slider.setAttribute('aria-valuetext',seconds+' giây')
+  $('.cooldown output').value=seconds+' giây'
+  for(const button of document.querySelectorAll('.cooldown button')){
+    button.disabled=!killSeconds.includes(seconds+Number(button.dataset.step))
   }
+}
+function saveCooldown(){
+  if(state?.phase!=='lobby'||!amHost()||ws?.readyState!==1) return
+  send({type:'settings',killCooldown:$('#killCooldown').valueAsNumber})
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('.cooldown button')
+  if(!button||button.disabled) return
+  $('#killCooldown').valueAsNumber+=Number(button.dataset.step)
+  paintCooldown()
+  saveCooldown()
+})
+document.addEventListener('change',e=>{
+  if(e.target.id==='killCooldown') saveCooldown()
 })
 document.addEventListener('input',e=>{
+  if(e.target.id==='killCooldown') paintCooldown()
   if(e.target.id==='nick') nickname=e.target.value
   if(e.target.id==='code') e.target.value=code=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
 })

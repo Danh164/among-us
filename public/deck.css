@@ -432,9 +432,35 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
   content:'?';position:absolute;top:6%;font:1000 32px/1 var(--ui);
   color:#ffeb89;text-shadow:0 3px #452279;transform:rotate(12deg)
 }
+.cooldown{
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;
+  padding:9px 12px 11px;border-radius:16px;border:2px solid #e5b572;
+  background:linear-gradient(#fff9de,#ffedbb);box-shadow:inset 0 2px #fffbee,0 2px #99582226
+}
+.cooldown label{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:900}
+.cooldown label svg{color:#ac4829}
+.cooldown output{
+  font:1000 16px var(--ui);font-variant-numeric:tabular-nums;text-align:center;
+  background:#123860;color:#ffdf78;border-radius:10px;min-width:82px;padding:3px 9px
+}
+.cooldown-track{grid-column:1/-1;display:flex;align-items:center;gap:15px}
+.cooldown-track button{
+  flex:0 0 38px;height:36px;border:2px solid #123860;border-radius:12px;
+  font:900 25px/1 var(--ui);color:white;background:linear-gradient(#2ec5ef,#1273bc);
+  box-shadow:inset 0 2px #9eeeff,0 3px #123860;text-shadow:0 2px #145791
+}
+.cooldown-track button:disabled{filter:grayscale(.85);opacity:.55}
 #killCooldown{
-  font:inherit;font-weight:800;background:#fff7df;border:2px solid #e7ba75;
-  color:#10345f;border-radius:10px;padding:5px 9px;width:127px;opacity:1
+  appearance:none;-webkit-appearance:none;flex:1;width:0;height:40px;margin:0;cursor:pointer;
+  background:linear-gradient(to right,#138fc2 var(--progress),#e4c18a var(--progress)) center/100% 9px no-repeat;
+  border-radius:10px;touch-action:pan-y
+}
+#killCooldown::-webkit-slider-thumb{
+  appearance:none;width:25px;height:25px;border:3px solid #123860;border-radius:50%;
+  background:radial-gradient(circle at 35% 25%,#fffbed 12%,#ffdb50 16%,#ffa218 85%);box-shadow:0 2px #123860
+}
+#killCooldown::-moz-range-thumb{
+  width:19px;height:19px;border:3px solid #123860;border-radius:50%;background:#ffca37;box-shadow:0 2px #123860
 }
 @media(min-width:601px){
   .map-options{grid-template-columns:repeat(4,minmax(0,1fr))}
