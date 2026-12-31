@@ -25,7 +25,7 @@ Vercel chạy `npm run build` và phục vụ WebSocket ở `/api/play`. Đặt 
 
 Nhấp đúp **Choi Ai La Noi Gian.command** trong thư mục game. Nếu máy chủ đã chạy, tệp này mở game trong trình duyệt. Nếu mở máy chủ mới, hãy giữ cửa sổ Terminal đó trong khi chơi. Nhấn Control + C để dừng máy chủ.
 
-1. Chọn một trong 12 loài bằng mũi tên hoặc chạm chân dung để mở bảng chọn, nhập tên rồi bấm **Tạo phòng**. Muốn thử một mình, chọn **Chơi thử với máy**.
+1. Chọn một trong 12 loài bằng mũi tên hoặc chạm chân dung để mở bảng chọn, nhập tên rồi bấm **Tạo phòng**. Chọn **Chơi thử với máy** để chơi cùng 4 bot với vai **Nội gián**, **Thủy thủ** hoặc **Ngẫu nhiên**.
 2. Kết nối bạn bè vào cùng Wi-Fi. Dùng **Sao chép liên kết** hoặc cho bạn quét QR trong phòng chờ. Nếu đã mở trang game trên cùng máy chủ, chọn **Vào phòng** và nhập mã 5 ký tự.
 3. Chủ phòng chọn bản đồ và số nhiệm vụ mỗi thủy thủ, rồi bấm **Bắt đầu**. Khi chưa đủ 4 người, **Bắt đầu với bot** sẽ bổ sung bot cho đủ 5. Chủ phòng cũng có thể thêm hoặc mời từng người rời phòng trước khi chơi.
 4. Khi ván kết thúc, chủ phòng có thể chọn **Chơi tiếp** để quay lại phòng chờ.

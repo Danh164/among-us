@@ -108,6 +108,10 @@ export class Room {
     const autoName=skins.includes(data.skin)&&animals[data.skin].name===requested
     const name=this.uniqueName(autoName?animals[skin].name:requested)
     const p = {id:randomUUID().slice(0,8), token:randomUUID(), name, autoName, skin, bot, online:true, left:false, lastText:0}
+    if(!bot){
+      this.practiceRole=!this.players.length&&data.type==='create'&&data.practice===true&&
+        ['spy','crew'].includes(data.practiceRole)?data.practiceRole:null
+    }
     this.players.push(p)
     if (!this.host) this.host = p.id
     this.dirty = true
@@ -159,6 +163,13 @@ export class Room {
     this.bodies = []
     this.strikes = []
     const spies = shuffle(this.players).slice(0, this.players.length>=7?2:1)
+    const human=this.players.find(p=>!p.bot)
+    if(this.practiceRole&&human&&this.players.every(p=>p===human||p.bot)){
+      if(this.practiceRole==='spy'&&!spies.includes(human)) spies[0]=human
+      if(this.practiceRole==='crew'&&spies.includes(human)){
+        spies[spies.indexOf(human)]=pick(this.players.filter(p=>p.bot&&!spies.includes(p)))
+      }
+    }
     this.spyCount = spies.length
     for(const p of this.players) {
       const assigned=shuffle(this.map.stations.map((_,i)=>i)).slice(0,this.taskCount)

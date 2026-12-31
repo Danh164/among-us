@@ -250,3 +250,27 @@ test('Nhiệm vụ ngụy trang chỉ hiện cho nội gián và không tăng ti
   assert.deepEqual(room.progress(),before)
   assert.equal(room.phase,'play')
 })
+
+test('Chơi thử chọn đúng vai với 4 bot và giữ số nội gián',()=>{
+  for(const practiceRole of ['spy','crew','random']){
+    const room=new Room('TRAIN')
+    const host=room.join({type:'create',name:'Cam',practice:true,practiceRole})
+    for(let i=0;i<12;i++){
+      room.action(host,{type:'start',fill:true},start)
+      assert.equal(room.players.filter(p=>p.bot).length,4)
+      assert.equal(room.players.filter(p=>p.spy).length,1)
+      if(practiceRole!=='random') assert.equal(host.spy,practiceRole==='spy')
+      room.reset()
+    }
+  }
+})
+
+test('Phòng có bạn bè bỏ lựa chọn vai luyện tập',()=>{
+  const room=new Room('ABCDE')
+  room.join({type:'create',name:'Cam',practice:true,practiceRole:'spy'})
+  room.join({type:'join',name:'Mực',practice:true,practiceRole:'crew'})
+  assert.equal(room.practiceRole,null)
+  const normal=new Room('ABCDE')
+  normal.join({type:'create',name:'Cam',practiceRole:'spy'})
+  assert.equal(normal.practiceRole,null)
+})

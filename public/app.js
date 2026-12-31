@@ -287,7 +287,14 @@ function exit(rejoin=false) {
   leaveDeck()
   home()
 }
-function enter(kind) {
+function choosePracticeRole(){
+  dialog(`<h2>Chọn vai</h2>
+    <p>Chơi thử cùng 4 bot</p>
+    ${btn('practiceRole','Nội gián','sword','red','data-id="spy"')}
+    ${btn('practiceRole','Thủy thủ','anchor','blue','data-id="crew"')}
+    ${btn('practiceRole','Ngẫu nhiên','bot','plain','data-id="random"')}`,'practice-roles')
+}
+function enter(kind,practiceRole) {
   if(waiting||session) return
   nickname=nickname.trim()
   if(!nickname) {
@@ -303,7 +310,7 @@ function enter(kind) {
   localStorage.nickname=nickname
   localStorage.skin=skin
   waiting=beginLoading(kind)
-  connect({type:kind==='join'?'join':'create',name:nickname,skin,code,practice:kind==='practice'})
+  connect({type:kind==='join'?'join':'create',name:nickname,skin,code,practiceRole,practice:kind==='practice'})
 }
 function link() {
   return (session.lan||location.origin)+'/?room='+state.code
@@ -574,7 +581,9 @@ document.addEventListener('click',e=>{
     }
     case 'showJoin':joinScreen=true;home();$('#code').focus();break
     case 'back':joinScreen=false;home();break
-    case 'create':case 'join':case 'practice':enter(act);break
+    case 'create':case 'join':enter(act);break
+    case 'practice':choosePracticeRole();break
+    case 'practiceRole':closeDialog();enter('practice',id);break
     case 'help':help();break
     case 'close':closeDialog();break
     case 'leave':dialog(`<h2>Rời phòng?</h2><p>${state.phase==='lobby'?'Bạn có thể tham gia lại trước khi tàu khởi hành.':'Bạn sẽ không thể quay lại ván này.'}</p>${btn('exit','Rời phòng','exit','red')}${btn('close','Ở lại','','plain')}`);break
