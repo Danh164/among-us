@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { maps, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, LIGHT_TIME, REVEAL_TIME, SPEED, nearest,
+import { maps, killSeconds, canPass, passageDelay, MAX, MIN, TASKS, REACH, KILL, REPORT, SIGHT, FOG, LIGHT_TIME, REVEAL_TIME, SPEED, nearest,
   dist, nearPlace, route, advance, remaining, movement, step, snap, travelDistance, clearLine, killTarget } from './public/rules.js'
 import {taskAt,turnPipe,validSolution} from './public/tasks.js'
 import {animals,skins,species} from './public/animals.js'
@@ -19,7 +19,7 @@ const roster = p => ({id:p.id, name:p.name, skin:p.skin, bot:p.bot, online:p.onl
 const position = p => ({id:p.id, x:Math.round(p.x), y:Math.round(p.y)})
 const fail = message => { throw new Error(message) }
 const active = p => p.alive && !p.left
-const cooldown = 21000
+const defaultCooldown = 21
 const botKillRange = 82
 function challenge(kind) {
   switch(kind) {
@@ -73,6 +73,8 @@ export class Room {
   constructor(code) {
     this.code = code
     this.mapId = 'harbor'
+    this.randomMap = false
+    this.killCooldown = defaultCooldown
     this.taskCount = TASKS
     this.players = []
     this.phase = 'lobby'
@@ -149,6 +151,7 @@ export class Room {
   start(now) {
     if (this.players.length<MIN) fail('Cần ít nhất 4 người để ra khơi.')
     if (this.players.some(p=>!p.online)) fail('Một người đang kết nối lại. Hãy chờ hoặc mời người đó rời phòng.')
+    if(this.randomMap) this.mapId=pick(Object.keys(maps).filter(id=>!this.round||id!==this.mapId))
     this.round++
     this.phase = 'reveal'
     this.until = now+REVEAL_TIME
@@ -173,7 +176,7 @@ export class Room {
     this.players.forEach((p,i)=>{
       const angle = 2*Math.PI*i/this.players.length
       Object.assign(p,{x:center.x+135*Math.cos(angle),y:center.y+88*Math.sin(angle),
-        motion:null, seq:0, puzzle:null, ready:now+12500, goal:null, botPath:[], wait:0, reportAt:0, suspect:null,
+        motion:null, seq:0, puzzle:null, ready:now+Math.min(12500,(this.killCooldown??defaultCooldown)*1000), goal:null, botPath:[], wait:0, reportAt:0, suspect:null,
         boostEnd:0,boostReady:now,passageReady:now+6000,lightUntil:0,chase:null,repath:0,
         vote:null, think:now+randomInt(500,2100)})
     })
@@ -210,7 +213,7 @@ export class Room {
     target.lightUntil=0
     target.motion=null
     target.puzzle=null
-    p.ready=now+cooldown
+    p.ready=now+(this.killCooldown??defaultCooldown)*1000
     this.bodies.push({...position(target),time:now})
     for(const b of this.players) {
       if(b.bot && !b.spy && active(b) && this.close(b,p,this.fogEnd>now?115:220)) b.suspect=p.id
@@ -306,7 +309,12 @@ export class Room {
     }
     if (this.phase==='lobby' && host) {
       if(type==='settings') {
-        if(typeof m.mapId==='string'&&Object.hasOwn(maps,m.mapId)) this.mapId=m.mapId
+        if(m.mapId==='random') this.randomMap=true
+        else if(typeof m.mapId==='string'&&Object.hasOwn(maps,m.mapId)){
+          this.randomMap=false
+          this.mapId=m.mapId
+        }
+        if(killSeconds.includes(m.killCooldown)) this.killCooldown=m.killCooldown
         if([3,4,5].includes(m.taskCount)) this.taskCount=m.taskCount
         this.dirty=true
       }
@@ -548,7 +556,7 @@ export class Room {
   }
   state(viewer,now) {
     const {phase,code,host,until,round}=this
-    const state={type:'state',phase,code,host,now,until,round,mapId:this.mapId,taskCount:this.taskCount,me:viewer.id,players:this.players.map(roster)}
+    const state={type:'state',phase,code,host,now,until,round,mapId:this.mapId,randomMap:!!this.randomMap,killCooldown:this.killCooldown??defaultCooldown,taskCount:this.taskCount,me:viewer.id,players:this.players.map(roster)}
     const seen=this.strikes.filter(hit=>hit.witnesses.includes(viewer))
     if(seen.length) state.strikes=seen.map(hit=>({id:hit.id,mine:hit.attacker===viewer}))
     if(phase==='lobby'||phase==='meeting') state.messages=this.messages

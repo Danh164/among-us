@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3000" height="2000" viewBox="0 0 3000 2000">
+<defs>
+  <radialGradient id="pond"><stop stop-color="#42cfad"/><stop offset="1" stop-color="#056075"/></radialGradient>
+  <pattern id="waves" width="187" height="112" patternUnits="userSpaceOnUse">
+    <path d="M12 22q20 10 46 0m52 44q30 14 61 0m-50 10q15 6 28 0" fill="none" stroke="#aeffdf" stroke-width="4" opacity=".28" stroke-linecap="round"/>
+  </pattern>
+  <pattern id="wood" width="180" height="42" patternUnits="userSpaceOnUse">
+    <rect width="180" height="42" fill="#cd884e"/><rect y="3" width="180" height="37" fill="#eeb172"/>
+    <path d="M12 11h79m23 16h47" stroke="#ffd295" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="5" cy="20" r="3" fill="#a7684b"/>
+  </pattern>
+  <g id="flower">
+    <ellipse cy="17" rx="103" ry="87" fill="none" stroke="#8bffda" stroke-width="5" opacity=".5"/>
+    <path d="M0 10L80 -21A85 74 0 1 1 52 -48Z" fill="#389662" stroke="#79d886" stroke-width="7"/>
+    <g fill="#ff8bb4" stroke="#bd3c76" stroke-width="4">
+      <ellipse rx="19" ry="63"/><ellipse rx="19" ry="63" transform="rotate(45)"/><ellipse rx="19" ry="63" transform="rotate(90)"/><ellipse rx="19" ry="63" transform="rotate(135)"/>
+    </g>
+    <path d="M-39 0Q-12-15 0-40Q15-12 39 0Q15 12 0 40Q-12 15-39 0" fill="#ffe0ec"/>
+    <circle r="15" fill="#ffb525"/>
+  </g>
+  <g id="walk">
+    <path d="M480 340H1500M2520 1660H1500" stroke-width="144"/>
+    <path d="M1500 340H2520V1000M480 1000V1660H1500" stroke-width="114"/>
+    <path d="M480 1000H2520" stroke-width="154"/><path d="M1500 340V1660" stroke-width="130"/>
+  </g>
+  <g id="rooms">
+    <rect x="230" y="172" width="500" height="336"/><rect x="1195" y="172" width="610" height="336"/><rect x="2270" y="172" width="500" height="336"/>
+    <rect x="225" y="795" width="510" height="410"/><rect x="1155" y="760" width="690" height="480"/><rect x="2265" y="795" width="510" height="410"/>
+    <rect x="230" y="1492" width="500" height="336"/><rect x="1195" y="1492" width="610" height="336"/><rect x="2270" y="1492" width="500" height="336"/>
+  </g>
+</defs>
+<rect width="3000" height="2000" fill="url(#pond)"/><rect width="3000" height="2000" fill="url(#waves)"/>
+<g>
+  <use xlink:href="#flower" x="480" y="650"/><use xlink:href="#flower" x="2520" y="1350"/>
+  <use xlink:href="#flower" x="986" y="677"/><use xlink:href="#flower" x="2014" y="1323"/>
+  <use xlink:href="#flower" x="2090" y="600"/><use xlink:href="#flower" x="910" y="1400"/>
+  <use xlink:href="#flower" x="110" y="1170"/><use xlink:href="#flower" x="2890" y="830"/>
+</g>
+<g transform="translate(0 22)" fill="#134555" stroke="#134555"><use xlink:href="#rooms" stroke-width="26"/><use xlink:href="#walk" fill="none"/></g>
+<use xlink:href="#rooms" fill="#633e41" stroke="#773f36" stroke-width="24"/>
+<use xlink:href="#rooms" fill="#ffde89" stroke="#fcd18b" stroke-width="12"/>
+<use xlink:href="#rooms" fill="url(#wood)"/><use xlink:href="#walk" fill="none" stroke="url(#wood)"/>
+<circle cx="1500" cy="1000" r="174" fill="#16776e" stroke="#fff3af" stroke-width="12"/>
+<use xlink:href="#flower" x="1500" y="1000"/>
+</svg>

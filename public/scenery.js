@@ -12,6 +12,7 @@ const palettes={
   orbit:['#8b9abe','#25254a','#4d5489','#4f5e8b','#06092c','#492578','#58faff'],
   canal:['#78aba0','#282d44','#206362','#446763','#032634','#1c9083','#ffb852'],
   glacier:['#9ed4ed','#316798','#348fca','#7aa9dd','#135eac','#4ddae0','#c0faff'],
+  lotus:['#f1c89a','#155058','#389a78','#733e52','#066d72','#61dac1','#ffe278'],
   caldera:['#766285','#362538','#6b3141','#50384f','#bd1e10','#ffac25','#ffa222']
 }
 function randomSource(){
@@ -500,6 +501,13 @@ function islands(map,b,g,p,rand,reefs,lights,wind){
           for(let j=0;j<4;j++)b.ball(k%4?'#ff576a':'#ffe344',u+Math.sin(j*pi/2)*6,37,v+Math.cos(j*pi/2)*6,5)
         }
       }
+    }else if(theme==='lotus'){
+      b.ball('#4eb688',x,11,z,r*.87,9,r*.74)
+      for(let i=0;i<12;i++){
+        const a=i*pi/6,d=r*(i%2?.23:.43)
+        b.add('stone',i%2?'#ffb1d7':'#ec568e',x+d*Math.sin(a),i%2?44:30,z+d*Math.cos(a),r*.19,i%2?32:18,r*.32,0,a)
+      }
+      b.ball('#ffda69',x,57,z,17,15,17)
     }else if(theme==='glacier'){
       b.drum('#804739',x,37,z,10,60)
       for(let j=0;j<3;j++){
@@ -835,7 +843,7 @@ export function scenery(scene,map,kit){
   for(const point of map.passages)gateModel(b,g,point,scene,animated)
   animated.push(halos(scene,lamps,map,p,wood),particles(scene,map,rand))
   b.batch(scene,material('fittings'));g.batch(scene,new T.MeshBasicMaterial(),true)
-  const tint={harbor:0xffefbd,deck:0xffca79,orbit:0x8a9aff,canal:0x5fffd7,glacier:0xcaf5ff,caldera:0xff7a43}
+  const tint={harbor:0xffefbd,deck:0xffca79,orbit:0x8a9aff,canal:0x5fffd7,glacier:0xcaf5ff,lotus:0xffb3ca,caldera:0xff7a43}
   return {
     atmosphere:{weather:{value:weather},elapsed:clock,skyLight:{value:new T.Color(tint[map.theme])}},
     update(t,actors){

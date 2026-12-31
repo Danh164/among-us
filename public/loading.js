@@ -65,7 +65,7 @@ export function entryStatus(request,message) {
 
 function display({act,id}) {
   const entry=['create','join','practice'].includes(act)
-  const selector=entry?'#entry button, #entry input':`button[data-act="${act}"]`
+  const selector=entry?'#entry button, #entry input':`[data-act="${act}"]`
   for(const el of document.querySelectorAll(selector)) {
     if(el.disabled) continue
     el.disabled=true

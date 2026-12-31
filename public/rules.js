@@ -1,6 +1,7 @@
 export const MAX = 10
 export const MIN = 4
 export const TASKS = 4
+export const killSeconds = Array.from({length:56},(_,i)=>i+5)
 export const SPEED = 214
 export const BOOST = 1.65
 export const REACH = 108
@@ -123,6 +124,12 @@ export const maps = {
     [[0,3,152],[1,2,140],[2,5],[1,4,160],[3,4,160],[4,5,160],[3,6],[6,7],[7,8],[5,8]],
     [['portal',0,8],['portal',2,6],['drain',3,5]],
     ['Đài cực','Đồn băng','Tháp sáng','Hồ tuyết','Bắc Cực','Trại gỗ','Lò sưởi','Kho ngọc','Vịnh băng']),
+  lotus:{...outpost('lotus','Đầm Sen',
+    [[480,340],[1500,340,610],[2520,340],[480,1000,510,410],[1500,1000,690,480],[2520,1000,510,410],[480,1660],[1500,1660,610],[2520,1660]],
+    [[0,1,144],[1,2],[2,5],[3,4,154],[4,5,154],[3,6],[6,7],[7,8,144],[1,4,130],[4,7,130]],
+    [['portal',0,8],['tunnel',2,6],['drain',3,5]],
+    ['Đài sen','Chòi gió','Tháp đom đóm','Ao cá','Đình sen','Guồng nước','Quán trà','Kho hạt','Bến đò']),
+    image:'/art/lotus.svg'},
   caldera:outpost('caldera','Miệng Núi Lửa',
     [[620,340],[1500,445,590],[2380,340],[420,1000],[1500,1000,580,364],[2580,1000],[620,1660],[1500,1555,590],[2380,1660]],
     [[0,1],[1,2],[0,3],[2,5],[1,4,170],[4,7,170],[3,6],[5,8],[6,7],[7,8]],

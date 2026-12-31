@@ -58,7 +58,7 @@ test('Đi được giữa mọi trạm và cửa hầm, không cắt qua nước
 })
 test('Giữ một hướng qua các cầu nối và đi xuyên hàng, cột từ cả hai phía',()=>{
   // Number rooms row by row. Missing bridges must still force a detour.
-  const missing={canal:['45'],glacier:['01','47'],caldera:['34','45']}
+  const missing={lotus:['03','58'],canal:['45'],glacier:['01','47'],caldera:['34','45']}
   for(const map of Object.values(maps)) {
     const layout=map===maps.deck?[0,1,2,6,null,7,3,4,5]:[0,1,3,2,null,4,5,6,7]
     const rooms=layout.map(i=>i===null?map.center:map.stations[i])
@@ -359,4 +359,50 @@ test('Không thể dịch chuyển từ xa, khi đã thành ma hoặc đang làm
   p.alive=false
   room.action(p,{type:'passage'},t+32000)
   assert.equal(dist(p,portal),0)
+})
+
+test('Ngẫu nhiên chọn một bản đồ chung mỗi ván và tránh lặp',()=>{
+  const {room,all}=party()
+  room.action(all[1],{type:'settings',mapId:'random'},t)
+  assert.equal(room.randomMap,false)
+  room.action(all[0],{type:'settings',mapId:'random'},t)
+  let last
+  for(let i=0;i<12;i++){
+    assert.equal(room.state(all[1],t).randomMap,true)
+    room.start(t)
+    assert.ok(Object.hasOwn(maps,room.mapId))
+    assert.notEqual(room.mapId,last)
+    for(const p of all) assert.equal(room.state(p,t).mapId,room.mapId)
+    last=room.mapId
+    room.reset()
+  }
+  room.action(all[0],{type:'settings',mapId:'lotus'},t)
+  room.start(t)
+  assert.equal(room.map,maps.lotus)
+  assert.equal(room.randomMap,false)
+})
+
+test('Chủ phòng chỉnh hồi chiêu Ra tay trước ván, máy chủ áp dụng cho nội gián',()=>{
+  for(const seconds of [5,21,37,60]){
+    const {room,all}=party()
+    const set=(p,killCooldown)=>room.action(p,{type:'settings',killCooldown},t)
+    set(all[1],12)
+    for(const n of [4,61,7.5,'30']) set(all[0],n)
+    assert.equal(room.killCooldown,21)
+    set(all[0],seconds)
+    assert.equal(room.state(all[1],t).killCooldown,seconds)
+    room.start(t)
+    room.tick(room.until,0)
+    set(all[0],11)
+    const spy=all.find(p=>p.spy),crew=all.filter(p=>!p.spy)
+    for(const q of crew) Object.assign(q,{x:spy.x,y:spy.y})
+    const start=spy.ready
+    room.attack(spy,crew[0],start)
+    assert.equal(crew[0].alive,false)
+    assert.equal(spy.ready,start+seconds*1000)
+    room.attack(spy,crew[1],spy.ready-1)
+    assert.equal(crew[1].alive,true)
+    room.attack(spy,crew[1],spy.ready)
+    assert.equal(crew[1].alive,false)
+  }
 })

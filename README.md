@@ -34,6 +34,8 @@ Nếu điện thoại không kết nối được, hãy kiểm tra các máy có
 
 ## Bản đồ 3D và nhiệm vụ
 
+Chọn **Ngẫu nhiên** để bốc bản đồ chung khi bắt đầu mỗi ván, tránh lặp lại bản đồ vừa chơi. Chủ phòng có thể chỉnh **Hồi chiêu Ra tay** từ 5 đến 60 giây (mặc định 21 giây). Lúc bắt đầu và sau cuộc họp, thời gian chờ tối đa là 12,5 giây.
+
 Mặc định mỗi thủy thủ nhận 4 nhiệm vụ ngẫu nhiên ở **Vịnh San Hô**. Chủ phòng có thể đổi thành 3 hoặc 5 nhiệm vụ trong phòng chờ.
 
 Trình duyệt hỗ trợ WebGL 2 sẽ hiển thị nhân vật và địa hình 3D. Các máy khác dùng bản đồ nhìn từ trên xuống với cùng tọa độ và luật chơi nên vẫn có thể vào cùng phòng.
@@ -53,6 +55,7 @@ Game chuẩn bị cảnh khi hiện vai. Nếu trình duyệt mất kết nối 
 | Trạm Tinh Vân | 8 | 2 cặp cổng không gian và 1 cặp lỗ cống |
 | Kênh Ngầm | 8 | 3 cặp lỗ cống |
 | Đảo Băng | 8 | 2 cặp cổng không gian và 1 cặp lỗ cống |
+| Đầm Sen | 8 | 1 cặp cổng không gian, 1 đường ngầm và 1 cặp lỗ cống |
 | Miệng Núi Lửa | 8 | 1 cặp cổng không gian và 2 cặp lỗ cống |
 
 Trên **Boong tàu**, lối giữa nối Kho cá ở đuôi tàu với trạm phát tín hiệu ở mũi tàu. Năm lối ngang cho phép bạn đổi mạn và đi vòng qua các hầm hàng. Chuông gọi họp nằm ở la bàn giữa tàu.

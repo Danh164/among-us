@@ -4,7 +4,7 @@ import {animals,skins,species,catSkins} from './animals.js'
 import {$,btn,circle,esc,pins,toast,dialog,closeDialog,showTime} from './ui.js'
 import {beginLoading,finishLoading,clearLoading,refreshLoading,trackAction,acknowledge,requestTimeout,loadHome,reconnecting,entryStatus} from './loading.js'
 import {audioScene,sound,toggleSound,silent,setVolume,volume} from './audio.js'
-import {MAX,MIN,maps,REVEAL_TIME} from './rules.js'
+import {MAX,MIN,maps,killSeconds,REVEAL_TIME} from './rules.js'
 import {showDeck,pauseDeck,leaveDeck,deckAction,preloadStage,prepareStage} from './deck.js'
 import {showStrike,closeStrike} from './strikes.js'
 import {graphics,modes,setGraphics} from './graphics.js'
@@ -17,6 +17,7 @@ const mapBadges={
   orbit:{symbol:'planet',color:'#573b99'},
   canal:{symbol:'valve',color:'#196553'},
   glacier:{symbol:'snow',color:'#086da6'},
+  lotus:{symbol:'fish',color:'#087965'},
   caldera:{symbol:'volcano',color:'#a53822'}
 }
 const seatName=()=>animals[skin].name
@@ -159,7 +160,7 @@ function help(){
   <p><b>Di chuyển</b> bằng WASD, phím mũi tên hoặc chạm điểm đến. Dùng cần điều khiển trên điện thoại. Chạm tên nhiệm vụ để tự tới trạm hoặc nhấn E khi đứng gần. Phím M mở bản đồ, phím cách giúp tăng tốc.</p>
   <p><b>Nội gián</b> đến gần thủy thủ. Khi hết hồi chiêu, game tự đánh dấu đỏ người gần nhất trong tầm. Nhấn Q hoặc chạm Ra tay để hạ mục tiêu. Lan can và khoảng trống sẽ chặn đòn. Nhấn F để tạo sương.</p>
   <p><b>Phá sương</b> · Thủy thủ nhấn G hoặc chạm Tới đèn để tự chạy về chuông. Đứng yên 2 giây để thắp đèn và xua sương cho cả đội. Di chuyển sẽ ngắt thao tác.</p>
-  <p><b>Lối tắt</b> · Mở bản đồ (M), chọn Lối tắt rồi chạm một cửa để đi tới. Bấm V hoặc nút hành động để sang cửa cùng chữ. Cả hai phe đều có thể dùng cổng xanh trên Trạm Tinh Vân, Đảo Băng và Miệng Núi Lửa.</p>
+  <p><b>Lối tắt</b> · Mở bản đồ (M), chọn Lối tắt rồi chạm một cửa để đi tới. Bấm V hoặc nút hành động để sang cửa cùng chữ. Cả hai phe đều có thể dùng cổng xanh trên Trạm Tinh Vân, Đảo Băng, Đầm Sen và Miệng Núi Lửa.</p>
   <p><b>Họp tàu</b> bằng cách báo dấu vết (R) hoặc rung chuông ở la bàn giữa tàu một lần mỗi ván. Chat và bỏ phiếu trong 45 giây. Nếu hòa hoặc đa số bỏ qua, không ai bị loại.</p>
   ${btn('close','Đã hiểu','check')}`,'help')
 }
@@ -343,6 +344,7 @@ function chat() {
   </div>`
 }
 function lobby(){
+  const selected=state.randomMap?'random':state.mapId
   const total=state.players.length
   const host=amHost()
   return `<section class="paper room">
@@ -357,8 +359,9 @@ function lobby(){
         </div>`).join('')}
         ${host&&total<MAX?btn('bot','Thêm bot','plus','add'):''}</div>
         <section class="settings">
-          <div class="map-options">${Object.entries(maps).map(([id,map])=>`<button data-act="map" data-id="${id}" aria-pressed="${state.mapId===id}" ${host?'':'disabled'}><span>${state.mapId===id?icon('check',18):''}${map.name}</span></button>`).join('')}</div>
+          <div class="map-options">${Object.entries({...maps,random:{name:'Ngẫu nhiên'}}).map(([id,map])=>`<button data-act="map" data-id="${id}" aria-pressed="${selected===id}" ${host?'':'disabled'}><span>${selected===id?icon('check',18):''}${map.name}</span></button>`).join('')}</div>
           <div class="task-count"><b>Nhiệm vụ mỗi người</b>${[3,4,5].map(n=>`<button data-act="count" data-id="${n}" aria-pressed="${state.taskCount===n}" ${host?'':'disabled'}>${n}</button>`).join('')}</div>
+          <label class="task-count"><b>Hồi chiêu Ra tay</b><select id="killCooldown" data-act="cooldown" ${host?'':'disabled'}>${killSeconds.map(n=>`<option value="${n}" ${state.killCooldown===n?'selected':''}>${n} giây</option>`).join('')}</select></label>
         </section>
         ${chat()}
       </div>
@@ -381,7 +384,7 @@ function reveal(){
     <small>Vai bí mật của bạn</small>
     <div class="portrait">${animal(p.skin)}<i></i><i></i></div>
     <h2>${icon(p.spy?'sword':'anchor',30)}${p.spy?'Nội gián':'Thủy thủ'}</h2>
-    <p>${p.spy?'Dùng sương mù che mắt và hạ các thủy thủ.'+(partner?'<br>Đồng đội của bạn là <b>'+esc(partner.name)+'</b>.':''):
+    <p>${p.spy?'Ra tay hồi sau <b>'+state.killCooldown+' giây</b> mỗi lần hạ thủy thủ.'+(partner?'<br>Đồng đội của bạn là <b>'+esc(partner.name)+'</b>.':''):
     'Làm '+state.taskCount+' nhiệm vụ và tìm ra <b>'+state.spyCount+' nội gián</b>.'}</p>
     <div class="departure">
       <div>${icon(mapBadges[state.mapId].symbol,21)}${maps[state.mapId].name}</div>
@@ -491,6 +494,11 @@ function update(next){
   if($('.messages')) $('.messages').scrollTop=scroll??100000
   timer()
 }
+document.addEventListener('change',e=>{
+  if(e.target.id==='killCooldown'&&state?.phase==='lobby'&&amHost()){
+    if(!sendAction({type:'settings',killCooldown:Number(e.target.value)},'cooldown')) e.target.value=state.killCooldown
+  }
+})
 document.addEventListener('input',e=>{
   if(e.target.id==='nick') nickname=e.target.value
   if(e.target.id==='code') e.target.value=code=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')

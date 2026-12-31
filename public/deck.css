@@ -420,3 +420,24 @@ body.play:has(#puzzle:not([hidden]),#chart:not([hidden])) #controls{visibility:h
   55%{transform:translate(var(--dx),var(--dy)) rotate(120deg);opacity:1}
   100%{transform:translate(var(--dx),calc(var(--dy) + 28px)) rotate(190deg) scale(.3);opacity:0}
 }
+
+.map-options [data-id=lotus]{
+  background:linear-gradient(transparent 32%,#061431fa),url('/art/lotus.svg') center/cover
+}
+.map-options [data-id=random]{
+  background:radial-gradient(circle at 50% 24%,#ae80ff,#663eca 50%,#222950);
+  position:relative
+}
+.map-options [data-id=random]::before{
+  content:'?';position:absolute;top:6%;font:1000 32px/1 var(--ui);
+  color:#ffeb89;text-shadow:0 3px #452279;transform:rotate(12deg)
+}
+#killCooldown{
+  font:inherit;font-weight:800;background:#fff7df;border:2px solid #e7ba75;
+  color:#10345f;border-radius:10px;padding:5px 9px;width:127px;opacity:1
+}
+@media(min-width:601px){
+  .map-options{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .map-options span{font-size:14px}
+}
+@media(max-width:600px){.map-options [data-id=random]::before{font-size:24px}}
