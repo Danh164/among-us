@@ -255,7 +255,7 @@ export class Room {
     this.dirty=true
   }
   beginPuzzle(p,i,now) {
-    if (p.spy || p.puzzle || !p.assigned.includes(i) || p.done.includes(i)) return
+    if (p.puzzle || !p.assigned.includes(i) || p.done.includes(i)) return
     const station=taskAt(this.map,i,p.variants)
     if(!this.close(p,station,REACH)) return
     p.motion=null
@@ -572,7 +572,7 @@ export class Room {
     state.progress=this.progress()
     if(phase==='play') {
       Object.assign(state,{frame:this.frame(viewer,now),boostReady:viewer.boostReady,boostEnd:viewer.boostEnd,fogEnd:this.fogEnd,bellReady:this.bellReady,bell:viewer.bell,passageReady:viewer.passageReady})
-      if(viewer.spy) Object.assign(state,{ready:viewer.ready,fogReady:this.fogReady})
+      if(viewer.spy) Object.assign(state,{ready:viewer.ready,fogReady:this.fogReady,cover:{assigned:viewer.assigned,variants:viewer.variants,done:viewer.done},puzzle:viewer.puzzle})
       else Object.assign(state,{assigned:viewer.assigned,variants:viewer.variants,done:viewer.done,puzzle:viewer.puzzle,lightUntil:viewer.lightUntil})
     }
     if(phase==='meeting') Object.assign(state,{caller:this.caller,reported:this.reported,place:this.place,vote:viewer.vote})

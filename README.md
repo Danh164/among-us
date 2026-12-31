@@ -82,7 +82,7 @@ Mỗi bản đồ có 16 trò ở 8 trạm. Máy chủ chọn mỗi trạm tối
 ## Luật và điều khiển
 
 - **Thủy thủ** thắng khi cả đội hoàn tất nhiệm vụ hoặc loại hết nội gián. Hồn ma vẫn có thể hoàn thành nhiệm vụ.
-- **Nội gián** có thể tạo sương mù trong 10 giây và ra tay khi đến gần thủy thủ. Viền đỏ cho biết mục tiêu. Phe này thắng khi số nội gián còn sống bằng hoặc nhiều hơn số thủy thủ còn sống. Từ 7 người có 2 nội gián.
+- **Nội gián** có thể tạo sương mù trong 10 giây và ra tay khi đến gần thủy thủ. Giữ H hoặc nút **Giữ xem vai** để xem mục tiêu và thời gian hồi chiêu. Nội gián có thể làm nhiệm vụ ngụy trang mà không tăng tiến độ chung. Phe này thắng khi số nội gián còn sống bằng hoặc nhiều hơn số thủy thủ còn sống. Từ 7 người có 2 nội gián.
 - **Họp tàu** bằng cách báo dấu vết hoặc đến la bàn ở trung tâm bản đồ để gọi họp. Mỗi người có một lần rung chuông mỗi ván. Người sống có tối đa 45 giây để nhắn tin và bỏ một phiếu. Người có nhiều phiếu nhất bị loại nếu không hòa và vượt số phiếu bỏ qua. Hồn ma chỉ theo dõi.
 
 | Thao tác | Bàn phím |
@@ -92,7 +92,8 @@ Mỗi bản đồ có 16 trò ở 8 trạm. Máy chủ chọn mỗi trạm tối
 | Tăng tốc trong 2,3 giây, hồi sau 14 giây | Phím cách |
 | Làm nhiệm vụ, gọi họp | E |
 | Báo dấu vết | R |
-| Ra tay với thủy thủ gần nhất trong tầm, được đánh dấu đỏ | Q |
+| Giữ xem vai, thả để ẩn | H |
+| Nội gián ra tay, thủy thủ tới nhiệm vụ gần nhất | Q |
 | Tạo sương mù | F |
 | Chạy tới chuông và thắp đèn phá sương | G |
 | Đi qua cổng, lỗ cống hoặc đường ngầm ở gần | V |
@@ -108,7 +109,7 @@ Nhạc nhỏ dần khi giải nhiệm vụ và khi cả đội thảo luận. Nh
 
 Vùng ngoài tầm nhìn tối dần theo khoảng cách. Khi có sương, vùng sáng của thủy thủ thu hẹp, nhưng bạn vẫn xem được bản đồ nhỏ và các nút hành động.
 
-Trên cả sáu bản đồ, khi còn hơn 2 giây sương, thủy thủ còn sống có thể nhấn **G** hoặc chọn **Tới đèn** để tự đi tới chuông ở trung tâm. Nếu đã ở gần, chọn **Thắp đèn**. Đứng yên 2 giây để khôi phục tầm nhìn cho cả đội. Di chuyển, bị hạ, mất kết nối hoặc có cuộc họp sẽ ngắt thao tác. Thắp đèn không tiêu hao lượt gọi họp. Một bot đi ngang chuông cũng có thể giúp sau 3 giây đầu.
+Trên mọi bản đồ, khi còn hơn 2 giây sương, thủy thủ còn sống có thể nhấn **G** hoặc chọn **Tới đèn** để tự đi tới chuông ở trung tâm. Nếu đã ở gần, chọn **Thắp đèn**. Đứng yên 2 giây để khôi phục tầm nhìn cho cả đội. Di chuyển, bị hạ, mất kết nối hoặc có cuộc họp sẽ ngắt thao tác. Thắp đèn không tiêu hao lượt gọi họp. Một bot đi ngang chuông cũng có thể giúp sau 3 giây đầu.
 
 ## Chạy bằng Terminal
 

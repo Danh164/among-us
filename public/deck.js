@@ -1,3 +1,4 @@
+import {roleButton} from './role.js'
 import {animal,ghostAnimal,icon} from './art.js'
 import {$,btn,circle,esc,toast,showTime} from './ui.js'
 import {sound} from './audio.js'
@@ -88,8 +89,8 @@ const actionKeys=[
   {act:'use',key:'E',symbol:'bell',style:'gold'},
   {act:'passage',key:'V',symbol:'enter',style:'navy'},
   {act:'boost',key:'Space',symbol:'bolt',style:'gold'},
-  {act:'fog',key:'F',symbol:'fog',style:'blue'},
-  {act:'kill',key:'Q',symbol:'sword',style:'red'}
+  {act:'fog',key:'F',symbol:'',style:'blue'},
+  {act:'kill',key:'Q',symbol:'',style:'blue'}
 ]
 // Integrate each direction up to the actual input event, even between draws.
 function predict(at,t) {
@@ -190,6 +191,7 @@ function clickWorld(e) {
   const passage=e.target.closest('[data-tunnel]')
   if(passage) {
     const point=map.passages[Number(passage.dataset.tunnel)]
+    if(!canPass(self,point)) return toast('Chỉ nội gián dùng được lối này.')
     if(gate===point) return deckAction('passage')
     return go(point)
   }
@@ -209,7 +211,7 @@ function drawChart(){
   const poi=[...map.stations,map.center]
   const labels=poi.map((p,i)=>`<button style="${pct(p)}" class="map-pin ${p.y/map.height>.8?'south ':''}${todo(i)?'active':''}" data-act="pin" data-i="${i}">
     ${icon(p.icon||'bell',18)}${p.place}</button>`).join('')
-  const gates=map.passages.map((g,i)=>({...g,i})).filter(g=>canPass(self,g))
+  const gates=self.alive?map.passages.map((g,i)=>({...g,i})):[]
   const letters=[...new Set(gates.map(g=>Math.min(g.i,g.to)))]
   const label=g=>String.fromCharCode(65+letters.indexOf(Math.min(g.i,g.to)))
   const name=g=>passageNames[g.kind]+' '+label(g)
@@ -223,11 +225,11 @@ function drawChart(){
   toggle.hidden=!gates.length
   if(!gates.length)shortcuts=false
   toggle.textContent=shortcuts?'Các trạm':'Lối tắt'
-  $('#chart-tip').textContent=shortcuts?'Chọn cửa để đi tới. Bấm V để sang cửa cùng chữ.':'Chạm một khu để đi tới đó · Chấm xanh là bạn'
+  $('#chart-tip').textContent=shortcuts?'Cổng xanh dùng chung. Hầm và cống dành cho nội gián.':'Chạm một khu để đi tới đó · Chấm xanh là bạn'
   view.chart.innerHTML=(shortcuts?routes:labels)+'<i class="dot me"></i>'
   view.mini.innerHTML=poi.map((p,i)=>todo(i)||p===map.center?
     `<i class="dot ${p===map.center?'home-dot':''}" style="${pct(p)}"></i>`:'').join('')+
-    gates.map(g=>`<i class="dot ${g.kind}" style="${pct(g)}"></i>`).join('')+'<i class="dot me"></i>'
+    gates.filter(g=>g.kind==='portal').map(g=>`<i class="dot ${g.kind}" style="${pct(g)}"></i>`).join('')+'<i class="dot me"></i>'
   view.dots=[view.chart.querySelector('.me'),view.mini.querySelector('.me')]
   view.dotPosition=null
 }
@@ -242,7 +244,7 @@ function setup(){
       <div id="markers"></div><div id="evidence"></div><i id="destination" hidden></i>
     </div>
     <div id="shade"></div><div id="sea-mist" aria-hidden="true"></div>
-    <section id="objectives"></section>
+    <section id="objectives"><div id="mission-list"></div>${roleButton()}</section>
     <button id="mini" data-act="chart" aria-label="Bản đồ (M)" aria-keyshortcuts="M"><span style="${background}"></span>
       <b>${icon('map',16)}<span id="place"></span><kbd>M</kbd></b></button>
     <div id="stick" aria-label="Cần điều khiển"><i></i></div>
@@ -288,21 +290,18 @@ function resumeMotion(){
   raf=requestAnimationFrame(loop)
 }
 function refreshObjectives(){
-  const role=self.alive?(self.spy?'Nội gián':'Thủy thủ'):'Hồn ma'
+  const role=self.alive?'Nhiệm vụ':'Hồn ma'
   const progress=s.progress
-  const tasks=self.spy?`<p>${self.alive?'Áp sát thủy thủ. Khi tên sáng đỏ, nhấn Q hoặc chạm Ra tay.':'Theo dõi diễn biến trên tàu.'}</p>
-    ${self.alive?'<p>Mở bản đồ để tìm lối tắt.</p>':''}
-    ${s.players.filter(q=>q.id!==s.me&&q.spy).map(q=>`<p>Đồng đội · ${esc(q.name)}</p>`).join('')}`:
-    s.assigned.map(i=>{
+  const tasks=(s.assigned||[]).map(i=>{
       const p=task(i),done=s.done.includes(i)
       return `<button data-act="locate" data-i="${i}" title="${p.place}" ${done?'disabled':''}>${icon(done?'check':p.icon,17)}${p.name}${done?'':icon('right',14)}</button>`
     }).join('')
   view.sea.classList.toggle('afterlife',!self.alive)
-  view.panel.innerHTML=`<button data-act="collapse" class="role ${self.spy?'spy':''}">${icon(self.alive?'paw':'ghost',18)}${role}<small>${progress.done} / ${progress.total}</small>${icon('left',15)}</button>
+  $('#mission-list').innerHTML=`<button data-act="collapse" class="role">${icon(self.alive?'paw':'ghost',18)}${role}<small>${progress.done} / ${progress.total}</small>${icon('left',15)}</button>
     <div class="meter" title="Tiến độ chung"><div style="width:${progress.done*100/Math.max(1,progress.total)}%"></div></div>
     <div class="task-list">${tasks}</div>`
-  if(!self.spy && s.done.length===0) $('#walk-tip').textContent='Chạm tên nhiệm vụ để đi tới trạm'
-  const portals=map.passages.map((p,i)=>canPass(self,p)?
+  if(!s.done?.length) $('#walk-tip').textContent='Chạm tên nhiệm vụ để đi tới trạm'
+  const portals=map.passages.map((p,i)=>self.alive?
     `<button data-tunnel="${i}" class="gate ${p.kind}" style="${coords(p)}" aria-label="${passageNames[p.kind]}" title="${passageNames[p.kind]} (V)">V</button>`:'').join('')
   $('#markers').innerHTML=(s.assigned||[]).filter(i=>!s.done.includes(i)).map(i=>{
     const p=task(i)
@@ -314,6 +313,7 @@ function refreshObjectives(){
 export function showDeck(next,old,dispatch,clock) {
   if(s&&map!==maps[next.mapId]) leaveDeck()
   const start=!s
+  if(next.cover) Object.assign(next,next.cover)
   s=next
   send=dispatch
   now=clock
@@ -466,7 +466,7 @@ function updateActors(at,t) {
     const isMe=p.id===s.me
     if(!a) {
       const el=document.createElement('div')
-      el.className='actor'+(isMe?' local':'')+(q.spy?' bad':'')
+      el.className='actor'+(isMe?' local':'')
       el.innerHTML=`<i></i><div class="sprite"></div><strong>${esc(q.name)}${isMe?' • Bạn':''}</strong>`
       world.append(el)
       a={...p,el,movingUntil:0,skin:q.skin,local:isMe}
@@ -586,16 +586,16 @@ function actions(t) {
   const bellTime=showTime(s.bellReady-t)
   actionButton('report',alive&&found,'Báo dấu vết')
   actionButton('use',(!alive||!found)&&(near!=null||bell),near!=null?task(near).name:bellTime?'Chuông · '+bellTime+'s':'Gọi họp',near==null&&bellTime>0,near!=null?'paw':'bell')
-  const fogTime=showTime(s.fogReady-t),killTime=showTime(s.ready-t)
+  const killTime=showTime(s.ready-t)
+  const peeking=self.spy&&!!$('#private-role')
   if(self.spy) for(const actor of actors.values()){
-    actor.target=!killTime&&target?.id===actor.id
+    actor.target=peeking&&!killTime&&target?.id===actor.id
     actor.el.classList.toggle('target',actor.target)
   }
   const boost=showTime(s.boostReady-t)
   actionButton('boost',alive,boost?'Tăng tốc · '+boost+'s':'Tăng tốc',boost>0)
-  actionButton('fog',alive&&self.spy,fogTime?'Sương · '+fogTime+'s':'Sương mù',fogTime>0)
-  actionButton('kill',alive&&self.spy,killTime?'Ra tay · '+killTime+'s':'Ra tay',killTime>0)
-  controls.kill.classList.toggle('focused',!!target&&!killTime)
+  actionButton('fog',alive,'F')
+  actionButton('kill',alive,'Q')
   gate=map.passages.find(p=>canPass(self,p)&&inRange(p,REACH))
   const passage=showTime(s.passageReady-t)
   actionButton('passage',gate,passage?'Chờ '+passage+'s':gate?.kind==='portal'?'Qua cổng':gate?.kind==='drain'?'Chui cống':'Qua hầm',passage>0)
@@ -646,8 +646,18 @@ function loop(time) {
 }
 export function deckAction(act,b) {
   if(!local) return
+  if((act==='fog'||act==='kill')&&(!canMove()||!self.alive)) return
+  if(!self.spy&&act==='fog') return toggleChart()
+  if(!self.spy&&act==='kill'){
+    const i=s.assigned.filter(i=>!s.done.includes(i)).sort((a,b)=>dist(pos,map.stations[a])-dist(pos,map.stations[b]))[0]
+    if(i==null) return toast('Bạn đã làm xong nhiệm vụ.')
+    return go(map.stations[i],i)
+  }
+  if(self.spy&&(act==='kill'||act==='fog')){
+    const wait=showTime((act==='kill'?s.ready:s.fogReady)-now())
+    if(wait) return toast('Chờ '+wait+' giây.')
+  }
   if(act==='kill') {
-    if(!canMove()||!self.alive||!self.spy) return
     // Don't drop Q if the last render hasn't acquired a target yet.
     return send({type:act,auto:true,id:target?.id})
   }
@@ -658,6 +668,7 @@ export function deckAction(act,b) {
   if(act==='chart') return toggleChart()
   if(act==='routes'){shortcuts=!shortcuts;drawChart();return}
   if(act==='shortcut'){
+    if(!canPass(self,map.passages[Number(b.dataset.i)])) return toast('Chỉ nội gián dùng được lối này.')
     toggleChart()
     return go(map.passages[Number(b.dataset.i)])
   }

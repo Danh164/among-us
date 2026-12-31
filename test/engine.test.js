@@ -232,3 +232,21 @@ test('Bot có thể tự di chuyển, bỏ phiếu và hoàn thành ván',()=>{
   assert.equal(room.phase,'end')
   assert.ok(['crew','spy'].includes(room.winner))
 })
+
+test('Nhiệm vụ ngụy trang chỉ hiện cho nội gián và không tăng tiến độ chung',()=>{
+  const {room,spy,crew,time}=play()
+  const before=room.progress()
+  assert.equal(room.state(spy,time).cover.assigned.length,TASKS)
+  assert.equal(room.state(crew[0],time).cover,undefined)
+  spy.assigned=[0]
+  spy.variants=[]
+  spy.x=room.map.stations[0].x
+  spy.y=room.map.stations[0].y
+  room.action(spy,{type:'task',i:0},time)
+  const {tiles}=room.state(spy,time).puzzle
+  const answer=tiles.map((_,i)=>tiles.indexOf(i+1))
+  room.action(spy,{type:'solve',answer},time+3000)
+  assert.deepEqual(room.state(spy,time).cover.done,[0])
+  assert.deepEqual(room.progress(),before)
+  assert.equal(room.phase,'play')
+})

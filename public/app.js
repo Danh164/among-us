@@ -1,3 +1,4 @@
+import {roleButton,installRolePeek,hideRole} from './role.js'
 import qr from '/qr.mjs'
 import {animal,ghostAnimal,icon} from './art.js'
 import {animals,skins,species,catSkins} from './animals.js'
@@ -29,6 +30,7 @@ let nickname=localStorage.nickname||seatName()
 let joinScreen=!!invitation
 let code=invitation
 const now=()=>Date.now()+offset
+installRolePeek(()=>state,now)
 const player=id=>state.players.find(p=>p.id===id)
 const me=()=>player(state.me)
 const amHost=()=>state.me===state.host
@@ -155,6 +157,7 @@ function animalPicker() {
 function help(){
   dialog(`<h2>${icon('map',30)} Cách chơi</h2>
   <p>Chơi cùng <b>4–10 người</b>. Tạo phòng, chia sẻ mã QR hoặc liên kết để mời bạn bè. Thêm bot nếu thiếu người.</p>
+  <p>Giữ nút <b>Giữ xem vai</b> hoặc phím H để xem vai và công dụng của Q, F. Thả tay để ẩn. Với thủy thủ, Q đi tới nhiệm vụ và F mở bản đồ.</p>
   <div class="tip">${animal(10)}<div><h3>Thủy thủ</h3>Làm nhiệm vụ tại các dấu <b>!</b> màu vàng. Mỗi trạm có hai trò. Mỗi ván, bạn nhận 3 đến 5 nhiệm vụ theo lựa chọn của chủ phòng. Cả đội làm xong hoặc loại hết nội gián là thắng. Khi thành ma, bạn vẫn làm được nhiệm vụ.</div></div>
   <div class="tip">${animal(11)}<div><h3>Nội gián</h3>Gây sương mù để che mắt, áp sát và hạ thủy thủ. Bạn thắng khi số nội gián còn sống bằng hoặc nhiều hơn thủy thủ. Từ 7 người sẽ có 2 nội gián. Chỉ nội gián có thể chui lỗ cống và dùng đường ngầm tím.</div></div>
   <p><b>Di chuyển</b> bằng WASD, phím mũi tên hoặc chạm điểm đến. Dùng cần điều khiển trên điện thoại. Chạm tên nhiệm vụ để tự tới trạm hoặc nhấn E khi đứng gần. Phím M mở bản đồ, phím cách giúp tăng tốc.</p>
@@ -249,6 +252,7 @@ function connect(initial) {
   }
   sock.onclose=sock.recover=()=>{
     if(sock!==ws) return
+    hideRole()
     ws=null
     sock.close()
     clearTimeout(connectTimer)
@@ -265,6 +269,7 @@ function connect(initial) {
   }
 }
 function exit(rejoin=false) {
+  hideRole()
   clearTimeout(retry)
   clearTimeout(connectTimer)
   clearLoading()
@@ -386,14 +391,12 @@ function lobby(){
 }
 function reveal(){
   const p=me()
-  const partner=state.players.find(q=>q.spy&&q.id!==p.id)
   const elapsed=Math.max(0,REVEAL_TIME-(state.until-now()))
-  return `<section class="paper scene ${p.spy?'enemy':''}">
+  return `<section class="paper scene">
     <small>Vai bí mật của bạn</small>
     <div class="portrait">${animal(p.skin)}<i></i><i></i></div>
-    <h2>${icon(p.spy?'sword':'anchor',30)}${p.spy?'Nội gián':'Thủy thủ'}</h2>
-    <p>${p.spy?'Ra tay hồi sau <b>'+state.killCooldown+' giây</b> mỗi lần hạ thủy thủ.'+(partner?'<br>Đồng đội của bạn là <b>'+esc(partner.name)+'</b>.':''):
-    'Làm '+state.taskCount+' nhiệm vụ và tìm ra <b>'+state.spyCount+' nội gián</b>.'}</p>
+    ${roleButton()}
+    <p>Thả tay để ẩn. Có thể xem lại trong ván.</p>
     <div class="departure">
       <div>${icon(mapBadges[state.mapId].symbol,21)}${maps[state.mapId].name}</div>
       <b>Ra khơi sau <span class="time"></span> giây</b>
@@ -470,6 +473,7 @@ function update(next){
   if(state.mapId!==old?.mapId) {
     $('#backdrop').style.setProperty('--map-image',`url("${maps[state.mapId].image}")`)
   }
+  if(change||state.puzzle) hideRole()
   if(change) {
     clearLoading()
     if(!hits?.length&&['lobby','reveal'].includes(state.phase)) closeStrike()
