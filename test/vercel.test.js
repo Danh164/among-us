@@ -70,4 +70,18 @@ test('WebSocket /api/play tạo phòng và đồng bộ hai người chơi', {ti
     assert.equal(error.type,'error')
     assert.equal(error.requestId,3)
   })
+
+  await t.test('Kiểm tra kết nối và vào lại đúng ghế sau khi đổi mạng',async()=>{
+    const reply=once(joined.ws,'message')
+    joined.ws.send(JSON.stringify({type:'ping'}))
+    assert.equal(JSON.parse((await reply)[0]).type,'pong')
+    const offline=nextState(room.ws,s=>s.players.some(p=>p.id===lobby.me&&!p.online))
+    joined.ws.terminate()
+    await offline
+    const resumed=await connect({type:'resume',code:room.code,token:joined.token})
+    const snapshot=await resumed.firstState
+    assert.equal(snapshot.me,lobby.me)
+    assert.equal(snapshot.players.length,3)
+    assert.ok(snapshot.players.find(p=>p.id===lobby.me).online)
+  })
 })

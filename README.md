@@ -8,7 +8,14 @@ Bạn có thể chọn mèo, thỏ, gấu trúc, chó, cáo, heo, chim cánh c�
 
 Chạm vào chân dung ở trang chủ hoặc ảnh của bạn trong phòng chờ để đổi nhân vật. Mỗi mẫu chỉ dành cho một người trong phòng. Nếu mẫu đã có người dùng, game sẽ chọn một mẫu còn trống. Bạn có thể đổi lại trước khi chủ phòng bắt đầu. Tên mặc định đổi theo nhân vật, còn tên bạn tự nhập sẽ được giữ nguyên.
 
-## Chơi trên Mac
+## Chơi khác mạng từ Mac
+
+1. Cài Node.js 22 trở lên và chạy `brew install cloudflared` một lần.
+2. Nhấp đúp **Choi Online.command**. Game chạy trên cổng nội bộ 3001 và mở một địa chỉ HTTPS công khai tạm thời qua Cloudflare. Nếu trang chưa tải xong, chờ vài giây rồi tải lại.
+3. Tạo phòng trên trang HTTPS vừa mở. Gửi **Sao chép liên kết** hoặc QR cho bạn bè dùng Wi-Fi khác hoặc 4G/5G. Mọi người cần dùng chung địa chỉ game. Mã phòng chỉ có hiệu lực trên máy chủ đã tạo phòng.
+4. Giữ máy Mac thức và cửa sổ Terminal mở. Control + C dừng chia sẻ và đóng các phòng. Mỗi lần mở lại sẽ có địa chỉ mới. Chỉ chia sẻ với người tin cậy vì ai có liên kết cũng có thể mở game.
+
+## Chơi cùng Wi-Fi trên Mac
 
 Nhấp đúp **Choi Ai La Noi Gian.command** trong thư mục game. Nếu máy chủ đã chạy, tệp này mở game trong trình duyệt. Nếu mở máy chủ mới, hãy giữ cửa sổ Terminal đó trong khi chơi. Nhấn Control + C để dừng máy chủ.
 
@@ -109,9 +116,11 @@ Máy chủ Node.js phục vụ giao diện và WebSocket tại /api/play trên c
 
 ## Chơi trên Vercel
 
-Vercel chạy `npm run build` để tạo giao diện tĩnh trong `dist/`, gồm thư viện QR và phông chữ. Máy chủ WebSocket chạy riêng tại `/api/play` với Fluid compute. Từ trang game đã triển khai, gửi liên kết hoặc mã QR để bạn bè tham gia qua Internet.
+Để người chơi luôn kết nối tới cùng một tiến trình, chạy `npm ci` và `npm start` trên một máy chủ Node.js duy nhất, có HTTPS và chuyển tiếp WebSocket tại `/api/play`. Có thể dùng thẳng trang HTTPS của máy chủ này.
 
-Dữ liệu phòng hiện nằm trong bộ nhớ của một tiến trình. Nếu Vercel chuyển người chơi sang tiến trình khác hoặc đóng tiến trình, người chơi có thể mất phòng. Với nhóm chơi lâu, dùng máy chủ LAN hoặc một tiến trình Node.js chạy liên tục.
+Nếu giữ giao diện trên Vercel, đặt `GAME_WEB_ORIGIN=https://game.example.com` trên máy chủ Node.js (đúng địa chỉ giao diện, không có dấu / cuối). Đặt `GAME_SERVER_ORIGIN=https://play.example.com` trên Vercel (địa chỉ máy chủ Node.js) rồi triển khai lại. Thay hai tên miền ví dụ bằng địa chỉ thực tế.
+
+Khi không đặt biến này, giao diện dùng `/api/play` cùng tên miền. Trên Vercel, các tiến trình riêng biệt không chia sẻ bộ nhớ phòng nên có thể không tìm thấy phòng hoặc mất phiên.
 
 ## Tài nguyên
 

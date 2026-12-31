@@ -1,5 +1,5 @@
 // Build a standalone static site. The WebSocket function is deployed separately.
-import {copyFile, cp, mkdir, readFile, rm, stat} from 'node:fs/promises'
+import {copyFile, cp, mkdir, writeFile, readFile, rm, stat} from 'node:fs/promises'
 import {resolve} from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
@@ -12,6 +12,11 @@ await cp(resolve(root, 'public'), assets, {
   recursive: true,
   filter: file => !file.endsWith('/.DS_Store')
 })
+if(process.env.GAME_SERVER_ORIGIN) {
+  const url=new URL(process.env.GAME_SERVER_ORIGIN)
+  if(url.protocol!=='https:'||url.href!==url.origin+'/') throw Error('GAME_SERVER_ORIGIN must be an HTTPS origin')
+  await writeFile(resolve(assets,'network.js'),'export const gameOrigin='+JSON.stringify(url.origin)+'\n')
+}
 await copyFile(resolve(modules, 'qrcode-generator/dist/qrcode.mjs'), resolve(assets, 'qr.mjs'))
 for(const file of ['three.core.min.js','three.module.min.js']) {
   await copyFile(resolve(modules,'three/build',file),resolve(assets,file))

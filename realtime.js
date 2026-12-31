@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto'
 import { WebSocketServer, WebSocket } from 'ws'
 import { Room } from './engine.js'
 
-export function attachGame(server,{lanUrl=null, local=false}={}) {
+export function attachGame(server,{lanUrl=null, local=false, allowedOrigin=process.env.GAME_WEB_ORIGIN}={}) {
   const wss=new WebSocketServer({server, maxPayload:4096, perMessageDeflate:false})
   // Accept the original LAN endpoint as well as the Vercel Function path.
   if(local) wss.shouldHandle=req=>['/play','/api/play'].includes(req.url.split('?')[0])
@@ -18,7 +18,7 @@ export function attachGame(server,{lanUrl=null, local=false}={}) {
     if(ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify(msg))
   }
   wss.on('connection',(ws,req)=>{
-    if(req.headers.origin && !['http://'+req.headers.host,'https://'+req.headers.host].includes(req.headers.origin)) return ws.close(1008)
+    if(req.headers.origin && req.headers.origin!==allowedOrigin && !['http://'+req.headers.host,'https://'+req.headers.host].includes(req.headers.origin)) return ws.close(1008)
     let room, player, last=Date.now(), credits=80
     ws.live=true
     ws.on('pong',()=>{ws.live=true})
@@ -55,8 +55,9 @@ export function attachGame(server,{lanUrl=null, local=false}={}) {
           sockets.set(player,ws)
           room.dirty=true
           const localHost=/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host)
-          send(ws,{type:'session',code,token:player.token,lan:localHost?lanUrl:null})
+          send(ws,{type:'session',code,token:player.token,lan:localHost&&req.headers.origin==='http://'+req.headers.host?lanUrl:null})
         } else if(sockets.get(player)===ws&&!player.left) {
+          if(m.type==='ping') return send(ws,{type:'pong'})
           if(m.type==='leave') {
             room.remove(player,now)
             sockets.delete(player)
@@ -101,17 +102,22 @@ export function attachGame(server,{lanUrl=null, local=false}={}) {
         rooms.delete(room.code)
         continue
       }
-      if(!room.dirty&&room.phase!=='play') continue
+      if(!room.dirty&&room.phase!=='play'&&!room.players.some(p=>sockets.get(p)?.needsState)) continue
       for(const p of room.players) {
         const ws=sockets.get(p)
         if(!ws) continue
-        if(room.dirty) {
+        if(ws.bufferedAmount>32768) {
+          if(room.dirty) ws.needsState=true
+          continue
+        }
+        if(room.dirty||ws.needsState) {
+          ws.needsState=false
           const state=room.state(p,now)
           state.acks=ws.acks
           ws.acks=undefined
           send(ws,state)
         }
-        else if(ws.bufferedAmount<16384) send(ws,room.frame(p,now))
+        else if(room.phase==='play'&&ws.bufferedAmount<16384) send(ws,room.frame(p,now))
       }
       room.strikes.length=0
       room.dirty=false

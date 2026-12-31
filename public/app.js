@@ -9,6 +9,7 @@ import {showDeck,pauseDeck,leaveDeck,deckAction,preloadStage,prepareStage} from 
 import {showStrike,closeStrike} from './strikes.js'
 import {graphics,modes,setGraphics} from './graphics.js'
 
+import {gameOrigin} from './network.js'
 const app=$('#app')
 const mapBadges={
   harbor:{symbol:'fish',color:'#006f78'},
@@ -181,19 +182,31 @@ function entryFailed(message) {
   if(rejoin) $('#code').select()
   toast(message)
 }
+let lastPacket=0
+function checkConnection(){
+  if(!session||connectTimer||ws?.readyState!==1) return
+  const age=Date.now()-lastPacket
+  if(age>10000) ws.recover()
+  else if(age>2000) send({type:'ping'})
+}
+setInterval(checkConnection,3000)
+window.addEventListener('online',checkConnection)
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden) checkConnection()
+})
 function connect(initial) {
   clearTimeout(retry)
   let sock
   try {
-    sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/api/play')
+    sock=new WebSocket((gameOrigin||location.origin).replace(/^http/,'ws')+'/api/play')
   } catch {
     return entryFailed('Chưa kết nối được máy chủ. Hãy thử lại.')
   }
   ws=sock
   connectTimer=setTimeout(()=>{
     if(sock!==ws) return
-    if(initial) entryFailed('Máy chủ chưa phản hồi. Hãy thử lại.')
-    else sock.close()
+    if(initial&&!session) entryFailed('Máy chủ chưa phản hồi. Hãy thử lại.')
+    else sock.recover()
   },requestTimeout)
   sock.onopen=()=>{
     if(sock!==ws) return
@@ -202,6 +215,7 @@ function connect(initial) {
   }
   sock.onmessage=e=>{
     if(sock!==ws) return
+    lastPacket=Date.now()
     const m=JSON.parse(e.data)
     acknowledge(m.acks)
     if(m.type==='session') {
@@ -232,8 +246,10 @@ function connect(initial) {
       state.frame=m
     }
   }
-  sock.onclose=()=>{
+  sock.onclose=sock.recover=()=>{
     if(sock!==ws) return
+    ws=null
+    sock.close()
     clearTimeout(connectTimer)
     clearLoading()
     waiting=null
