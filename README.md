@@ -8,6 +8,12 @@ Bạn có thể chọn mèo, thỏ, gấu trúc, chó, cáo, heo, chim cánh c�
 
 Chạm vào chân dung ở trang chủ hoặc ảnh của bạn trong phòng chờ để đổi nhân vật. Mỗi mẫu chỉ dành cho một người trong phòng. Nếu mẫu đã có người dùng, game sẽ chọn một mẫu còn trống. Bạn có thể đổi lại trước khi chủ phòng bắt đầu. Tên mặc định đổi theo nhân vật, còn tên bạn tự nhập sẽ được giữ nguyên.
 
+## Chơi online trên Vercel
+
+Mở [game online](https://among-us-one-azure.vercel.app), tạo phòng rồi gửi liên kết hoặc QR cho bạn bè. Có thể dùng Wi-Fi hoặc mạng di động. Khi đổi mạng, giữ nguyên thẻ trình duyệt để game tự kết nối lại.
+
+Vercel chạy `npm run build` và phục vụ WebSocket ở `/api/play`. Đặt `TURSO_DATABASE_URL` và `TURSO_AUTH_TOKEN` trong môi trường Production, rồi triển khai lại. Máy chủ tự tạo bảng `game_rooms_v1` để đồng bộ các tiến trình. Phòng ngừng cập nhật quá 60 giây sẽ hết hạn và được dọn khi máy chủ xử lý phòng tiếp theo. Không có hai biến này, từng tiến trình chỉ giữ phòng trong bộ nhớ riêng.
+
 ## Chơi khác mạng từ Mac
 
 1. Cài Node.js 22 trở lên và chạy `brew install cloudflared` một lần.
@@ -113,14 +119,6 @@ npm start
 Mở [game trên máy chủ](http://localhost:3000). Có thể dùng `PORT=3100 npm start` để đổi cổng. Chạy `npm test` để kiểm tra luật chơi.
 
 Máy chủ Node.js phục vụ giao diện và WebSocket tại /api/play trên cùng cổng. Game dùng bộ nhớ tạm, không cần tài khoản. Tải lại cùng thẻ trình duyệt để trở lại trong khoảng 35 giây kể từ khi máy chủ nhận thấy mất kết nối. Chủ phòng mất kết nối quá 6 giây sẽ được thay bằng một người đang online nếu có. Dừng máy chủ sẽ đóng tất cả các phòng.
-
-## Chơi trên Vercel
-
-Để người chơi luôn kết nối tới cùng một tiến trình, chạy `npm ci` và `npm start` trên một máy chủ Node.js duy nhất, có HTTPS và chuyển tiếp WebSocket tại `/api/play`. Có thể dùng thẳng trang HTTPS của máy chủ này.
-
-Nếu giữ giao diện trên Vercel, đặt `GAME_WEB_ORIGIN=https://game.example.com` trên máy chủ Node.js (đúng địa chỉ giao diện, không có dấu / cuối). Đặt `GAME_SERVER_ORIGIN=https://play.example.com` trên Vercel (địa chỉ máy chủ Node.js) rồi triển khai lại. Thay hai tên miền ví dụ bằng địa chỉ thực tế.
-
-Khi không đặt biến này, giao diện dùng `/api/play` cùng tên miền. Trên Vercel, các tiến trình riêng biệt không chia sẻ bộ nhớ phòng nên có thể không tìm thấy phòng hoặc mất phiên.
 
 ## Tài nguyên
 

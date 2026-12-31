@@ -4,6 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "fluid": true,
+  "regions": ["sin1"],
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
     { "source": "/play", "destination": "/api/play" }
