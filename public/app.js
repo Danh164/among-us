@@ -11,6 +11,8 @@ import {showStrike,closeStrike} from './strikes.js'
 import {graphics,modes,setGraphics} from './graphics.js'
 
 import {gameOrigin} from './network.js'
+const shelfUser=await window.shelfReady
+const roomKey=shelfUser?'session:'+shelfUser.id:'session'
 const app=$('#app')
 const mapBadges={
   harbor:{symbol:'fish',color:'#006f78'},
@@ -24,9 +26,15 @@ const mapBadges={
 const seatName=()=>animals[skin].name
 const invitation=(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase().slice(0,5)
 let state, ws, session, waiting, retry, connectTimer, offset=0, attempts=0, qrCache, qrUrl
-let skin=skins.includes(Number(localStorage.skin))?Number(localStorage.skin):0
+const skinKey=shelfUser?'skin:'+shelfUser.id:'skin'
+let skin=skins.includes(Number(localStorage[skinKey]))?Number(localStorage[skinKey]):0
 let coat=catSkins.includes(skin)?skin:0
-let nickname=localStorage.nickname||seatName()
+let nickname=shelfUser?.name.slice(0,16)||localStorage.nickname||seatName()
+window.addEventListener('gameshelf:profile',({detail})=>{
+  nickname=detail.name.slice(0,16)
+  const field=$('#nick')
+  if(field)field.value=nickname
+})
 let joinScreen=!!invitation
 let code=invitation
 const now=()=>Date.now()+offset
@@ -37,7 +45,7 @@ const amHost=()=>state.me===state.host
 // Remove obsolete analytics keys on the first visit after upgrading.
 localStorage.removeItem('meoVisitor')
 localStorage.removeItem('statsChoice')
-try {session=JSON.parse(sessionStorage.session)} catch {}
+try {session=JSON.parse(sessionStorage[roomKey])} catch {}
 if(invitation && invitation!==session?.code) session=null
 function controls(){
   const full=document.fullscreenElement
@@ -96,7 +104,7 @@ function home() {
           ${circle('next','Loài tiếp theo','right','blue')}
         </div>
         <label class="name-label" for="nick">${icon('paw',18)} Tên của bạn</label>
-        <div class="field"><input id="nick" maxlength="16" autocomplete="nickname" placeholder="Nhập tên" value="${esc(nickname)}">
+        <div class="field"><input id="nick" ${shelfUser?"readonly":""} maxlength="16" autocomplete="nickname" placeholder="Nhập tên" value="${esc(nickname)}">
           <button data-act="random" title="Tên ngẫu nhiên" aria-label="Tên ngẫu nhiên">${icon('dice',27)}</button>
         </div>
         ${joinScreen?
@@ -132,8 +140,8 @@ function rememberAnimal(id) {
   const keep=nickname!==seatName() && !!nickname
   skin=id
   if(catSkins.includes(skin))coat=skin
-  localStorage.skin=skin
-  if(!keep) localStorage.nickname=nickname=seatName()
+  localStorage[skinKey]=skin
+  if(!shelfUser&&!keep) localStorage.nickname=nickname=seatName()
 }
 function animalPicker() {
   const current=state?me().skin:skin
@@ -224,7 +232,7 @@ function connect(initial) {
     acknowledge(m.acks)
     if(m.type==='session') {
       session={code:m.code,token:m.token,lan:m.lan}
-      sessionStorage.session=JSON.stringify(session)
+      sessionStorage[roomKey]=JSON.stringify(session)
       entryStatus(waiting,initial?.practice?'Đang thêm bot vào phòng…':'Đang chuẩn bị phòng chờ…')
       if(initial?.practice) send({type:'start',fill:true})
       history.replaceState(null,'',location.pathname)
@@ -280,7 +288,7 @@ function exit(rejoin=false) {
   waiting=null
   joinScreen=rejoin
   reconnecting(false)
-  sessionStorage.removeItem('session')
+  sessionStorage.removeItem(roomKey)
   history.replaceState(null,'',location.pathname)
   closeDialog()
   closeStrike()
@@ -308,7 +316,7 @@ function enter(kind,practiceRole) {
     return
   }
   if(!window.gameShelfProfile)localStorage.nickname=nickname
-  localStorage.skin=skin
+  localStorage[skinKey]=skin
   waiting=beginLoading(kind)
   connect({type:kind==='join'?'join':'create',name:nickname,skin,code,practiceRole,practice:kind==='practice'})
 }
@@ -575,6 +583,7 @@ document.addEventListener('click',e=>{
     case 'animals':animalPicker();break
     case 'pick':closeDialog();selectAnimal(Number(id));break
     case 'random':{
+      if(shelfUser) break
       const list=['Sen Bé','Sếp Nhỏ','Đậu Đỏ','Cá Viên','Bánh Bao','Chíp','Gà Rán','Sứa Biển','Xí Muội','Mướp','Khoai Tây','Chanh Dây'].filter(n=>n!==nickname)
       $('#nick').value=nickname=list[Math.floor(Math.random()*list.length)]
       break
@@ -613,5 +622,3 @@ if(session) {
   reconnecting(true)
   connect()
 } else loadHome()
-
-(function(){if(parent===window)return;const origin='https://game-shelf-brown.vercel.app';window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==parent||e.data?.type!=='GAME_SHELF_PROFILE'||e.data.version!==1)return;const p=e.data.profile;if(p!==null&&typeof p?.name!=='string')return;window.gameShelfProfile=p;const field=document.getElementById('nick');nickname=p?p.name.slice(0,16):(localStorage.nickname||seatName());if(field){field.value=nickname;field.readOnly=!!p} });parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)})();

@@ -18,6 +18,36 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/voyage.css">
   <script type="module" src="/app.js"></script>
+<script>
+window.shelfReady = new Promise(resolve => {
+  if (window.parent === window) return resolve(null)
+  const origins = ['https://game-shelf-brown.vercel.app','https://localhost','capacitor://localhost']
+  let settled = false
+  function finish(profile) {
+    window.gameShelfProfile = profile
+    settled = true
+    resolve(profile)
+    window.dispatchEvent(new CustomEvent('gameshelf:profile',{detail:profile}))
+  }
+  const timeout = setTimeout(() => finish(null), 3000)
+  window.addEventListener('message', event => {
+    const msg = event.data
+    if (event.source !== parent || !origins.includes(event.origin) ||
+        msg?.type !== 'GAME_SHELF_PROFILE' || msg.version !== 1) return
+    const p = msg.profile
+    if (p !== null && (typeof p?.name !== 'string' || typeof p.id !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,80}$/.test(p.id))) return
+    window.shelfOrigin=event.origin
+    clearTimeout(timeout)
+    if (settled && p?.id !== window.gameShelfProfile?.id) return location.reload()
+    if (!settled || p?.name !== window.gameShelfProfile?.name) finish(p)
+    parent.postMessage({type:'GAME_SHELF_PROFILE_RECEIVED',version:1,id:p?.id??null},event.origin)
+  })
+  const sender=location.ancestorOrigins?.[0] || (document.referrer && new URL(document.referrer).origin)
+  if (origins.includes(sender)) parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},sender)
+  else if(!sender) for(const origin of origins)parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)
+})
+</script>
 </head>
 <body>
   <div id="backdrop" aria-hidden="true"></div>
