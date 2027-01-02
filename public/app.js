@@ -296,7 +296,7 @@ function choosePracticeRole(){
 }
 function enter(kind,practiceRole) {
   if(waiting||session) return
-  nickname=nickname.trim()
+  nickname=(window.gameShelfProfile?.name?.slice(0,16)||nickname).trim()
   if(!nickname) {
     toast('Nhập tên của bạn nhé!')
     $('#nick').focus()
@@ -307,7 +307,7 @@ function enter(kind,practiceRole) {
     $('#code').focus()
     return
   }
-  localStorage.nickname=nickname
+  if(!window.gameShelfProfile)localStorage.nickname=nickname
   localStorage.skin=skin
   waiting=beginLoading(kind)
   connect({type:kind==='join'?'join':'create',name:nickname,skin,code,practiceRole,practice:kind==='practice'})
@@ -613,3 +613,5 @@ if(session) {
   reconnecting(true)
   connect()
 } else loadHome()
+
+(function(){if(parent===window)return;const origin='https://game-shelf-brown.vercel.app';window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==parent||e.data?.type!=='GAME_SHELF_PROFILE'||e.data.version!==1)return;const p=e.data.profile;if(p!==null&&typeof p?.name!=='string')return;window.gameShelfProfile=p;const field=document.getElementById('nick');nickname=p?p.name.slice(0,16):(localStorage.nickname||seatName());if(field){field.value=nickname;field.readOnly=!!p} });parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)})();
